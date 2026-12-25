@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard{% endblock %}
+
+{% block content %}
+<!-- Header & Quick Action Strip -->
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+  <div>
+    <h1 class="h2 fw-bold mb-1">Hello, {{ current_user }} <span class="fs-4">👋</span></h1>
+    <p class="text-muted small mb-0">Order fresh campus food, track live status, and collect via smart lockers.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('recommend') }}" class="btn btn-brand btn-sm"><i class="bi bi-cpu me-1"></i>AI Queue Finder</a>
+    <a href="{{ url_for('collect') }}" class="btn btn-accent btn-sm"><i class="bi bi-safe2 me-1"></i>Collect Food</a>
+    <a href="{{ url_for('profile') }}" class="btn btn-glass btn-sm"><i class="bi bi-person-gear me-1"></i>Profile</a>
+  </div>
+</div>
+
+<!-- Live AI Recommendation Banner -->
+{% if rec and rec.counter_name %}
+<div class="glass-panel p-3 p-md-4 mb-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+  <div class="d-flex align-items-center gap-3">
+    <div class="kpi-icon" style="width:52px;height:52px;font-size:1.45rem"><i class="bi bi-stars"></i></div>
+    <div>
+      <div class="small fw-bold text-uppercase" style="color:var(--brand-primary);letter-spacing:.04em;">AI Recommended Queue Right Now</div>
+      <div class="h5 fw-bold mb-0">{{ rec.counter_name }} <span class="mono small text-muted ms-1">({{ rec.utility }}/100 utility · ~{{ rec.wait_minutes }} min wait)</span></div>
+      <div class="small text-muted">{{ rec.reason }}</div>
+    </div>
+  </div>
+  <a href="{{ url_for('recommend') }}" class="btn btn-glass btn-sm text-nowrap">Compare All Counters <i class="bi bi-arrow-right ms-1"></i></a>
+</div>
+{% endif %}
+
+<!-- Dashboard Section Tabs -->
+<ul class="nav nav-tabs nav-tabs-glass mb-4" id="studentTabs" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-menu" type="button"><i class="bi bi-grid me-1"></i>Order Food</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-orders" type="button"><i class="bi bi-receipt me-1"></i>Orders ({{ orders|length }})</button></li>
+  <li class="nav-item">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-notifs" type="button">
+      <i class="bi bi-bell me-1"></i>Notifications
+      {% if unread_notifications > 0 %}<span class="badge bg-warning text-dark ms-1 notif-unread-badge">{{ unread_notifications }}</span>{% endif %}
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content">
+  <!-- TAB 1: Food Menu & Cart -->
+  <div class="tab-pane fade show active" id="tab-menu">
+    <form method="post" action="{{ url_for('place_order') }}" id="order-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <!-- Search + Category Filter Toolbar -->
+      <div class="glass-panel p-3 mb-4">
+        <div class="row g-2 align-items-center">
+          <div class="col-md-5">
+            <div class="input-group">
+              <span class="input-group-text border-0" style="background:var(--surface-soft)"><i class="bi bi-search"></i></span>
+              <input type="search" id="menu-search" class="form-control border-start-0" placeholder="Search food items or descriptions...">
+            </div>
+          </div>
+          <div class="col-md-7 d-flex flex-wrap gap-2 justify-content-md-end">
+            <button type="button" class="cat-chip active" data-cat-filter="all">All</button>
+            <button type="button" class="cat-chip" data-cat-filter="specials"><i class="bi bi-star-fill text-warning me-1"></i>Specials</button>
+            <button type="button" class="cat-chip" data-cat-filter="favorites"><i class="bi bi-heart-fill text-danger me-1"></i>Favorites</button>
+            {% for cat in categories %}
+            <button type="button" class="cat-chip" data-cat-filter="{{ cat|lower }}">{{ cat }}</button>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- 3D Food Cards Grid -->
+      <div class="row g-4 mb-4">
+        {% for f in foods %}
+        {% set is_fav = f.id in fav_ids %}
+        <div class="col-sm-6 col-lg-4" data-menu-item data-category="{{ f.category|lower }}" data-name="{{ f.name|lower }}" data-desc="{{ (f.description or '')|lower }}" data-special="{{ f.is_special }}" data-favorite="{{ 1 if is_fav else 0 }}">
+          <article class="card-3d h-100 d-flex flex-column">
+            <div class="food-media">
+              <img src="{{ f.image or '/static/images/foods/veg_meals.jpg' }}" alt="{{ f.name }}" loading="lazy">
+              {% if f.is_special %}<span class="food-badge-special"><i class="bi bi-star-fill me-1"></i>Special</span>{% endif %}
+              <button type="button" class="food-fav-btn {% if is_fav %}active{% endif %}" data-fav-btn="{{ f.id }}" title="Toggle Favorite" aria-label="Favorite {{ f.name }}">
+                <i class="bi {% if is_fav %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+              </button>
+            </div>
+            <div class="p-3 d-flex flex-column flex-grow-1">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="badge rounded-pill" style="background:var(--brand-primary-soft); color:var(--brand-primary);">{{ f.category }}</span>
+                <span class="small fw-semibold text-warning"><i class="bi bi-star-fill"></i> {{ '%.1f'|format(f.rating or 4.5) }}</span>
+              </div>
+              <h3 class="h5 fw-bold mb-1">{{ f.name }}</h3>
+              <p class="small text-muted flex-grow-1 mb-2">{{ f.description }}</p>
+              <div class="d-flex justify-content-between align-items-center small text-muted mb-3">
+                <span><i class="bi bi-clock me-1"></i>{{ f.prep_minutes }}m prep</span>
+                <span>{% if f.stock > 0 %}<i class="bi bi-box-seam me-1 text-success"></i>{{ f.stock }} available{% else %}<span class="text-danger fw-bold">Out of stock</span>{% endif %}</span>
+              </div>
+              <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color:var(--border-glass) !important;">
+                <span class="food-price">₹{{ '%.2f'|format(f.price) }}</span>
+                <input type="hidden" name="food_id" value="{{ f.id }}">
+                <div class="qty-stepper">
+                  <button type="button" class="qty-btn" data-qty-minus {% if f.stock == 0 %}disabled{% endif %}>−</button>
+                  <input type="number" name="quantity" class="qty-val cart-qty-input" data-price="{{ f.price }}" min="0" max="{{ f.stock }}" value="0" aria-label="Quantity for {{ f.name }}" {% if f.stock == 0 %}readonly{% endif %}>
+                  <button type="button" class="qty-btn" data-qty-plus {% if f.stock == 0 %}disabled{% endif %}>+</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+        {% endfor %}
+      </div>
+      <div id="menu-empty-state" class="glass-panel p-5 text-center text-muted d-none mb-4">
+        <i class="bi bi-search fs-1 mb-2 d-block"></i> No dishes match your filter.
+      </div>
+
+      <!-- Checkout Panel -->
+      <div class="glass-panel p-4 mb-5" id="checkout-section">
+        <h3 class="h5 fw-bold mb-3"><i class="bi bi-bag-check-fill me-2" style="color:var(--brand-primary)"></i>Checkout &amp; Queue Selection</h3>
+        <div class="row g-3 align-items-end">
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Coupon Code</label>
+            <input name="coupon" class="form-control text-uppercase mono" placeholder="WELCOME10">
+            {% if coupons %}
+            <div class="form-text small">Active: {% for c in coupons %}<span class="badge text-bg-light text-dark me-1">{{ c.code }} ({{ c.discount_percent }}%)</span>{% endfor %}</div>
+            {% endif %}
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Preferred Counter (Optional)</label>
+            <select name="preferred_counter_id" class="form-select">
+              <option value="">Auto (Utility AI Best)</option>
+              {% for c in counters %}
+              <option value="{{ c.id }}" {% if user.preferred_counter_id == c.id %}selected{% endif %}>{{ c.name }} (Q:{{ c.queue_length }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Payment Method</label>
+            <select name="payment_method" id="payment-method-select" class="form-select">
+              <option value="cash">Cash at Canteen (cash_due)</option>
+              <option value="upi">UPI Intent (demo_pending)</option>
+              <option value="qr">QR Scan (demo_pending)</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <div class="glass-soft p-2 px-3 d-flex justify-content-between align-items-center mb-2">
+              <span class="small text-muted">Subtotal</span>
+              <strong class="mono fs-5" id="checkout-subtotal" style="color:var(--brand-primary)">₹0.00</strong>
+            </div>
+            <button type="submit" class="btn btn-brand w-100"><i class="bi bi-check2-circle me-1"></i>Place Order</button>
+          </div>
+          <div class="col-12">
+            <input name="notes" class="form-control form-control-sm" placeholder="Optional order note (e.g., less spicy, extra chutney)...">
+          </div>
+        </div>
+
+        <!-- Honest UPI / QR Demo Notice -->
+        <div id="upi-preview-box" class="notice-banner mt-3 d-none">
+          <div class="row align-items-center g-3">
+            <div class="col-auto">
+              <div class="bg-white p-2 rounded-3 shadow-sm text-center" style="width:92px;">
+                <i class="bi bi-qr-code-scan display-5 text-dark"></i>
+                <div class="text-muted" style="font-size:.6rem;">DEMO ONLY</div>
+              </div>
+            </div>
+            <div class="col">
+              <strong>UPI / QR Payment Mode (Demo Pending):</strong>
+              No real payment gateway settlement is performed unless Razorpay keys (<code>RAZORPAY_KEY_ID</code> / <code>RAZORPAY_KEY_SECRET</code>) are configured and server-side signature verification passes. This order will be recorded honestly as <code>demo_pending</code>.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sticky Floating Cart Bar -->
+      <div class="sticky-cart-bar d-flex justify-content-between align-items-center gap-3" id="sticky-cart-bar">
+        <div class="d-flex align-items-center gap-3">
+          <span class="brand-icon" style="width:38px;height:38px"><i class="bi bi-cart3"></i></span>
+          <div>
+            <div class="fw-bold small" id="cart-item-count">0 items</div>
+            <div class="mono fw-bold" id="cart-live-total" style="color:var(--brand-primary)">₹0.00</div>
+          </div>
+        </div>
+        <a href="#checkout-section" class="btn btn-brand btn-sm px-4">Go to Checkout <i class="bi bi-arrow-down-short"></i></a>
+      </div>
+    </form>
+  </div>
+
+  <!-- TAB 2: Orders History & Live Progress -->
+  <div class="tab-pane fade" id="tab-orders">
+    {% if orders %}
+    <div class="row g-3">
+      {% for o in orders %}
+      {% set st = o.status %}
+      {% set step_idx = 0 if st=='Placed' else (1 if st=='Preparing' else (2 if st=='Ready' else (3 if st=='Collected' else -1))) %}
+      <div class="col-lg-6">
+        <div class="card-3d p-4 h-100">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <span class="mono fw-bold fs-5">Order #{{ o.id }}</span>
+              <div class="small text-muted">{{ o.created_at }} · {{ o.counter_name or 'Auto Counter' }}</div>
+            </div>
+            <span class="status-pill status-{{ st|lower }}">{{ st }}</span>
+          </div>
+
+          {% if st != 'Cancelled' %}
+          <div class="order-timeline my-3">
+            {% for lbl in ['Placed', 'Preparing', 'Ready', 'Collected'] %}
+            <div class="timeline-step {% if loop.index0 <= step_idx %}done{% endif %}">
+              <span class="timeline-dot">{% if loop.index0 <= step_idx %}<i class="bi bi-check"></i>{% else %}{{ loop.index }}{% endif %}</span>
+              <span>{{ lbl }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          {% if items_map.get(o.id) %}
+          <div class="glass-soft p-2 px-3 mb-3 small">
+            {% for it in items_map[o.id] %}
+            <div class="d-flex justify-content-between">
+              <span>{{ it.quantity }}× {{ it.food_name }}</span>
+              <span class="mono">₹{{ '%.2f'|format(it.unit_price * it.quantity) }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small pt-2 border-top" style="border-color:var(--border-glass) !important;">
+            <div>
+              <strong>Total:</strong> <span class="mono fw-bold" style="color:var(--brand-primary)">₹{{ '%.2f'|format(o.total) }}</span>
+              {% if o.discount_amount and o.discount_amount > 0 %}<span class="text-success ms-1">(Saved ₹{{ '%.2f'|format(o.discount_amount) }})</span>{% endif %}
+              <div class="text-muted">Payment: <code>{{ o.payment_status }}</code></div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              {% if o.locker_id %}
+              <span class="status-pill status-preparing"><i class="bi bi-safe2"></i> Locker {{ o.locker_id }}</span>
+              {% endif %}
+              {% if st == 'Placed' %}
+              <form method="post" action="{{ url_for('cancel_order', order_id=o.id) }}" onsubmit="return confirm('Cancel Order #{{ o.id }} and restore stock?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill">Cancel</button>
+              </form>
+              {% elif st == 'Ready' %}
+              <a href="{{ url_for('collect') }}" class="btn btn-brand btn-sm rounded-pill">Enter PIN</a>
+              {% elif st == 'Collected' and o.id not in reviewed_orders %}
+              <button type="button" class="btn btn-glass btn-sm rounded-pill" data-bs-toggle="modal" data-bs-target="#reviewModal{{ o.id }}">
+                <i class="bi bi-star me-1 text-warning"></i>Rate
+              </button>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {% if st == 'Collected' and o.id not in reviewed_orders %}
+      <div class="modal fade" id="reviewModal{{ o.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content glass-panel border-0 p-3">
+            <div class="modal-header border-0">
+              <h5 class="modal-title fw-bold">Rate Order #{{ o.id }}</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{{ url_for('submit_feedback') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="order_id" value="{{ o.id }}">
+              <div class="modal-body">
+                {% if items_map.get(o.id) %}
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Dish to Review</label>
+                  <select name="food_id" class="form-select">
+                    {% for it in items_map[o.id] %}
+                    <option value="{{ it.food_id }}">{{ it.food_name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                {% endif %}
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Rating (1–5 stars)</label>
+                  <select name="rating" class="form-select">
+                    <option value="5">★★★★★ — Excellent</option>
+                    <option value="4">★★★★☆ — Very Good</option>
+                    <option value="3">★★★☆☆ — Good</option>
+                    <option value="2">★★☆☆☆ — Needs Improvement</option>
+                    <option value="1">★☆☆☆☆ — Poor</option>
+                  </select>
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold">Comment</label>
+                  <textarea name="comment" class="form-control" rows="3" placeholder="How was the food quality and pickup speed?"></textarea>
+                </div>
+              </div>
+              <div class="modal-footer border-0">
+                <button type="submit" class="btn btn-brand">Submit Review</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="glass-panel p-5 text-center text-muted">
+      <i class="bi bi-receipt fs-1 mb-2 d-block"></i>
+      You haven't placed any orders yet. Switch to the <strong>Order Food</strong> tab to grab a meal!
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- TAB 3: Notifications -->
+  <div class="tab-pane fade" id="tab-notifs">
+    <div class="glass-panel p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="h5 fw-bold mb-0"><i class="bi bi-bell-fill me-2" style="color:var(--brand-accent)"></i>Your Notifications</h3>
+        {% if notifications %}
+        <button type="button" class="btn btn-glass btn-sm" id="mark-notifications-read"><i class="bi bi-check2-all me-1"></i>Mark All Read</button>
+        {% endif %}
+      </div>
+      {% if notifications %}
+      <div class="d-grid gap-2">
+        {% for n in notifications %}
+        <div class="glass-soft p-3 d-flex justify-content-between align-items-start gap-3 {% if not n.is_read %}notif-item-unread fw-semibold{% endif %}">
+          <div>
+            <div class="small mb-1">{{ n.message }}</div>
+            <div class="text-muted" style="font-size:.74rem;">
+              <span class="badge bg-secondary-subtle text-dark me-1 text-uppercase">{{ n.channel }}</span>
+              <span class="badge bg-light text-dark border me-1">{{ n.status }}</span>
+              {{ n.created_at }}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-muted small mb-0">No notifications yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

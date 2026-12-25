@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Smart Locker Pickup{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+  <div>
+    <h1 class="h2 fw-bold mb-1"><i class="bi bi-safe2-fill me-2" style="color:var(--brand-accent)"></i>Smart Locker Pickup</h1>
+    <p class="text-muted small mb-0">Enter your Order ID and 6-digit PIN to verify pickup and release the assigned compartment.</p>
+  </div>
+  <span class="status-pill status-preparing"><i class="bi bi-cpu"></i> Mode: {{ hardware_mode }}</span>
+</div>
+
+<div class="row g-4 align-items-start">
+  <!-- PIN Verification Kiosk Form -->
+  <div class="col-lg-4">
+    <div class="card-3d p-4">
+      <div class="text-center mb-3">
+        <div class="brand-icon mx-auto mb-2" style="width:52px;height:52px;font-size:1.5rem;background:linear-gradient(135deg,#f59e0b,#d97706);">
+          <i class="bi bi-key-fill"></i>
+        </div>
+        <h2 class="h5 fw-bold mb-1">Verify Collection PIN</h2>
+        <p class="small text-muted mb-0">Protected by SHA-256 hashing, 4-hour expiry &amp; 5-attempt lockout.</p>
+      </div>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Order ID</label>
+          <input name="order_id" type="number" min="1" class="form-control mono form-control-lg" placeholder="e.g. 12" required>
+        </div>
+        <div class="mb-4">
+          <label class="form-label small fw-semibold">6-Digit Collection PIN</label>
+          <input name="pin" type="text" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" class="form-control mono form-control-lg text-center fw-bold" style="letter-spacing:.35em;" placeholder="000000" required>
+        </div>
+        <button type="submit" class="btn btn-brand w-100 py-2">
+          <i class="bi bi-unlock-fill me-2"></i>Verify &amp; Collect Food
+        </button>
+      </form>
+      <div class="notice-banner mt-3 small">
+        <i class="bi bi-shield-exclamation me-1" style="color:var(--brand-accent)"></i>
+        <strong>Simulation Mode:</strong> Physical solenoid locks and conveyor transfer are not energized by this software. In demo mode, the kitchen operator sees the generated PIN when marking an order Ready.
+      </div>
+    </div>
+  </div>
+
+  <!-- 3D Six-Compartment Smart Locker Bank -->
+  <div class="col-lg-8">
+    <div class="locker-bank">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+          <h2 class="h5 fw-bold mb-0">Six-Compartment 3D Smart Locker Bank</h2>
+          <div class="small text-muted">Click any locker door to peek inside (visual 3D animation).</div>
+        </div>
+        <div class="d-flex gap-3 small fw-semibold">
+          <span><span class="locker-led available me-1"></span> Available</span>
+          <span><span class="locker-led occupied me-1"></span> Occupied</span>
+          <span><span class="locker-led maintenance me-1"></span> Maint.</span>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        {% for l in lockers %}
+        <div class="col-sm-6 col-md-4">
+          <div class="locker-unit {% if opened_locker == l.id %}door-open{% endif %}" data-locker-interactive title="Click to toggle door preview">
+            <div class="locker-interior">
+              {% if opened_locker == l.id %}
+              <i class="bi bi-bag-check-fill text-success fs-1 mb-1"></i>
+              <div class="fw-bold">Unlocked!</div>
+              <div class="small opacity-75">Please collect your meal.</div>
+              {% elif l.status == 'occupied' %}
+              <i class="bi bi-box-seam-fill text-warning fs-1 mb-1"></i>
+              <div class="fw-bold">Order #{{ l.order_id }}</div>
+              <div class="small opacity-75">{{ l.student_name or 'Awaiting pickup' }}</div>
+              {% else %}
+              <i class="bi bi-check2-circle text-success fs-1 mb-1"></i>
+              <div class="fw-bold">Compartment Empty</div>
+              <div class="small opacity-75">Ready for next order</div>
+              {% endif %}
+            </div>
+            <div class="locker-door">
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="mono fw-bold small">{{ l.name }}</span>
+                <span class="locker-led {{ l.status }}"></span>
+              </div>
+              <div class="text-center">
+                <div class="badge rounded-pill {% if l.status=='available' %}text-bg-success{% elif l.status=='occupied' %}text-bg-warning{% else %}text-bg-secondary{% endif %} text-uppercase" style="font-size:.68rem;">
+                  {{ l.status }}
+                </div>
+                {% if l.order_id %}
+                <div class="mono small mt-1 fw-bold">Order #{{ l.order_id }}</div>
+                {% endif %}
+              </div>
+              <div class="d-flex justify-content-between align-items-center small text-muted" style="font-size:.7rem;">
+                <span>{{ l.last_event or 'Idle' }}</span>
+                <i class="bi bi-hand-index-thumb"></i>
+              </div>
+              <div class="locker-handle"></div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

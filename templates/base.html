@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="description" content="Smart Canteen AI — Intelligent Campus Canteen Management System with Utility-Based Queue Recommendations, Smart Lockers, and Real-Time Analytics.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f7a53'/%3E%3Cpath d='M18 30h24v12a10 10 0 0 1-10 10h-4a10 10 0 0 1-10-10V30zm24 2h4a6 6 0 0 1 0 12h-4' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M26 16c0 4 4 4 4 8M34 16c0 4 4 4 4 8' fill='none' stroke='%23fbbf24' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <title>{% block title %}Smart Canteen AI{% endblock %} — Intelligent Campus Dining</title>
+
+  <!-- Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap 5 & Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+  <!-- Custom 3D Glassmorphism System -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <!-- Animated Gradient Ambient Orbs -->
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+  </div>
+
+  <!-- Top Navigation Progress Indicator -->
+  <div id="top-loader"></div>
+
+  <!-- Glassmorphism Navbar -->
+  <nav class="navbar navbar-expand-lg glass-nav py-2">
+    <div class="container">
+      <a class="brand-mark" href="{{ url_for('index') }}">
+        <span class="brand-icon"><i class="bi bi-cup-hot-fill"></i></span>
+        <span>Smart Canteen <span style="color:var(--brand-primary)">AI</span></span>
+      </a>
+
+      <div class="d-flex align-items-center gap-2 order-lg-3 flex-shrink-0">
+        <button type="button" class="theme-toggle-btn flex-shrink-0" data-theme-toggle aria-label="Toggle light or dark theme" title="Switch Theme">
+          <i class="bi bi-moon-stars-fill" data-theme-icon></i>
+        </button>
+        {% if current_user %}
+        <a href="{{ url_for('profile') }}" class="btn btn-glass btn-sm d-none d-md-inline-flex align-items-center gap-2 text-nowrap py-1 px-2">
+          <i class="bi bi-person-circle"></i>
+          <span>{{ current_user }}</span>
+          <span class="badge rounded-pill text-bg-success text-capitalize" style="font-size:.66rem">{{ current_role }}</span>
+        </a>
+        <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm rounded-pill px-3 text-nowrap" title="Logout">
+          <i class="bi bi-box-arrow-right"></i> <span class="d-none d-xl-inline">Logout</span>
+        </a>
+        {% else %}
+        <a href="{{ url_for('login') }}" class="btn btn-glass btn-sm text-nowrap">Login</a>
+        <a href="{{ url_for('register') }}" class="btn btn-brand btn-sm text-nowrap">Register</a>
+        {% endif %}
+        <button class="navbar-toggler border-0 ms-1" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-label="Toggle navigation">
+          <i class="bi bi-list fs-3" style="color:var(--text-primary)"></i>
+        </button>
+      </div>
+
+      <div class="collapse navbar-collapse order-lg-2 justify-content-center" id="mainNav">
+        <ul class="navbar-nav gap-1 py-2 py-lg-0">
+          <li class="nav-item">
+            <a class="nav-link nav-pill-link {% if request.endpoint=='index' %}active{% endif %}" href="{{ url_for('index') }}">
+              <i class="bi bi-house-door me-1"></i>Home
+            </a>
+          </li>
+          {% if current_user %}
+          <li class="nav-item">
+            <a class="nav-link nav-pill-link {% if request.endpoint in ('dashboard','admin','kitchen') %}active{% endif %}" href="{{ url_for('dashboard') }}">
+              <i class="bi bi-grid-1x2 me-1"></i>Dashboard
+              {% if unread_notifications > 0 and current_role=='student' %}
+              <span class="badge rounded-pill bg-warning text-dark ms-1 notif-unread-badge">{{ unread_notifications }}</span>
+              {% endif %}
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link nav-pill-link {% if request.endpoint=='recommend' %}active{% endif %}" href="{{ url_for('recommend') }}">
+              <i class="bi bi-cpu me-1"></i>AI Queue
+            </a>
+          </li>
+          {% if current_role in ('admin','kitchen') %}
+          <li class="nav-item">
+            <a class="nav-link nav-pill-link {% if request.endpoint=='kitchen' %}active{% endif %}" href="{{ url_for('kitchen') }}">
+              <i class="bi bi-fire me-1"></i>Kitchen
+            </a>
+          </li>
+          {% endif %}
+          {% if current_role == 'admin' %}
+          <li class="nav-item">
+            <a class="nav-link nav-pill-link {% if request.endpoint=='ai_operations' %}active{% endif %}" href="{{ url_for('ai_operations') }}">
+              <i class="bi bi-graph-up-arrow me-1"></i>Analytics
+            </a>
+          </li>
+          {% endif %}
+          {% endif %}
+          <li class="nav-item">
+            <a class="nav-link nav-pill-link {% if request.endpoint=='collect' %}active{% endif %}" href="{{ url_for('collect') }}">
+              <i class="bi bi-safe2 me-1"></i>Smart Lockers
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content Shell -->
+  <main class="container py-4 page-shell" style="min-height: 76vh;">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="mb-3">
+        {% for category, message in messages %}
+          {% set alert_cls = 'alert-success' if category == 'success' else ('alert-danger' if category == 'error' else 'alert-warning') %}
+          {% set icon_cls = 'bi-check-circle-fill' if category == 'success' else ('bi-exclamation-triangle-fill' if category == 'error' else 'bi-info-circle-fill') %}
+          <div class="alert {{ alert_cls }} alert-dismissible fade show glass-panel border-0 shadow-sm d-flex align-items-center gap-2 py-2 px-3" role="alert" data-auto-dismiss>
+            <i class="bi {{ icon_cls }}"></i>
+            <span class="small fw-semibold">{{ message }}</span>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Floating AI Assistant Widget (Authenticated Users) -->
+  {% if current_user %}
+  <button type="button" class="chat-fab" id="chat-fab" aria-label="Open Smart Canteen AI Assistant" title="Smart Canteen AI Assistant">
+    <i class="bi bi-robot"></i>
+  </button>
+  <div class="chat-drawer" id="chat-drawer" role="dialog" aria-label="Smart Canteen AI Chatbot">
+    <div class="p-3 border-bottom d-flex align-items-center justify-content-between" style="border-color:var(--border-glass) !important; background:var(--brand-primary-soft);">
+      <div class="d-flex align-items-center gap-2">
+        <span class="brand-icon" style="width:32px;height:32px;font-size:.95rem"><i class="bi bi-stars"></i></span>
+        <div>
+          <div class="fw-bold small lh-1">Canteen AI Assistant</div>
+          <div class="text-muted" style="font-size:.7rem;">
+            {% if integrations.gemini_ai %}Gemini API Enabled{% else %}Local Fallback · Add GEMINI_API_KEY{% endif %}
+          </div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-sm btn-link text-decoration-none p-0 fs-5" id="chat-close" style="color:var(--text-primary)" aria-label="Close chat">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+    <div class="chat-messages" id="chat-messages">
+      <div class="chat-bubble bot">
+        Hi {{ current_user }}! Ask me for meal ideas by budget, live queue wait times, coupons, or your latest order status.
+      </div>
+      <div class="d-flex flex-wrap gap-1 mt-1">
+        <button type="button" class="cat-chip py-1 px-2" style="font-size:.72rem" data-chat-quick="What can I eat under ₹50?">Under ₹50</button>
+        <button type="button" class="cat-chip py-1 px-2" style="font-size:.72rem" data-chat-quick="Which queue is fastest right now?">Fastest queue</button>
+        <button type="button" class="cat-chip py-1 px-2" style="font-size:.72rem" data-chat-quick="Check my order status">My order</button>
+        <button type="button" class="cat-chip py-1 px-2" style="font-size:.72rem" data-chat-quick="Today's specials">Specials</button>
+      </div>
+    </div>
+    <form id="chat-form" class="p-2 border-top d-flex gap-2" style="border-color:var(--border-glass) !important;">
+      <input type="text" id="chat-message" class="form-control form-control-sm" placeholder="Ask about food, queues, orders..." required autocomplete="off">
+      <button type="submit" class="btn btn-brand btn-sm px-3" aria-label="Send message"><i class="bi bi-send-fill"></i></button>
+    </form>
+  </div>
+  {% endif %}
+
+  <!-- Footer -->
+  <footer class="glass-footer">
+    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+      <div>
+        <strong>Smart Canteen AI</strong> · Intelligent Campus Canteen Management System
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-wrap justify-content-center">
+        <span class="status-pill status-preparing"><i class="bi bi-cpu"></i> Mode: {{ hardware_mode }}</span>
+        <span class="small">Lockers &amp; UPI/QR run in simulation/demo mode unless real hardware &amp; gateway keys are configured.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

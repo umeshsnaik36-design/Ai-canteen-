@@ -1,0 +1,551 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+  <div>
+    <h1 class="h2 fw-bold mb-1"><i class="bi bi-shield-check me-2" style="color:var(--brand-primary)"></i>Admin Operations Suite</h1>
+    <p class="text-muted small mb-0">Manage food items, counters, smart lockers, students, payments, notifications, coupons, reports &amp; backups.</p>
+  </div>
+  <div class="d-flex flex-wrap flex-xl-nowrap gap-2 flex-shrink-0">
+    <a href="{{ url_for('kitchen') }}" class="btn btn-accent btn-sm text-nowrap"><i class="bi bi-fire me-1"></i>Kitchen</a>
+    <a href="{{ url_for('ai_operations') }}" class="btn btn-brand btn-sm text-nowrap"><i class="bi bi-graph-up-arrow me-1"></i>AI Analytics</a>
+    <a href="{{ url_for('sales_csv') }}" class="btn btn-glass btn-sm text-nowrap"><i class="bi bi-download me-1"></i>Sales CSV</a>
+    <a href="{{ url_for('admin_backup') }}" class="btn btn-glass btn-sm text-nowrap"><i class="bi bi-database-down me-1"></i>DB Backup</a>
+  </div>
+</div>
+
+<!-- KPI Cards Strip -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card-3d kpi-card h-100">
+      <div class="small text-muted fw-semibold">Students</div>
+      <div class="kpi-value">{{ stats.students }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card-3d kpi-card h-100">
+      <div class="small text-muted fw-semibold">Total Orders</div>
+      <div class="kpi-value">{{ stats.orders }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card-3d kpi-card h-100">
+      <div class="small text-muted fw-semibold">Today Rev.</div>
+      <div class="kpi-value" style="color:var(--brand-primary)">₹{{ '%.0f'|format(stats.today_revenue) }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card-3d kpi-card h-100">
+      <div class="small text-muted fw-semibold">Pending</div>
+      <div class="kpi-value" style="color:var(--brand-accent)">{{ stats.pending }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card-3d kpi-card h-100">
+      <div class="small text-muted fw-semibold">Completed</div>
+      <div class="kpi-value">{{ stats.completed }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card-3d kpi-card h-100">
+      <div class="small text-muted fw-semibold">Food Avail.</div>
+      <div class="kpi-value" style="color:var(--info)">{{ stats.available_foods }}/{{ stats.total_foods }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Section Tabs -->
+<ul class="nav nav-tabs nav-tabs-glass mb-4" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#adm-overview" type="button"><i class="bi bi-speedometer2 me-1"></i>Overview</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#adm-foods" type="button"><i class="bi bi-egg-fried me-1"></i>Foods ({{ foods|length }})</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#adm-counters" type="button"><i class="bi bi-people me-1"></i>Counters &amp; Queue</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#adm-lockers" type="button"><i class="bi bi-safe2 me-1"></i>Lockers</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#adm-payments" type="button"><i class="bi bi-credit-card me-1"></i>Payments</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#adm-students" type="button"><i class="bi bi-person-lines-fill me-1"></i>Users</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#adm-notifs" type="button"><i class="bi bi-bell me-1"></i>Notifications</button></li>
+</ul>
+
+<div class="tab-content">
+  <!-- TAB 1: Overview Charts + Recent Orders -->
+  <div class="tab-pane fade show active" id="adm-overview">
+    <div class="row g-4 mb-4">
+      <div class="col-lg-8">
+        <div class="card-3d p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h6 fw-bold mb-0">Revenue &amp; Order Volume (Recent 7 Active Days)</h2>
+            <span class="small text-muted">Total Sales: <strong class="mono">₹{{ '%.2f'|format(stats.sales) }}</strong></span>
+          </div>
+          <canvas id="adminSalesChart" height="120"></canvas>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="card-3d p-4 h-100">
+          <h2 class="h6 fw-bold mb-3">Orders by Status</h2>
+          <canvas id="adminStatusChart" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- External Integrations Honest Status -->
+    <div class="glass-panel p-3 mb-4 d-flex flex-wrap gap-2 align-items-center justify-content-between">
+      <span class="small fw-bold"><i class="bi bi-plug me-1"></i>External Integrations Status:</span>
+      <div class="d-flex flex-wrap gap-2">
+        {% for key, label in [('textbee_sms','TextBee SMS'), ('whatsapp','WhatsApp'), ('twilio_voice','Twilio Voice'), ('gemini_ai','Gemini AI'), ('razorpay','Razorpay'), ('esp32_hardware','ESP32 Hardware')] %}
+        <span class="status-pill {% if integrations[key] %}status-ready{% else %}status-cancelled{% endif %}">
+          <i class="bi {% if integrations[key] %}bi-check-circle{% else %}bi-slash-circle{% endif %}"></i>
+          {{ label }}: {{ 'Configured' if integrations[key] else 'Not Set' }}
+        </span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Recent Orders Table -->
+    <div class="glass-panel p-3 overflow-auto">
+      <h2 class="h6 fw-bold mb-3 px-2">Recent Orders</h2>
+      <table class="table-glass">
+        <thead>
+          <tr><th>ID</th><th>Student</th><th>Counter</th><th>Total</th><th>Status</th><th>Payment</th><th>Locker</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for o in orders %}
+          <tr>
+            <td class="mono fw-bold">#{{ o.id }}</td>
+            <td>{{ o.student }}</td>
+            <td>{{ o.counter or '—' }}</td>
+            <td class="mono">₹{{ '%.2f'|format(o.total) }}</td>
+            <td><span class="status-pill status-{{ o.status|lower }}">{{ o.status }}</span></td>
+            <td><code class="small">{{ o.payment_status }}</code></td>
+            <td class="mono">{{ o.locker_id or '—' }}</td>
+            <td>
+              <div class="d-flex gap-1 flex-wrap">
+                {% if o.status == 'Ready' %}
+                <form method="post" action="{{ url_for('admin_reset_pin', order_id=o.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-glass btn-sm py-0 px-2" style="font-size:.72rem;" title="Regenerate 6-digit PIN">Reset PIN</button>
+                </form>
+                {% endif %}
+                {% if o.payment_method == 'cash' and o.payment_status == 'cash_due' %}
+                <form method="post" action="{{ url_for('admin_mark_payment', order_id=o.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="payment_status" value="cash_paid_admin">
+                  <button type="submit" class="btn btn-brand btn-sm py-0 px-2" style="font-size:.72rem;">Mark Cash Paid</button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 2: Food Menu Management (Add / Edit / Delete / Image Upload) -->
+  <div class="tab-pane fade" id="adm-foods">
+    <div class="card-3d p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3"><i class="bi bi-plus-circle me-2" style="color:var(--brand-primary)"></i>Add New Food Item</h2>
+      <form method="post" action="{{ url_for('admin_food') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Food Name</label>
+            <input name="name" class="form-control" placeholder="e.g., Paneer Pulao" required>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Category</label>
+            <select name="category" class="form-select">
+              {% for cat in categories %}<option value="{{ cat }}">{{ cat }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold">Price (₹)</label>
+            <input name="price" type="number" step="0.01" min="0" class="form-control" required>
+          </div>
+          <div class="col-md-1">
+            <label class="form-label small fw-semibold">Stock</label>
+            <input name="stock" type="number" min="0" class="form-control" value="25" required>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold">Prep (min)</label>
+            <input name="prep" type="number" min="1" class="form-control" value="6">
+          </div>
+          <div class="col-md-5">
+            <label class="form-label small fw-semibold">Description</label>
+            <input name="description" class="form-control" placeholder="Short appetizing description...">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold">Upload Image (PNG/JPG/WEBP)</label>
+            <input name="image_file" type="file" accept="image/*" class="form-control">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold">Or Image URL</label>
+            <input name="image" class="form-control" placeholder="/static/images/foods/...">
+          </div>
+          <div class="col-md-2 d-flex align-items-end gap-2">
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" name="is_special" value="1" id="addSpecial">
+              <label class="form-check-label small fw-semibold" for="addSpecial">Special</label>
+            </div>
+            <button type="submit" class="btn btn-brand w-100">Add</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="glass-panel p-3 overflow-auto">
+      <table class="table-glass">
+        <thead>
+          <tr><th>Dish</th><th>Category</th><th>Price</th><th>Stock</th><th>Rating</th><th>Prep</th><th>Special</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for f in foods %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <img src="{{ f.image or '/static/images/foods/veg_meals.jpg' }}" alt="{{ f.name }}" style="width:44px;height:44px;border-radius:10px;object-fit:cover;">
+                <div>
+                  <div class="fw-bold">{{ f.name }}</div>
+                  <div class="small text-muted text-truncate" style="max-width:210px">{{ f.description }}</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="badge" style="background:var(--brand-primary-soft); color:var(--brand-primary)">{{ f.category }}</span></td>
+            <td class="mono fw-bold">₹{{ '%.2f'|format(f.price) }}</td>
+            <td class="mono {% if f.stock == 0 %}text-danger fw-bold{% endif %}">{{ f.stock }}</td>
+            <td class="text-warning small"><i class="bi bi-star-fill"></i> {{ '%.1f'|format(f.rating or 4.5) }}</td>
+            <td class="mono">{{ f.prep_minutes }}m</td>
+            <td>{% if f.is_special %}<span class="badge text-bg-warning">Yes</span>{% else %}—{% endif %}</td>
+            <td>
+              <div class="d-flex gap-1">
+                <button type="button" class="btn btn-glass btn-sm py-0 px-2" data-bs-toggle="modal" data-bs-target="#editFood{{ f.id }}"><i class="bi bi-pencil"></i></button>
+                <form method="post" action="{{ url_for('admin_food_delete', food_id=f.id) }}" onsubmit="return confirm('Remove {{ f.name }} from active menu?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2"><i class="bi bi-trash"></i></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Edit Food Modal -->
+          <div class="modal fade" id="editFood{{ f.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content glass-panel border-0 p-3">
+                <div class="modal-header border-0">
+                  <h5 class="modal-title fw-bold">Edit {{ f.name }}</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="post" action="{{ url_for('admin_food_edit', food_id=f.id) }}" enctype="multipart/form-data">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <div class="modal-body d-grid gap-2">
+                    <input name="name" class="form-control" value="{{ f.name }}" required>
+                    <select name="category" class="form-select">
+                      {% for cat in categories %}<option value="{{ cat }}" {% if f.category == cat %}selected{% endif %}>{{ cat }}</option>{% endfor %}
+                    </select>
+                    <textarea name="description" class="form-control" rows="2">{{ f.description }}</textarea>
+                    <div class="row g-2">
+                      <div class="col-4"><label class="small">Price</label><input name="price" type="number" step="0.01" class="form-control" value="{{ f.price }}"></div>
+                      <div class="col-4"><label class="small">Stock</label><input name="stock" type="number" class="form-control" value="{{ f.stock }}"></div>
+                      <div class="col-4"><label class="small">Prep (m)</label><input name="prep" type="number" class="form-control" value="{{ f.prep_minutes }}"></div>
+                    </div>
+                    <label class="small mt-1">Replace Photo (optional)</label>
+                    <input name="image_file" type="file" accept="image/*" class="form-control">
+                    <div class="form-check mt-1">
+                      <input class="form-check-input" type="checkbox" name="is_special" value="1" {% if f.is_special %}checked{% endif %} id="sp{{ f.id }}">
+                      <label class="form-check-label small" for="sp{{ f.id }}">Mark as Today's Special</label>
+                    </div>
+                  </div>
+                  <div class="modal-footer border-0"><button type="submit" class="btn btn-brand">Save Changes</button></div>
+                </form>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 3: Counters & Queue Management -->
+  <div class="tab-pane fade" id="adm-counters">
+    <div class="row g-4 mb-4">
+      {% for c in counters %}
+      <div class="col-md-4">
+        <form class="card-3d p-4 h-100" method="post" action="{{ url_for('admin_counter') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="counter_id" value="{{ c.id }}">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="h5 fw-bold mb-0">{{ c.name }}</h3>
+            <span class="status-pill {% if c.active %}status-ready{% else %}status-cancelled{% endif %}">{{ 'Active' if c.active else 'Paused' }}</span>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Specialty</label>
+            <input name="specialty" class="form-control form-control-sm" value="{{ c.specialty or 'All' }}">
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-4">
+              <label class="form-label small fw-semibold">Queue</label>
+              <input name="queue_length" type="number" min="0" class="form-control form-control-sm mono" value="{{ c.queue_length }}">
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-semibold">Avg Min</label>
+              <input name="avg_service_minutes" type="number" step="0.1" min="0.5" class="form-control form-control-sm mono" value="{{ c.avg_service_minutes }}">
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-semibold">Capacity</label>
+              <input name="max_capacity" type="number" min="5" class="form-control form-control-sm mono" value="{{ c.max_capacity or 20 }}">
+            </div>
+          </div>
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" name="active" value="1" {% if c.active %}checked{% endif %} id="cact{{ c.id }}">
+            <label class="form-check-label small" for="cact{{ c.id }}">Counter Active</label>
+          </div>
+          <button type="submit" class="btn btn-brand w-100 btn-sm">Update Queue</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="glass-panel p-4">
+      <h3 class="h6 fw-bold mb-3">Add New Counter</h3>
+      <form method="post" action="{{ url_for('admin_counter_add') }}" class="row g-2 align-items-end">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-md-4"><input name="name" class="form-control" placeholder="Counter D — Juices" required></div>
+        <div class="col-md-3"><input name="specialty" class="form-control" placeholder="Drinks & Shakes"></div>
+        <div class="col-md-2"><input name="avg_service_minutes" type="number" step="0.1" class="form-control" value="1.5" placeholder="Avg min"></div>
+        <div class="col-md-1"><input name="max_capacity" type="number" class="form-control" value="15"></div>
+        <div class="col-md-2"><button type="submit" class="btn btn-accent w-100">Add Counter</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TAB 4: Smart Lockers -->
+  <div class="tab-pane fade" id="adm-lockers">
+    <div class="row g-3 mb-4">
+      {% for l in lockers %}
+      <div class="col-sm-6 col-lg-4">
+        <div class="card-3d p-4">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h3 class="h5 fw-bold mb-0 mono">{{ l.name }}</h3>
+            <span class="locker-led {{ l.status }}"></span>
+          </div>
+          <div class="small text-muted mb-2">Status: <strong class="text-capitalize">{{ l.status }}</strong> · Order: <strong class="mono">{{ l.order_id or '—' }}</strong></div>
+          <div class="small text-muted mb-3">Last Event: {{ l.last_event or 'Idle' }}</div>
+          <div class="d-flex gap-2">
+            <form method="post" action="{{ url_for('admin_locker_status', locker_id=l.id) }}" class="flex-grow-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="status" value="available">
+              <button type="submit" class="btn btn-brand btn-sm w-100">Release</button>
+            </form>
+            <form method="post" action="{{ url_for('admin_locker_status', locker_id=l.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="status" value="maintenance">
+              <button type="submit" class="btn btn-glass btn-sm">Maint.</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="glass-panel p-3 overflow-auto">
+      <h3 class="h6 fw-bold px-2 mb-2">Recent Locker Events (Simulation)</h3>
+      <table class="table-glass">
+        <thead><tr><th>Locker</th><th>Order</th><th>Event</th><th>Timestamp</th></tr></thead>
+        <tbody>
+          {% for ev in locker_events %}
+          <tr><td class="mono">#{{ ev.locker_id }}</td><td class="mono">{{ ev.order_id or '—' }}</td><td>{{ ev.event }}</td><td class="small text-muted">{{ ev.created_at }}</td></tr>
+          {% else %}
+          <tr><td colspan="4" class="text-muted text-center">No locker events recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 5: Payment Records & Coupons -->
+  <div class="tab-pane fade" id="adm-payments">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h5 fw-bold mb-0">Payment Transactions</h2>
+      <a href="{{ url_for('payments_csv') }}" class="btn btn-glass btn-sm"><i class="bi bi-download me-1"></i>Payments CSV</a>
+    </div>
+    <div class="glass-panel p-3 overflow-auto mb-4">
+      <table class="table-glass">
+        <thead><tr><th>Ref</th><th>Order</th><th>Student</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody>
+          {% for p in payments %}
+          <tr>
+            <td class="mono small">{{ p.reference }}</td>
+            <td class="mono">#{{ p.order_id }}</td>
+            <td>{{ p.student_name }}</td>
+            <td class="mono fw-bold">₹{{ '%.2f'|format(p.amount) }}</td>
+            <td class="text-uppercase small">{{ p.method }}</td>
+            <td><code class="small">{{ p.status }}</code></td>
+            <td class="small text-muted">{{ p.created_at }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="text-center text-muted">No payment records yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="glass-panel p-4">
+      <h3 class="h6 fw-bold mb-3">Manage Promo Coupons</h3>
+      <form method="post" action="{{ url_for('admin_coupon') }}" class="row g-2 mb-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-sm-4"><input name="code" class="form-control text-uppercase mono" placeholder="FEST20" required></div>
+        <div class="col-sm-3"><input name="discount_percent" type="number" min="1" max="75" class="form-control" value="20" placeholder="%"></div>
+        <div class="col-sm-3"><button type="submit" class="btn btn-brand w-100">Save Coupon</button></div>
+      </form>
+      <div class="d-flex flex-wrap gap-2">
+        {% for cp in coupons %}
+        <form method="post" action="{{ url_for('admin_coupon') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="toggle">
+          <input type="hidden" name="code" value="{{ cp.code }}">
+          <button type="submit" class="btn btn-sm {% if cp.active %}btn-success{% else %}btn-outline-secondary{% endif %} rounded-pill mono">
+            {{ cp.code }} ({{ cp.discount_percent }}%) · {{ 'ON' if cp.active else 'OFF' }}
+          </button>
+        </form>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 6: Students & Roles -->
+  <div class="tab-pane fade" id="adm-students">
+    <div class="glass-panel p-3 overflow-auto">
+      <table class="table-glass">
+        <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Dept</th><th>Orders</th><th>Role</th></tr></thead>
+        <tbody>
+          {% for u in students %}
+          <tr>
+            <td class="mono">#{{ u.id }}</td>
+            <td class="fw-semibold">{{ u.name }}</td>
+            <td>{{ u.email }}</td>
+            <td class="mono small">{{ u.phone or '—' }}</td>
+            <td>{{ u.department or '—' }}</td>
+            <td class="mono">{{ u.order_count }}</td>
+            <td>
+              <form method="post" action="{{ url_for('admin_user_role', user_id=u.id) }}" class="d-flex gap-1">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <select name="role" class="form-select form-select-sm" style="width:110px;">
+                  {% for r in ['student','kitchen','admin'] %}<option value="{{ r }}" {% if u.role == r %}selected{% endif %}>{{ r }}</option>{% endfor %}
+                </select>
+                <button type="submit" class="btn btn-glass btn-sm py-0 px-2">Save</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 7: Notifications & Audit -->
+  <div class="tab-pane fade" id="adm-notifs">
+    <div class="card-3d p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3">Send Notification / Collection Reminder</h2>
+      <form method="post" action="{{ url_for('admin_notify') }}" class="row g-2 align-items-end">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-md-3">
+          <label class="small fw-semibold">Recipient</label>
+          <select name="user_id" class="form-select" required>
+            {% for u in students %}<option value="{{ u.id }}">{{ u.name }} ({{ u.role }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="small fw-semibold">Channel</label>
+          <select name="channel" class="form-select">
+            <option value="in_app">In-App</option>
+            <option value="sms">TextBee SMS</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="voice">Twilio Voice</option>
+          </select>
+        </div>
+        <div class="col-md-5">
+          <label class="small fw-semibold">Message</label>
+          <input name="message" class="form-control" placeholder="Reminder: please collect your order from the smart locker." required>
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-brand w-100">Send</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="glass-panel p-3 overflow-auto mb-4">
+      <h3 class="h6 fw-bold px-2 mb-2">Notification Delivery Log</h3>
+      <table class="table-glass">
+        <thead><tr><th>User</th><th>Channel</th><th>Message</th><th>Status</th><th>Time</th></tr></thead>
+        <tbody>
+          {% for n in notifications %}
+          <tr>
+            <td>{{ n.user_name or '—' }}</td>
+            <td class="text-uppercase small fw-bold">{{ n.channel }}</td>
+            <td class="small">{{ n.message }}</td>
+            <td><code class="small">{{ n.status }}</code></td>
+            <td class="small text-muted">{{ n.created_at }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="text-center text-muted">No notifications logged yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="glass-panel p-3 overflow-auto">
+      <h3 class="h6 fw-bold px-2 mb-2">Admin Audit Log</h3>
+      <table class="table-glass">
+        <thead><tr><th>Action</th><th>Details</th><th>Time</th></tr></thead>
+        <tbody>
+          {% for a in audit_logs %}
+          <tr><td><code class="small">{{ a.action }}</code></td><td class="small">{{ a.details }}</td><td class="small text-muted">{{ a.created_at }}</td></tr>
+          {% else %}
+          <tr><td colspan="3" class="text-center text-muted">No audit logs yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const daily = {{ daily_chart | tojson }};
+const stChart = {{ status_chart | tojson }};
+if (typeof Chart !== 'undefined') {
+  new Chart(document.getElementById('adminSalesChart'), {
+    type: 'bar',
+    data: {
+      labels: daily.labels.length ? daily.labels : ['Today'],
+      datasets: [
+        { label: 'Revenue (₹)', data: daily.revenue.length ? daily.revenue : [0], backgroundColor: 'rgba(16,185,129,0.78)', borderRadius: 10, yAxisID: 'y' },
+        { label: 'Orders', data: daily.orders.length ? daily.orders : [0], type: 'line', borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: 0.35, yAxisID: 'y1' }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom' } },
+      scales: {
+        y: { beginAtZero: true, position: 'left' },
+        y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } }
+      }
+    }
+  });
+
+  new Chart(document.getElementById('adminStatusChart'), {
+    type: 'doughnut',
+    data: {
+      labels: stChart.labels.length ? stChart.labels : ['None'],
+      datasets: [{
+        data: stChart.values.length ? stChart.values : [1],
+        backgroundColor: ['#10b981', '#0ea5e9', '#f59e0b', '#64748b', '#ef4444']
+      }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+  });
+}
+</script>
+{% endblock %}

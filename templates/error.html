@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: 60vh;">
+  <div class="col-md-6 text-center">
+    <div class="card-3d p-5">
+      <div class="mono fw-bold display-3 mb-2" style="color:var(--brand-primary)">{{ code }}</div>
+      <h1 class="h3 fw-bold mb-2">{{ title }}</h1>
+      <p class="text-muted mb-4">{{ message }}</p>
+      <a href="{{ url_for('index') }}" class="btn btn-brand"><i class="bi bi-house-door me-1"></i>Return Home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

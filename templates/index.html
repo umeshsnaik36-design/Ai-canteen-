@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block extra_head %}{% endblock %}
+
+{% block content %}
+<!-- Premium 3D Hero Section -->
+<section class="glass-panel hero-wrapper mb-5">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-6">
+      <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3 small fw-semibold" style="background:var(--brand-primary-soft); color:var(--brand-primary);">
+        <i class="bi bi-lightning-charge-fill"></i> Utility-Based AI Queue Engine · Live Campus Dining
+      </div>
+      <h1 class="hero-title mb-3">
+        Fresh campus meals, zero queue guesswork.
+      </h1>
+      <p class="hero-subtitle mb-4">
+        Order hot breakfasts, wholesome lunches, evening snacks, dinners, and drinks. Our transparent Utility-Based AI agent routes you to the fastest counter, while simulated smart lockers handle PIN pickup.
+      </p>
+      <div class="d-flex flex-wrap gap-3 mb-4">
+        {% if current_user %}
+        <a href="{{ url_for('dashboard') }}" class="btn btn-brand btn-lg px-4">
+          <i class="bi bi-bag-check me-2"></i>Open Dashboard
+        </a>
+        <a href="{{ url_for('recommend') }}" class="btn btn-glass btn-lg px-4">
+          <i class="bi bi-cpu me-2"></i>Compare Queues
+        </a>
+        {% else %}
+        <a href="{{ url_for('register') }}" class="btn btn-brand btn-lg px-4">
+          <i class="bi bi-rocket-takeoff me-2"></i>Get Started
+        </a>
+        <a href="{{ url_for('login') }}" class="btn btn-glass btn-lg px-4">
+          <i class="bi bi-box-arrow-in-right me-2"></i>Login
+        </a>
+        {% endif %}
+      </div>
+
+      <!-- Compact Live Metrics Strip -->
+      <div class="row g-2">
+        <div class="col-4">
+          <div class="glass-soft p-2 p-sm-3 text-center">
+            <div class="mono fw-bold fs-5" style="color:var(--brand-primary)">{{ stats.menu_count }}</div>
+            <div class="small text-muted">Menu Items</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="glass-soft p-2 p-sm-3 text-center">
+            <div class="mono fw-bold fs-5" style="color:var(--brand-accent)">{{ stats.avg_wait }}m</div>
+            <div class="small text-muted">Best Wait</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="glass-soft p-2 p-sm-3 text-center">
+            <div class="mono fw-bold fs-5" style="color:var(--info)">{{ stats.lockers_free }}/6</div>
+            <div class="small text-muted">Lockers Free</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="hero-canvas-frame">
+        <canvas id="hero-three-canvas" aria-label="Interactive 3D Campus Canteen illustration"></canvas>
+        {% if rec and rec.counter_name %}
+        <div class="hero-float-chip chip-top">
+          <i class="bi bi-stars" style="color:var(--brand-primary)"></i>
+          <span>Best: {{ rec.counter_name }} · {{ rec.utility }}/100</span>
+        </div>
+        {% endif %}
+        <div class="hero-float-chip chip-bottom">
+          <i class="bi bi-safe2-fill" style="color:var(--brand-accent)"></i>
+          <span>{{ stats.lockers_free }} of 6 Lockers Open</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Today's Specials Strip -->
+{% if specials %}
+<section class="mb-5">
+  <div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+    <div>
+      <h2 class="fw-bold mb-1 h3"><i class="bi bi-fire text-warning me-2"></i>Today's Chef Specials</h2>
+      <p class="text-muted small mb-0">Handpicked campus favorites prepared fresh throughout the day.</p>
+    </div>
+    <a href="{{ url_for('dashboard' if current_user else 'login') }}" class="btn btn-glass btn-sm">Order Now <i class="bi bi-arrow-right ms-1"></i></a>
+  </div>
+  <div class="row g-3">
+    {% for f in specials[:4] %}
+    <div class="col-sm-6 col-lg-3">
+      <article class="card-3d h-100 d-flex flex-column">
+        <div class="food-media">
+          <img src="{{ f.image or '/static/images/foods/veg_meals.jpg' }}" alt="{{ f.name }}" loading="lazy">
+          <span class="food-badge-special"><i class="bi bi-star-fill me-1"></i>Special</span>
+        </div>
+        <div class="p-3 flex-grow-1 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="small fw-semibold text-muted">{{ f.category }}</span>
+            <span class="small fw-bold text-warning"><i class="bi bi-star-fill"></i> {{ '%.1f'|format(f.rating or 4.5) }}</span>
+          </div>
+          <h3 class="h6 fw-bold mb-1">{{ f.name }}</h3>
+          <p class="small text-muted flex-grow-1 mb-2">{{ f.description }}</p>
+          <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color:var(--border-glass) !important;">
+            <span class="food-price">₹{{ '%.2f'|format(f.price) }}</span>
+            <span class="small text-muted"><i class="bi bi-clock me-1"></i>{{ f.prep_minutes }}m</span>
+          </div>
+        </div>
+      </article>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Full Filterable Menu Showcase -->
+<section class="mb-5">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+    <div>
+      <h2 class="fw-bold mb-1 h3">Explore the Menu</h2>
+      <p class="text-muted small mb-0">Filter by category or search for your favorite dish.</p>
+    </div>
+    <div class="input-group" style="max-width:300px;">
+      <span class="input-group-text border-0" style="background:var(--surface-solid)"><i class="bi bi-search text-muted"></i></span>
+      <input type="search" id="menu-search" class="form-control border-start-0" placeholder="Search dosa, chai, rice...">
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <button type="button" class="cat-chip active" data-cat-filter="all">All Items</button>
+    <button type="button" class="cat-chip" data-cat-filter="specials"><i class="bi bi-star-fill me-1 text-warning"></i>Specials</button>
+    {% for cat in categories %}
+    <button type="button" class="cat-chip" data-cat-filter="{{ cat|lower }}">{{ cat }}</button>
+    {% endfor %}
+  </div>
+
+  <div class="row g-4" id="menu-grid">
+    {% for f in foods %}
+    <div class="col-sm-6 col-lg-4" data-menu-item data-category="{{ f.category|lower }}" data-name="{{ f.name|lower }}" data-desc="{{ (f.description or '')|lower }}" data-special="{{ f.is_special }}">
+      <article class="card-3d h-100 d-flex flex-column">
+        <div class="food-media">
+          <img src="{{ f.image or '/static/images/foods/veg_meals.jpg' }}" alt="{{ f.name }}" loading="lazy">
+          {% if f.is_special %}
+          <span class="food-badge-special">Today's Special</span>
+          {% endif %}
+        </div>
+        <div class="p-3 d-flex flex-column flex-grow-1">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="badge rounded-pill" style="background:var(--brand-primary-soft); color:var(--brand-primary);">{{ f.category }}</span>
+            <span class="small fw-semibold text-warning"><i class="bi bi-star-fill"></i> {{ '%.1f'|format(f.rating or 4.5) }}</span>
+          </div>
+          <h3 class="h5 fw-bold mb-1">{{ f.name }}</h3>
+          <p class="small text-muted flex-grow-1">{{ f.description }}</p>
+          <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top" style="border-color:var(--border-glass) !important;">
+            <span class="food-price">₹{{ '%.2f'|format(f.price) }}</span>
+            <div class="d-flex align-items-center gap-2 small">
+              <span class="text-muted"><i class="bi bi-clock"></i> {{ f.prep_minutes }}m</span>
+              {% if f.stock > 0 %}
+              <span class="status-pill status-ready">{{ f.stock }} left</span>
+              {% else %}
+              <span class="status-pill status-cancelled">Sold Out</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+    {% endfor %}
+  </div>
+  <div id="menu-empty-state" class="glass-panel p-5 text-center text-muted d-none mt-3">
+    <i class="bi bi-search fs-1 mb-2 d-block"></i>
+    No menu items match your search or selected category.
+  </div>
+</section>
+
+<!-- How Smart Canteen AI Works -->
+<section class="mb-5">
+  <h2 class="fw-bold mb-3 h3 text-center">Three Pillars of Smart Campus Dining</h2>
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="card-3d p-4 h-100">
+        <div class="kpi-icon mb-3"><i class="bi bi-cpu-fill"></i></div>
+        <h3 class="h5 fw-bold">Utility-Based Queue AI</h3>
+        <p class="small text-muted mb-0">Transparent weighted scoring (45% wait time, 25% queue length, 15% food availability, 10% workload, 5% preference) picks your fastest counter in real time.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card-3d p-4 h-100">
+        <div class="kpi-icon amber mb-3"><i class="bi bi-safe2-fill"></i></div>
+        <h3 class="h5 fw-bold">6-Compartment Smart Lockers</h3>
+        <p class="small text-muted mb-0">Kitchen marks your order Ready, assigning an available locker and a one-time 6-digit SHA-256 hashed PIN with expiry and attempt lockouts (simulation mode).</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card-3d p-4 h-100">
+        <div class="kpi-icon blue mb-3"><i class="bi bi-graph-up-arrow"></i></div>
+        <h3 class="h5 fw-bold">Live Operations &amp; Analytics</h3>
+        <p class="small text-muted mb-0">Admins manage food, counters, coupons, lockers, payments, CSV exports, SQLite backups, and historical demand charts from one glass dashboard.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Student Reviews -->
+{% if reviews %}
+<section class="mb-5">
+  <h2 class="fw-bold mb-3 h3">Recent Student Reviews</h2>
+  <div class="row g-3">
+    {% for r in reviews[:3] %}
+    <div class="col-md-4">
+      <div class="card-3d p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <strong class="small">{{ r.student_name }}</strong>
+          <span class="text-warning small">{% for _ in range(r.rating) %}<i class="bi bi-star-fill"></i>{% endfor %}</span>
+        </div>
+        {% if r.food_name %}<div class="badge mb-2" style="background:var(--brand-primary-soft); color:var(--brand-primary)">{{ r.food_name }}</div>{% endif %}
+        <p class="small text-muted mb-0">"{{ r.comment }}"</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Honest Integration & Prototype Notice -->
+<section class="notice-banner">
+  <div class="d-flex align-items-start gap-2">
+    <i class="bi bi-shield-check fs-5 mt-1" style="color:var(--brand-accent)"></i>
+    <div>
+      <strong>Academic Prototype Transparency Notice:</strong>
+      External providers (TextBee SMS, WhatsApp Cloud API, Twilio Voice, Gemini AI) execute only when valid API credentials are configured in <code>.env</code>. UPI/QR orders are logged as <code>demo_pending</code> until a verified Razorpay gateway is configured. All six smart locker operations run in safe <strong>software simulation mode</strong> unless ESP32 hardware is wired, reviewed, and configured.
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="{{ url_for('static', filename='three_scene.js') }}"></script>
+{% endblock %}
