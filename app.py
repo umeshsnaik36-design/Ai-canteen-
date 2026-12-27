@@ -52,7 +52,7 @@ ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif"}
 CATEGORIES = ["Breakfast", "Lunch", "Snacks", "Dinner", "Drinks"]
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = os.getenv("FLASK_SECRET_KEY", "demo-only-change-this-secret-please")
+app.config["SECRET_KEY"] = os.getenv("FLASK_SECRET_KEY") or secrets.token_hex(32)
 app.config["DATABASE_PATH"] = os.getenv("DATABASE_PATH", os.path.join(BASE_DIR, "instance", "canteen.db"))
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024  # 4 MB max image upload
@@ -140,6 +140,11 @@ def save_uploaded_image(file_storage):
     path = os.path.join(app.config["UPLOAD_FOLDER"], fname)
     file_storage.save(path)
     return f"/static/uploads/{fname}"
+
+
+def _seed_password(name):
+    """Password for a built-in account. Random (nobody can log in) if not set."""
+    return os.getenv(name) or secrets.token_urlsafe(24)
 
 
 def init_db(seed_demo_history=True):
@@ -312,9 +317,9 @@ def init_db(seed_demo_history=True):
         db.executemany(
             "INSERT INTO users(name, email, phone, password_hash, role, department, created_at) VALUES(?,?,?,?,?,?,?)",
             [
-                ("Demo Admin", "admin@canteen.local", "9000000000", generate_password_hash("Admin@123"), "admin", "Administration", now_iso),
-                ("Demo Student", "student@canteen.local", "9000000001", generate_password_hash("Student@123"), "student", "Computer Science", now_iso),
-                ("Kitchen Chef", "kitchen@canteen.local", "9000000002", generate_password_hash("Kitchen@123"), "kitchen", "Canteen Kitchen", now_iso),
+                ("Demo Admin", "admin@canteen.local", "9000000000", generate_password_hash(_seed_password("ADMIN_PASSWORD")), "admin", "Administration", now_iso),
+                ("Demo Student", "student@canteen.local", "9000000001", generate_password_hash(_seed_password("STUDENT_PASSWORD")), "student", "Computer Science", now_iso),
+                ("Kitchen Chef", "kitchen@canteen.local", "9000000002", generate_password_hash(_seed_password("KITCHEN_PASSWORD")), "kitchen", "Canteen Kitchen", now_iso),
             ],
         )
     else:
@@ -322,7 +327,7 @@ def init_db(seed_demo_history=True):
         if not existing_kitchen:
             db.execute(
                 "INSERT INTO users(name, email, phone, password_hash, role, department, created_at) VALUES(?,?,?,?,?,?,?)",
-                ("Kitchen Chef", "kitchen@canteen.local", "9000000002", generate_password_hash("Kitchen@123"), "kitchen", "Canteen Kitchen", now_iso),
+                ("Kitchen Chef", "kitchen@canteen.local", "9000000002", generate_password_hash(_seed_password("KITCHEN_PASSWORD")), "kitchen", "Canteen Kitchen", now_iso),
             )
 
     # Seed 12 rich food items across all 5 categories with local generated photography

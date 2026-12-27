@@ -1,5 +1,10 @@
+import os
 import re
 import pytest
+
+os.environ["ADMIN_PASSWORD"] = "Admin@123"
+os.environ["STUDENT_PASSWORD"] = "Student@123"
+os.environ["KITCHEN_PASSWORD"] = "Kitchen@123"
 from app import app, init_db
 from services.utility_agent import recommend_counter
 from services.integrations import verify_razorpay_signature
