@@ -30,15 +30,17 @@ python app.py
 
 ---
 
-## Working Demo Accounts
+## Demo Accounts
 
-| Role | Email | Password |
+Set each password in `.env` (local) or in the Render Environment page (deployed), before the first run.
+
+| Role | Email | Password setting |
 |---|---|---|
-| **Admin** | `admin@canteen.local` | `Admin@123` |
-| **Kitchen Chef** | `kitchen@canteen.local` | `Kitchen@123` |
-| **Student** | `student@canteen.local` | `Student@123` |
+| **Admin** | `admin@canteen.local` | `ADMIN_PASSWORD` |
+| **Kitchen Chef** | `kitchen@canteen.local` | `KITCHEN_PASSWORD` |
+| **Student** | `student@canteen.local` | `STUDENT_PASSWORD` |
 
-> Change all default passwords and set a strong `FLASK_SECRET_KEY` in `.env` before any real deployment.
+> If a password is not set, that account gets a random one and cannot be used. Also set a long random `FLASK_SECRET_KEY`.
 
 ---
 
