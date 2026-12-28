@@ -44,6 +44,16 @@ Set each password in `.env` (local) or in the Render Environment page (deployed)
 
 ---
 
+## Recent Updates
+
+- **Deployment:** runs on Render with `gunicorn app:app`.
+- **Security:** account passwords and the secret key come from environment variables.
+- **Permanent database:** set `DATABASE_URL` to a Postgres database (for example Neon). Without it, the app uses SQLite.
+- **Forgot password:** students receive a 6-digit reset code by SMS (needs `TEXTBEE_API_KEY` and `TEXTBEE_DEVICE_ID`).
+- **AI chat:** set `GEMINI_API_KEY`. A backup model is tried if the main one is slow or busy.
+
+---
+
 ## Upgraded Architecture & Key Modules
 
 - **`app.py`** — Complete Flask backend with automatic SQLite schema migrations, CSRF protection on all state-changing forms/APIs, role-based access control, local image upload (`static/uploads/`), favorites, reviews/ratings, profile & password management, coupon discounts, stock transaction ledger, audit logs, CSV exports, and one-click SQLite database backup.
