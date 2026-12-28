@@ -289,6 +289,15 @@ def init_db(seed_demo_history=True):
           reason TEXT,
           created_at TEXT
         );
+        CREATE TABLE IF NOT EXISTS password_resets(
+          id INTEGER PRIMARY KEY,
+          user_id INTEGER NOT NULL,
+          code_hash TEXT NOT NULL,
+          expires_at TEXT NOT NULL,
+          attempts INTEGER DEFAULT 0,
+          used INTEGER DEFAULT 0,
+          created_at TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS audit_logs(
           id INTEGER PRIMARY KEY,
           actor_id INTEGER,
@@ -674,6 +683,79 @@ def login():
             return redirect(url_for("dashboard"))
         flash("Incorrect email or password.", "error")
     return render_template("login.html")
+
+
+def _can_reset(user):
+    """Only self-registered students: demo and staff accounts have no private phone."""
+    return bool(
+        user and user["role"] == "student" and user["phone"]
+        and not user["email"].endswith("@canteen.local")
+    )
+
+
+@app.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        db = get_db()
+        user = db.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
+        if _can_reset(user):
+            now = datetime.now()
+            hour_ago = (now - timedelta(hours=1)).isoformat(timespec="seconds")
+            minute_ago = (now - timedelta(minutes=1)).isoformat(timespec="seconds")
+
+            def sent_since(since, where="", args=()):
+                query = "SELECT COUNT(*) FROM password_resets WHERE created_at>?" + where
+                return db.execute(query, (since, *args)).fetchone()[0]
+
+            # Limit SMS so nobody can spam a student or drain the sender's plan.
+            mine = (" AND user_id=?", (user["id"],))
+            if not sent_since(minute_ago, *mine) and sent_since(hour_ago, *mine) < 3 and sent_since(hour_ago) < 20:
+                code = f"{secrets.randbelow(1000000):06d}"
+                db.execute(
+                    "INSERT INTO password_resets(user_id, code_hash, expires_at, attempts, used, created_at) VALUES(?,?,?,0,0,?)",
+                    (user["id"], generate_password_hash(code),
+                     (now + timedelta(minutes=10)).isoformat(timespec="seconds"), now.isoformat(timespec="seconds")),
+                )
+                db.commit()
+                # The code goes by SMS only; it is never stored or shown in the app.
+                result = send_textbee_sms(user["phone"], f"Smart Canteen password reset code: {code}. Valid for 10 minutes.")
+                app.logger.warning("Password reset SMS status: %s %s", result.get("status"), result.get("code", ""))
+        # Same reply for every email, so accounts cannot be discovered.
+        flash("If that student account exists, a 6-digit code has been sent to its mobile number.", "success")
+        return redirect(url_for("reset_password", email=email))
+    return render_template("forgot_password.html")
+
+
+@app.route("/reset-password", methods=["GET", "POST"])
+def reset_password():
+    email = (request.values.get("email") or "").strip().lower()
+    if request.method == "POST":
+        code = request.form.get("code", "").strip()
+        password = request.form.get("password", "")
+        if len(password) < 8:
+            flash("New password must be at least 8 characters.", "error")
+        elif password != request.form.get("confirm_password", ""):
+            flash("Passwords do not match.", "error")
+        else:
+            db = get_db()
+            user = db.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
+            row = None
+            if _can_reset(user):
+                row = db.execute(
+                    "SELECT * FROM password_resets WHERE user_id=? ORDER BY id DESC LIMIT 1", (user["id"],)
+                ).fetchone()
+            if row and not row["used"] and row["attempts"] < 5 and row["expires_at"] > datetime.now().isoformat(timespec="seconds"):
+                db.execute("UPDATE password_resets SET attempts=attempts+1 WHERE id=?", (row["id"],))
+                if check_password_hash(row["code_hash"], code):
+                    db.execute("UPDATE password_resets SET used=1 WHERE id=?", (row["id"],))
+                    db.execute("UPDATE users SET password_hash=? WHERE id=?", (generate_password_hash(password), user["id"]))
+                    db.commit()
+                    flash("Password changed. Please log in.", "success")
+                    return redirect(url_for("login"))
+                db.commit()
+            flash("Wrong or expired code. Request a new one if needed.", "error")
+    return render_template("reset_password.html", email=email)
 
 
 @app.route("/logout")

@@ -201,3 +201,28 @@ def test_razorpay_verification_rejects_unconfigured_keys():
     ok, status = verify_razorpay_signature("order_1", "pay_1", "sig_1")
     assert ok is False
     assert status == "not_configured"
+
+
+def test_forgot_password_by_sms(client, monkeypatch):
+    sent = []
+    monkeypatch.setattr("app.send_textbee_sms", lambda phone, msg: sent.append(msg) or {"status": "sent_to_provider"})
+
+    def post(url, **data):
+        data["csrf_token"] = _extract_csrf(client.get("/login"))
+        return client.post(url, data=data, follow_redirects=True)
+
+    post("/register", name="Asha", email="asha@example.com", phone="+910000000000",
+         password="oldpass123", confirm_password="oldpass123")
+    post("/forgot-password", email="student@canteen.local")
+    post("/forgot-password", email="nobody@example.com")
+    assert sent == []
+    post("/forgot-password", email="asha@example.com")
+    post("/forgot-password", email="asha@example.com")
+    assert len(sent) == 1
+    code = re.search(r"\d{6}", sent[0]).group(0)
+    wrong = "000000" if code != "000000" else "111111"
+    new = {"email": "asha@example.com", "password": "newpass123", "confirm_password": "newpass123"}
+    assert b"Wrong or expired" in post("/reset-password", code=wrong, **new).data
+    assert b"Password changed" in post("/reset-password", code=code, **new).data
+    assert b"Wrong or expired" in post("/reset-password", code=code, **new).data
+    assert b"Incorrect email or password" not in post("/login", email="asha@example.com", password="newpass123").data
