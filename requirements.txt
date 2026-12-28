@@ -4,3 +4,4 @@ requests>=2.31
 twilio>=9.0
 pytest>=8.0
 gunicorn>=23.0
+psycopg[binary]>=3.2.10

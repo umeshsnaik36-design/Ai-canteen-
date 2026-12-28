@@ -27,6 +27,7 @@ from flask import (
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
+from services.database import PostgresConnection
 from services.integrations import (
     gemini_answer,
     integration_status_summary,
@@ -65,6 +66,10 @@ os.makedirs(os.path.dirname(app.config["DATABASE_PATH"]) or ".", exist_ok=True)
 
 def get_db():
     if "db" not in g:
+        url = os.getenv("DATABASE_URL")
+        if url:
+            g.db = PostgresConnection(url)
+            return g.db
         db_path = app.config["DATABASE_PATH"]
         os.makedirs(os.path.dirname(db_path) or ".", exist_ok=True)
         g.db = sqlite3.connect(db_path)
@@ -81,7 +86,11 @@ def close_db(error):
 
 
 def _ensure_column(db, table, column, definition):
-    existing = {row[1] for row in db.execute(f"PRAGMA table_info({table})").fetchall()}
+    if os.getenv("DATABASE_URL"):
+        query = "SELECT column_name FROM information_schema.columns WHERE table_name=? AND table_schema=current_schema()"
+        existing = {row[0] for row in db.execute(query, (table,)).fetchall()}
+    else:
+        existing = {row[1] for row in db.execute(f"PRAGMA table_info({table})").fetchall()}
     if column not in existing:
         db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
@@ -1410,6 +1419,9 @@ def admin_notify():
 @app.route("/admin/backup")
 @role_required("admin")
 def admin_backup():
+    if os.getenv("DATABASE_URL"):
+        flash("Data is stored in Postgres. Use your database provider's backup tools.", "warning")
+        return redirect(url_for("admin"))
     db_path = app.config["DATABASE_PATH"]
     if not os.path.exists(db_path):
         flash("Database file not found.", "error")
