@@ -113,7 +113,7 @@ def _local_canteen_assistant(question, context):
     foods = context.get("foods", []) if context else []
     rec = context.get("recommendation") if context else None
     orders = context.get("orders", []) if context else []
-    prefix = "Canteen Assistant (Local mode — add GEMINI_API_KEY for Gemini AI): "
+    prefix = "Canteen Assistant (basic reply): "
 
     if not q:
         return prefix + "Ask me about menu items, budget suggestions, queue wait times, your order status, or smart locker collection!"
@@ -249,81 +249,50 @@ def gemini_answer(question, context=None):
         + str(question)
     )
 
-    url = (
-        f"https://generativelanguage.googleapis.com/"
-        f"v1beta/models/{model}:generateContent"
-    )
+    # Try the main model, then a lighter backup. Both timeouts together stay
+    # below the time the chat page waits, so the student always gets a reply.
+    models = list(dict.fromkeys([model, "gemini-3.5-flash-lite"]))
+    error = "Gemini did not answer."
 
-    try:
-        response = requests.post(
-            url,
-            headers={
-                "Content-Type": "application/json",
-                "x-goog-api-key": key
-            },
-            json={
-                "contents": [{
-                    "parts": [{"text": prompt}]
-                }]
-            },
-            timeout=30
-        )
-
-        if not response.ok:
-            error_message = response.text[:1000]
-
-            print(
-                "GEMINI API ERROR:",
-                response.status_code,
-                error_message
+    for name in models:
+        try:
+            response = requests.post(
+                "https://generativelanguage.googleapis.com/"
+                f"v1beta/models/{name}:generateContent",
+                headers={
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": key
+                },
+                json={"contents": [{"parts": [{"text": prompt}]}]},
+                timeout=(3, 7)
             )
 
-            return {
-                "answer": _local_canteen_assistant(
-                    question, context
-                ),
-                "source": "local_fallback",
-                "error": f"Gemini HTTP {response.status_code}: "
-                         f"{error_message}"
-            }
+            if not response.ok:
+                error = f"Gemini HTTP {response.status_code}: {response.text[:1000]}"
+                print("GEMINI API ERROR:", name, response.status_code, response.text[:1000])
+                continue
 
-        data = response.json()
+            candidates = response.json().get("candidates", [])
+            if not candidates:
+                raise ValueError("Gemini returned no candidates.")
 
-        candidates = data.get("candidates", [])
+            parts = candidates[0].get("content", {}).get("parts", [])
+            answer = " ".join(p["text"] for p in parts if p.get("text")).strip()
+            if not answer:
+                raise ValueError("Gemini returned an empty answer.")
 
-        if not candidates:
-            raise ValueError(
-                "Gemini returned no candidates: " + str(data)[:500]
-            )
+            return {"answer": answer, "source": "gemini"}
 
-        parts = candidates[0].get("content", {}).get("parts", [])
+        except requests.RequestException as e:
+            error = "Gemini connection failed: " + str(e)
+            print("GEMINI CONNECTION ERROR:", name, str(e))
 
-        answer = " ".join(
-            p["text"] for p in parts if p.get("text")
-        ).strip()
+        except (ValueError, KeyError, TypeError) as e:
+            error = "Gemini response error: " + str(e)
+            print("GEMINI RESPONSE ERROR:", name, str(e))
 
-        if not answer:
-            raise ValueError("Gemini returned an empty answer.")
-
-        return {
-            "answer": answer,
-            "source": "gemini"
-        }
-
-    except requests.RequestException as e:
-        print("GEMINI CONNECTION ERROR:", str(e))
-
-        return {
-            "answer": _local_canteen_assistant(question, context),
-            "source": "local_fallback",
-            "error": "Gemini connection failed: " + str(e)
-        }
-
-    except (ValueError, KeyError, TypeError) as e:
-        print("GEMINI RESPONSE ERROR:", str(e))
-
-        return {
-            "answer": _local_canteen_assistant(question, context),
-            "source": "local_fallback",
-            "error": "Gemini response error: " + str(e)
-        }
+    return {
+        "answer": _local_canteen_assistant(question, context),
+        "source": "local_fallback",
+        "error": error
+    }

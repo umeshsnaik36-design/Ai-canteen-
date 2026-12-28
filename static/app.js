@@ -364,7 +364,7 @@
       }
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      const timeoutId = setTimeout(() => controller.abort(), 25000);
 
       try {
         // Send every message to Flask /chat.
@@ -402,7 +402,7 @@
 
       } catch (err) {
         const message = err.name === "AbortError"
-          ? "The chatbot did not respond within 15 seconds. Check the Flask CMD window for the [CHAT] error, then test /chat/ping."
+          ? "The assistant is taking too long. Please try again in a moment."
           : (err.message || "Assistant is temporarily unavailable. Please try again.");
         appendChatBubble(message, "bot");
       } finally {
