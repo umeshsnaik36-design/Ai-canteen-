@@ -348,6 +348,12 @@ def init_db(seed_demo_history=True):
                 ("Kitchen Chef", "kitchen@canteen.local", "9000000002", generate_password_hash(_seed_password("KITCHEN_PASSWORD")), "kitchen", "Canteen Kitchen", now_iso),
             )
 
+    # Keep the admin/kitchen passwords in sync with ADMIN_PASSWORD / KITCHEN_PASSWORD
+    # (so changing the setting on the host changes the login, not only first-time seeding)
+    for _email, _var in (("admin@canteen.local", "ADMIN_PASSWORD"), ("kitchen@canteen.local", "KITCHEN_PASSWORD")):
+        if os.getenv(_var):
+            db.execute("UPDATE users SET password_hash=? WHERE email=?", (generate_password_hash(os.getenv(_var)), _email))
+
     # Seed 12 rich food items across all 5 categories with local generated photography
     if db.execute("SELECT COUNT(*) FROM foods").fetchone()[0] == 0:
         foods = [
