@@ -637,9 +637,9 @@ def test_food_modal_opens_instantly_without_heavy_blur(client):
     assert "food-modal-surface" in dash
     assert "backdrop-filter: blur(20px)" not in dash
     # Static CSS and JS are cache-busted so browsers load updates immediately
-    assert "style.css?v=fast4" in dash
-    assert "food_prep_video.js?v=fast4" in dash
-    assert "app.js?v=fast4" in dash
+    assert "style.css?v=fast5" in dash
+    assert "food_prep_video.js?v=fast5" in dash
+    assert "app.js?v=fast5" in dash
 
     # Verify modal is placed outside <main class="page-shell"> so backdrop never traps it
     pos_main_open = dash.find("<main ")
@@ -648,6 +648,7 @@ def test_food_modal_opens_instantly_without_heavy_blur(client):
     assert pos_modal > pos_main_close and pos_modal > pos_main_open
 
     # Verify 1.0s part-by-part video stage elements exist in modal
+    assert 'id="foodPrepVideoEl"' in dash
     assert 'id="foodPrepVideoSvg"' in dash
     assert 'id="prepVideoProgressFill"' in dash
     assert 'id="prepStepChips"' in dash
@@ -690,6 +691,12 @@ def test_home_first_speed_comparison_and_animated_gauges(client):
     login_html = client.get("/login").get_data(as_text=True)
     assert 'href="/"' in login_html
 
+    # Opening /dashboard while logged out redirects to Home page (/) first, NOT directly to /login
+    dash_unauth = client.get("/dashboard", follow_redirects=False)
+    assert dash_unauth.status_code == 302
+    assert dash_unauth.headers.get("Location", "").endswith("/")
+    assert "/login" not in dash_unauth.headers.get("Location", "")
+
     # 2. Clicking AI Queue / Compare Counters from Home page does NOT redirect guests to login
     rec_resp = client.get("/recommend", follow_redirects=False)
     assert rec_resp.status_code == 200
@@ -731,6 +738,46 @@ def test_home_first_speed_comparison_and_animated_gauges(client):
     ]
     for dish in req_30_lower:
         assert f'"{dish}": makeRecipe(' in video_js, f"Missing 1s video recipe for {dish}"
+
+
+def test_all_30_mp4_videos_and_streaming_route(client):
+    expected_slugs = [
+        "idli", "masala-dosa", "plain-dosa", "set-dosa", "rava-dosa", "vada", "poori", "upma", "pongal", "uttapam",
+        "samosa", "onion-bajji", "mirchi-bajji", "veg-sandwich", "veg-burger", "french-fries", "veg-puff", "cutlet", "momos", "pani-puri",
+        "south-indian-meals", "north-indian-meals", "veg-thali", "sambar-rice", "curd-rice", "lemon-rice", "tomato-rice", "veg-pulao", "veg-biryani", "chapati-with-curry",
+    ]
+    for slug in expected_slugs:
+        path = os.path.join("assets", "videos", f"{slug}.mp4")
+        assert os.path.exists(path), f"Missing MP4 video: {path}"
+        assert os.path.getsize(path) > 10_000, f"MP4 video too small / corrupt: {path}"
+
+    # Verify Flask serves MP4 with video/mp4 MIME type
+    resp = client.get("/assets/videos/masala-dosa.mp4")
+    assert resp.status_code == 200
+    assert resp.mimetype == "video/mp4"
+
+    # Missing video returns 404 (triggers client CSS/SVG fallback cleanly)
+    assert client.get("/assets/videos/does-not-exist.mp4").status_code == 404
+
+    # Verify modal has muted inline autoplay video, Replay + Close only (NO Next button), and cart controls
+    _login(client, "student@canteen.local", "Student@123")
+    dash = client.get("/dashboard").get_data(as_text=True)
+    modal_html = dash[dash.find('id="foodDetailModal"'):]
+    assert 'muted' in modal_html
+    assert 'playsinline' in modal_html
+    assert 'autoplay' in modal_html
+    assert 'id="replayPrepAnimBtn"' in modal_html
+    assert '>Close</button>' in modal_html
+    assert '>Next</button>' not in modal_html
+    assert 'id="modalQtyVal"' in modal_html
+    assert 'id="modalAddToCartBtn"' in modal_html
+
+    with open("static/app.js", encoding="utf-8") as f:
+        js = f.read()
+    assert "/assets/videos/${slug}.mp4" in js
+    assert "resetFoodVideoEl" in js
+    assert "startSvgFallback" in js
+
 
 
 

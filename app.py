@@ -21,6 +21,7 @@ from flask import (
     render_template,
     request,
     send_file,
+    send_from_directory,
     session,
     url_for,
 )
@@ -56,7 +57,7 @@ app = Flask(__name__)
 from werkzeug.middleware.proxy_fix import ProxyFix
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
-app.config["SECRET_KEY"] = os.getenv("FLASK_SECRET_KEY") or secrets.token_hex(32)
+app.config["SECRET_KEY"] = os.getenv("FLASK_SECRET_KEY") or os.getenv("SECRET_KEY") or secrets.token_hex(32)
 app.config["DATABASE_PATH"] = os.getenv("DATABASE_PATH", os.path.join(BASE_DIR, "instance", "canteen.db"))
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024  # 4 MB max image upload
@@ -629,8 +630,8 @@ def login_required(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
         if not session.get("user_id"):
-            flash("Please log in to continue.", "warning")
-            return redirect(url_for("login"))
+            flash("Please log in from the Home page to continue.", "warning")
+            return redirect(url_for("index"))
         return fn(*args, **kwargs)
 
     return wrapper
@@ -2546,6 +2547,14 @@ def payments_csv():
         mimetype="text/csv",
         headers={"Content-Disposition": "attachment; filename=smart_canteen_payments.csv"},
     )
+
+
+@app.route("/assets/videos/<path:filename>")
+def serve_food_video(filename):
+    videos_dir = os.path.join(BASE_DIR, "assets", "videos")
+    resp = send_from_directory(videos_dir, filename, conditional=True, mimetype="video/mp4")
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
 
 
 @app.route("/favicon.ico")

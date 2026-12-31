@@ -14,27 +14,37 @@
       </div>
 
       <div class="modal-body">
-        <!-- 1-Second Part-by-Part Cooking Video Animation Stage -->
-        <div class="prep-stage-container p-3 rounded-3 mb-3 text-center" style="background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%); min-height: 256px; position:relative; overflow:hidden;">
+        <!-- Food Preparation Video / CSS-SVG Fallback Stage -->
+        <div class="prep-stage-container p-2 p-md-3 rounded-3 mb-3 text-center" style="background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%); min-height: 256px; position:relative; overflow:hidden;">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2" style="position:relative; z-index:10;">
             <span class="badge bg-dark border border-secondary text-light small">
-              <i class="bi bi-camera-reels-fill text-warning me-1"></i><span id="animStatusText">Live Kitchen Prep Animation</span>
+              <i class="bi bi-camera-reels-fill text-warning me-1"></i><span id="animStatusText">Live Kitchen Prep Video</span>
             </span>
             <div class="d-flex align-items-center gap-2">
-              <span class="badge bg-success bg-opacity-25 border border-success text-success-emphasis mono small" id="prepVideoTimer">0.0s / 1.0s</span>
-              <button type="button" class="btn btn-sm btn-outline-light py-0 px-2" id="replayPrepAnimBtn" title="Replay 1s Animation">
+              <span class="badge bg-success bg-opacity-25 border border-success text-success-emphasis mono small d-none" id="prepVideoTimer">0.0s / 1.0s</span>
+              <button type="button" class="btn btn-sm btn-outline-light py-0 px-2" id="replayPrepAnimBtn" title="Replay Preparation Video">
                 <i class="bi bi-arrow-repeat me-1"></i>Replay
               </button>
             </div>
           </div>
 
-          <!-- Dish Name & Price Pill inside Video Stage -->
-          <div class="vp-dish-tag" id="prepVideoDishTag">Dish · ₹0.00</div>
+          <!-- Dish Name & Price Pill inside Video Stage (shown during SVG fallback) -->
+          <div class="vp-dish-tag d-none" id="prepVideoDishTag">Dish · ₹0.00</div>
 
-          <!-- Dynamic SVG Animation Scenes -->
-          <div id="animationViewport" style="width:100%; height:180px; display:flex; align-items:center; justify-content:center; position:relative;">
-            <!-- Active 1.0s 5-Part Animated Cooking Video SVG for ALL 30 Foods -->
-            <svg id="foodPrepVideoSvg" class="vp-svg" viewBox="0 0 320 180" width="100%" height="180" role="img" aria-label="1-second part-by-part food preparation animation"></svg>
+          <!-- Dynamic Video & SVG Animation Viewport -->
+          <div id="animationViewport" class="prep-viewport">
+            <!-- Local MP4 Preparation Video (served from /assets/videos/<slug>.mp4 — no external links) -->
+            <video id="foodPrepVideoEl"
+                   class="prep-video-el d-none"
+                   muted
+                   playsinline
+                   webkit-playsinline
+                   autoplay
+                   preload="metadata"
+                   aria-label="Food preparation video"></video>
+
+            <!-- Fallback 1.0s 5-Part Animated Cooking SVG when a food's MP4 video is missing -->
+            <svg id="foodPrepVideoSvg" class="vp-svg d-none" viewBox="0 0 320 180" width="100%" height="180" role="img" aria-label="Food preparation animation"></svg>
 
             <!-- 1. DOSA SCENE (Tawa, batter spreading, sizzling bubbles, golden fold) -->
             <svg id="sceneDosa" class="prep-svg d-none" viewBox="0 0 320 180" width="100%" height="180">

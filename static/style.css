@@ -1167,6 +1167,31 @@ body {
   will-change: width;
 }
 
+.prep-viewport {
+  width: 100%;
+  max-width: 640px;
+  aspect-ratio: 16 / 9;
+  min-height: 180px;
+  max-height: 320px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0f172a;
+}
+
+.prep-video-el {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 12px;
+  background: #0f172a;
+}
+
 .vp-dish-tag {
   position: absolute;
   bottom: 46px;

@@ -573,11 +573,137 @@
     }
   }
 
+  const foodVideoEl = document.getElementById("foodPrepVideoEl");
+  const fallbackSvgEl = document.getElementById("foodPrepVideoSvg");
+  const fallbackTimerEl = document.getElementById("prepVideoTimer");
+  const fallbackTagEl = document.getElementById("prepVideoDishTag");
+  const fallbackStepsEl = document.getElementById("prepStepChips");
+  const fallbackBarFillEl = document.getElementById("prepVideoProgressFill");
+  let activeVideoMode = "video"; // "video" | "svg"
+  let videoPlayToken = 0;
+
+  function slugifyFoodName(name) {
+    return String(name || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+
+  function resetFoodVideoEl() {
+    if (!foodVideoEl) return;
+    try {
+      foodVideoEl.pause();
+      foodVideoEl.currentTime = 0;
+    } catch (e) {}
+    foodVideoEl.onerror = null;
+    foodVideoEl.onloadeddata = null;
+    foodVideoEl.onplaying = null;
+    foodVideoEl.removeAttribute("src");
+    foodVideoEl.removeAttribute("poster");
+    try {
+      foodVideoEl.load();
+    } catch (e) {}
+    foodVideoEl.classList.add("d-none");
+  }
+
+  function setFallbackUiVisible(visible) {
+    if (fallbackTimerEl) fallbackTimerEl.classList.toggle("d-none", !visible);
+    if (fallbackTagEl) fallbackTagEl.classList.toggle("d-none", !visible);
+    if (fallbackStepsEl) fallbackStepsEl.classList.toggle("d-none", !visible);
+    if (fallbackBarFillEl && fallbackBarFillEl.parentElement) {
+      fallbackBarFillEl.parentElement.classList.toggle("d-none", !visible);
+    }
+    if (!visible && fallbackSvgEl) {
+      fallbackSvgEl.classList.add("d-none");
+      fallbackSvgEl.classList.remove("vp-playing");
+    }
+  }
+
+  function startSvgFallback(name, price) {
+    activeVideoMode = "svg";
+    if (foodVideoEl) foodVideoEl.classList.add("d-none");
+    setFallbackUiVisible(true);
+    if (typeof window.playFoodPrepVideo === "function") {
+      window.playFoodPrepVideo(name, price);
+    } else {
+      showFoodScene("sceneGeneric");
+    }
+  }
+
+  function playLocalDishVideo(name, price, image) {
+    const token = ++videoPlayToken;
+    const slug = slugifyFoodName(name);
+    if (typeof window.stopFoodPrepVideo === "function") {
+      window.stopFoodPrepVideo();
+    }
+    resetFoodVideoEl();
+
+    if (!foodVideoEl || !slug) {
+      startSvgFallback(name, price);
+      return;
+    }
+
+    const videoUrl = `/assets/videos/${slug}.mp4`;
+    activeVideoMode = "video";
+    setFallbackUiVisible(false);
+    document.querySelectorAll(".prep-svg").forEach((s) => {
+      s.classList.add("d-none");
+      s.classList.remove("prep-active");
+    });
+
+    if (foodModalRefs.animStatus) {
+      foodModalRefs.animStatus.textContent = `${name} · Preparation Video`;
+    }
+
+    foodVideoEl.muted = true;
+    foodVideoEl.defaultMuted = true;
+    foodVideoEl.playsInline = true;
+    foodVideoEl.setAttribute("muted", "");
+    foodVideoEl.setAttribute("playsinline", "");
+    foodVideoEl.setAttribute("webkit-playsinline", "");
+    if (image) foodVideoEl.poster = image;
+    foodVideoEl.classList.remove("d-none");
+
+    foodVideoEl.onerror = () => {
+      if (token !== videoPlayToken) return;
+      resetFoodVideoEl();
+      startSvgFallback(name, price);
+    };
+
+    foodVideoEl.onloadeddata = () => {
+      if (token !== videoPlayToken) return;
+      try {
+        foodVideoEl.currentTime = 0;
+      } catch (e) {}
+      const p = foodVideoEl.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          // Stay visible with poster if autoplay is restricted by device policy
+        });
+      }
+    };
+
+    foodVideoEl.src = videoUrl;
+    try {
+      foodVideoEl.load();
+      const playPromise = foodVideoEl.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    } catch (e) {
+      startSvgFallback(name, price);
+    }
+  }
+
   if (foodModalRefs.el) {
     foodModalRefs.el.addEventListener("hidden.bs.modal", () => {
+      videoPlayToken++;
+      resetFoodVideoEl();
       if (typeof window.stopFoodPrepVideo === "function") {
         window.stopFoodPrepVideo();
       }
+      setFallbackUiVisible(false);
       if (activePrepSvg) {
         activePrepSvg.classList.remove("prep-active");
       }
@@ -621,7 +747,7 @@
   });
 
   window.openFoodModal = function (id, name, price, image, stock, desc, prep, category, calories, counterId) {
-    activeModalFood = { id: id, name: name, price: price, stock: stock, counterId: counterId };
+    activeModalFood = { id: id, name: name, price: price, stock: stock, counterId: counterId, image: image };
 
     if (foodModalRefs.title) foodModalRefs.title.textContent = name;
     if (foodModalRefs.category) foodModalRefs.category.textContent = category || "Special";
@@ -678,19 +804,22 @@
       document.body.classList.add("modal-open");
     }
 
-    // Play the crisp 1.0-second part-by-part cooking video for every dish
-    if (typeof window.playFoodPrepVideo === "function") {
-      window.playFoodPrepVideo(name, price);
-    } else {
-      showFoodScene("sceneGeneric");
-    }
+    // Play local MP4 preparation video automatically (muted & inline), falling back to CSS/SVG animation if missing
+    playLocalDishVideo(name, price, image);
   };
 
-  // Replay animation button
+  // Replay button (works for both MP4 video and CSS/SVG fallback)
   const replayBtn = document.getElementById("replayPrepAnimBtn");
   if (replayBtn) {
     replayBtn.addEventListener("click", () => {
-      if (typeof window.replayFoodPrepVideo === "function") {
+      if (activeVideoMode === "video" && foodVideoEl && !foodVideoEl.classList.contains("d-none") && foodVideoEl.getAttribute("src")) {
+        try {
+          foodVideoEl.currentTime = 0;
+          foodVideoEl.muted = true;
+          const p = foodVideoEl.play();
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        } catch (e) {}
+      } else if (typeof window.replayFoodPrepVideo === "function") {
         window.replayFoodPrepVideo();
       } else {
         const visibleSvg = activePrepSvg || document.querySelector(".prep-svg:not(.d-none)");
