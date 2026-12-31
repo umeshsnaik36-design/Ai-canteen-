@@ -5,7 +5,7 @@ import pytest
 os.environ["ADMIN_PASSWORD"] = "Admin@123"
 os.environ["STUDENT_PASSWORD"] = "Student@123"
 os.environ["KITCHEN_PASSWORD"] = "Kitchen@123"
-from app import app, init_db
+from app import app, init_db, get_db
 from services.utility_agent import recommend_counter
 from services.integrations import verify_razorpay_signature
 
@@ -510,45 +510,52 @@ def test_homepage_shows_counter_a_b_c_and_utility_ai_when_opened(client):
     assert "Queue Condition:" in home
     assert "Food Availability:" in home
 
+    # Food items are NOT displayed on the public homepage (only student login and select counter)
+    assert 'id="food-cards-grid"' not in home
+    assert 'id="foodDetailModal"' not in home
+    assert "Today's Chef Specials" not in home
+    assert "Explore the Menu" not in home
+    assert "Student Login" in home
+    assert "Counter Menu Access" in home
 
-def test_food_tap_opens_animation_and_older_orders_display(client):
-    # 1. Homepage has foodDetailModal and SVG preparation animations
+
+def test_food_tap_opens_animation_on_student_dashboard_and_legacy_foods_deactivated(client):
+    # 1. Homepage does NOT display food cards or older orders
     home = client.get("/").get_data(as_text=True)
-    assert 'id="foodDetailModal"' in home
-    assert 'id="sceneDosa"' in home
-    assert 'id="sceneIdli"' in home
-    assert 'id="sceneSamosa"' in home
-    assert 'id="sceneBurger"' in home
-    assert 'id="sceneFries"' in home
-    assert 'id="sceneMomos"' in home
-    assert 'id="sceneBiryani"' in home
-    assert "openFoodModal(" in home
-    assert "Animation" in home
+    assert 'id="foodDetailModal"' not in home
+    assert "Your Recent Orders" not in home
 
     # 2. Student dashboard has tap-to-animate food cards and no bulky watch button
     _login(client, "student@canteen.local", "Student@123")
     dash = client.get("/dashboard").get_data(as_text=True)
     assert 'id="foodDetailModal"' in dash
+    assert 'id="food-cards-grid"' in dash
+    assert 'id="sceneDosa"' in dash
+    assert 'id="sceneIdli"' in dash
+    assert 'id="sceneSamosa"' in dash
+    assert 'id="sceneBurger"' in dash
+    assert 'id="sceneFries"' in dash
+    assert 'id="sceneMomos"' in dash
+    assert 'id="sceneBiryani"' in dash
     assert "food-interactive-card" in dash
     assert "openFoodModal(" in dash
-    # Bulky separate button removed in favor of direct tap
+    # Bulky separate button removed in favor of direct tap on the card
     assert "Watch Food Prep Animation" not in dash
 
-    # 3. After placing an order, homepage displays "Your Recent Orders" ("older food items")
-    tok = _extract_csrf(client.get("/dashboard"))
-    client.post(
-        "/order",
-        data={
-            "csrf_token": tok,
-            "food_id": ["1"],
-            "quantity": ["1"],
-            "payment_method": "cash",
-        },
-        follow_redirects=True,
-    )
-    home_logged_in = client.get("/").get_data(as_text=True)
-    assert "Your Recent Orders" in home_logged_in
-    assert "View in Dashboard" in home_logged_in
+    # 3. Verify legacy items (like Paneer Butter Masala & Naan) are deactivated
+    with app.app_context():
+        db = get_db()
+        legacy = db.execute("SELECT active FROM foods WHERE name='Paneer Butter Masala & Naan'").fetchone()
+        if legacy:
+            assert legacy["active"] == 0
+
+        # Verify active foods count across the three counters
+        cnt_a = db.execute("SELECT COUNT(*) FROM foods WHERE counter_id=1 AND active=1").fetchone()[0]
+        cnt_b = db.execute("SELECT COUNT(*) FROM foods WHERE counter_id=2 AND active=1").fetchone()[0]
+        cnt_c = db.execute("SELECT COUNT(*) FROM foods WHERE counter_id=3 AND active=1").fetchone()[0]
+        assert cnt_a >= 10
+        assert cnt_b >= 10
+        assert cnt_c >= 10
 
 
 

@@ -98,9 +98,15 @@
         </div>
       </div>
       <div class="d-flex align-items-center gap-2">
-        <a href="{{ url_for('dashboard' if current_user else 'login') }}" class="btn btn-brand btn-sm text-nowrap">
-          <i class="bi bi-bag-plus me-1"></i>Order from {{ rec.counter_name.split('–')[0]|trim }}
+        {% if current_user %}
+        <a href="{{ url_for('dashboard') }}?counter={{ rec.counter_id }}" class="btn btn-brand btn-sm text-nowrap">
+          <i class="bi bi-shop me-1"></i>Select {{ rec.counter_name.split('–')[0]|trim }} Menu
         </a>
+        {% else %}
+        <a href="{{ url_for('login') }}?counter={{ rec.counter_id }}" class="btn btn-brand btn-sm text-nowrap">
+          <i class="bi bi-box-arrow-in-right me-1"></i>Login to Select {{ rec.counter_name.split('–')[0]|trim }}
+        </a>
+        {% endif %}
         <a href="{{ url_for('recommend') }}" class="btn btn-glass btn-sm text-nowrap">
           <i class="bi bi-cpu me-1"></i>Compare Counters
         </a>
@@ -162,180 +168,48 @@
           </div>
         </div>
 
-        <div class="d-flex gap-2 mt-2">
-          <a href="{{ url_for('dashboard' if current_user else 'login') }}" class="btn btn-brand btn-sm flex-grow-1">
-            <i class="bi bi-cart-plus me-1"></i>Order Now
-          </a>
-          <button type="button" class="btn btn-glass btn-sm counter-select-btn" data-counter-id="{{ c.id }}" title="Filter menu items for this counter">
-            <i class="bi bi-filter me-1"></i>Menu
-          </button>
-        </div>
-      </div>
-    </div>
-    {% endfor %}
-  </div>
-</section>
-
-<!-- Recent / Previous Orders for Returning Students ("older food items") -->
-{% if recent_orders %}
-<section class="mb-5">
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-      <h2 class="h4 fw-bold mb-0"><i class="bi bi-clock-history me-2" style="color:var(--brand-primary)"></i>Your Recent Orders</h2>
-      <p class="text-muted small mb-0">Quickly reorder or check status of your recent meals.</p>
-    </div>
-    <a href="{{ url_for('dashboard') }}" class="btn btn-glass btn-sm">All Orders <i class="bi bi-arrow-right ms-1"></i></a>
-  </div>
-  <div class="row g-3">
-    {% for o in recent_orders %}
-    <div class="col-sm-6 col-lg-3">
-      <div class="card-3d p-3 h-100 d-flex flex-column justify-content-between">
-        <div>
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <span class="mono fw-bold text-primary">#{{ o.id }}</span>
-            <span class="status-pill status-{{ (o.status or 'placed')|lower }}">{{ o.status }}</span>
-          </div>
-          <div class="small fw-semibold mb-1">{{ o.counter_name or 'Campus Counter' }}</div>
-          <div class="small text-muted mb-2">{{ o.created_at[:16] if o.created_at else '' }}</div>
-          <div class="fs-5 fw-bold mono" style="color:var(--brand-primary)">₹{{ '%.2f'|format(o.total) }}</div>
-        </div>
         <div class="mt-3 pt-2 border-top" style="border-color:var(--border-glass) !important;">
-          <a href="{{ url_for('dashboard') }}" class="btn btn-glass btn-sm w-100">
-            <i class="bi bi-arrow-repeat me-1"></i>View in Dashboard
+          {% if current_user %}
+          <a href="{{ url_for('dashboard') }}?counter={{ c.id }}" class="btn btn-brand btn-sm w-100">
+            <i class="bi bi-shop me-1"></i>Select {{ c.name.split('–')[0]|trim }} &amp; Open Menu
           </a>
+          {% else %}
+          <a href="{{ url_for('login') }}?counter={{ c.id }}" class="btn btn-brand btn-sm w-100">
+            <i class="bi bi-box-arrow-in-right me-1"></i>Student Login to Select {{ c.name.split('–')[0]|trim }}
+          </a>
+          {% endif %}
         </div>
       </div>
     </div>
     {% endfor %}
   </div>
-</section>
-{% endif %}
 
-<!-- Today's Specials Strip -->
-{% if specials %}
-<section class="mb-5">
-  <div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
-    <div>
-      <h2 class="fw-bold mb-1 h3"><i class="bi bi-fire text-warning me-2"></i>Today's Chef Specials</h2>
-      <p class="text-muted small mb-0">Tap any special dish to watch its preparation animation &amp; order.</p>
+  <!-- Student Login & Counter Selection Guidance Card -->
+  <div class="glass-panel p-4 p-md-5 text-center mt-4" style="background: linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(16, 185, 129, 0.05) 100%); border: 1px solid var(--border-glass);">
+    <div class="mx-auto mb-3" style="width:64px;height:64px;border-radius:50%;background:var(--brand-primary-soft);display:flex;align-items:center;justify-content:center;font-size:1.8rem;color:var(--brand-primary);">
+      <i class="bi bi-mortarboard-fill"></i>
     </div>
-    <a href="{{ url_for('dashboard' if current_user else 'login') }}" class="btn btn-glass btn-sm">Order Now <i class="bi bi-arrow-right ms-1"></i></a>
-  </div>
-  <div class="row g-3">
-    {% for f in specials[:4] %}
-    <div class="col-sm-6 col-lg-3">
-      <article class="card-3d h-100 d-flex flex-column food-interactive-card" 
-               style="cursor:pointer;" 
-               onclick="openFoodModal({{ f.id }}, '{{ f.name|escape }}', {{ f.price }}, '{{ f.image or '/static/images/foods/veg_meals.jpg' }}', {{ f.stock }}, '{{ (f.description or '')|escape }}', {{ f.prep_minutes or 5 }}, '{{ f.category|escape }}', {{ f.calories or 280 }}, {{ f.counter_id or 1 }})">
-        <div class="food-media position-relative">
-          <img src="{{ f.image or '/static/images/foods/veg_meals.jpg' }}" alt="{{ f.name }}" loading="lazy">
-          <span class="food-badge-special"><i class="bi bi-star-fill me-1"></i>Special</span>
-          <span class="badge bg-dark bg-opacity-75 text-light position-absolute bottom-0 end-0 m-2 px-2 py-1 small rounded-pill" title="Tap food to view live preparation animation">
-            <i class="bi bi-play-fill text-warning me-1"></i>Animation
-          </span>
-        </div>
-        <div class="p-3 flex-grow-1 d-flex flex-column">
-          <div class="d-flex justify-content-between align-items-center mb-1">
-            <span class="small fw-semibold text-muted">{{ f.category }}</span>
-            <span class="small fw-bold text-warning"><i class="bi bi-star-fill"></i> {{ '%.1f'|format(f.rating or 4.5) }}</span>
-          </div>
-          <h3 class="h6 fw-bold mb-1">{{ f.name }}</h3>
-          <p class="small text-muted flex-grow-1 mb-2">{{ f.description }}</p>
-          <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color:var(--border-glass) !important;">
-            <span class="food-price">₹{{ '%.2f'|format(f.price) }}</span>
-            <span class="small text-muted"><i class="bi bi-clock me-1"></i>{{ f.prep_minutes }}m</span>
-          </div>
-        </div>
-      </article>
+    <h3 class="h4 fw-bold mb-2" style="color:var(--text-strong);">Student Login &amp; Counter Menu Access</h3>
+    <p class="text-muted mx-auto mb-4" style="max-width: 620px;">
+      Welcome to Smart Canteen AI! Food menus and real-time food ordering are exclusively available after student login. Please sign in and choose <strong>Counter A (Tiffin)</strong>, <strong>Counter B (Snacks)</strong>, or <strong>Counter C (Lunch)</strong> to explore its live menu, check stock, watch authentic preparation animations, and pick up fresh meals from Smart Lockers with a secure PIN.
+    </p>
+    <div class="d-flex flex-wrap justify-content-center gap-3">
+      {% if current_user %}
+      <a href="{{ url_for('dashboard') }}" class="btn btn-brand btn-lg px-4">
+        <i class="bi bi-bag-check me-2"></i>Open Student Dashboard
+      </a>
+      <a href="{{ url_for('collect') }}" class="btn btn-glass btn-lg px-4">
+        <i class="bi bi-safe2 me-2"></i>Collect Food with PIN
+      </a>
+      {% else %}
+      <a href="{{ url_for('login') }}" class="btn btn-brand btn-lg px-4 shadow-sm">
+        <i class="bi bi-box-arrow-in-right me-2"></i>Student Login
+      </a>
+      <a href="{{ url_for('register') }}" class="btn btn-glass btn-lg px-4">
+        <i class="bi bi-person-plus me-2"></i>New Student Registration
+      </a>
+      {% endif %}
     </div>
-    {% endfor %}
-  </div>
-</section>
-{% endif %}
-
-<!-- Full Filterable Menu Showcase -->
-<section class="mb-5">
-  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
-    <div>
-      <h2 class="fw-bold mb-1 h3">Explore the Menu</h2>
-      <p class="text-muted small mb-0">Filter by category or search for your favorite dish.</p>
-    </div>
-    <div class="input-group" style="max-width:300px;">
-      <span class="input-group-text border-0" style="background:var(--surface-solid)"><i class="bi bi-search text-muted"></i></span>
-      <input type="search" id="menu-search" class="form-control border-start-0" placeholder="Search dosa, chai, rice...">
-    </div>
-  </div>
-
-  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-    <span class="small fw-semibold text-muted me-1"><i class="bi bi-shop me-1"></i>Filter Counter:</span>
-    <button type="button" class="btn btn-sm btn-glass counter-tab-btn active" data-counter-tab="all">All Counters</button>
-    <button type="button" class="btn btn-sm btn-glass counter-tab-btn" data-counter-tab="1">☕ Counter A (Tiffin)</button>
-    <button type="button" class="btn btn-sm btn-glass counter-tab-btn" data-counter-tab="2">🥪 Counter B (Snacks)</button>
-    <button type="button" class="btn btn-sm btn-glass counter-tab-btn" data-counter-tab="3">🍛 Counter C (Lunch)</button>
-  </div>
-
-  <div class="d-flex flex-wrap gap-2 mb-4">
-    <button type="button" class="cat-chip active" data-cat-filter="all">All Items</button>
-    <button type="button" class="cat-chip" data-cat-filter="specials"><i class="bi bi-star-fill me-1 text-warning"></i>Specials</button>
-    {% for cat in categories %}
-    <button type="button" class="cat-chip" data-cat-filter="{{ cat|lower }}">{{ cat }}</button>
-    {% endfor %}
-  </div>
-
-  <div class="row g-4" id="menu-grid">
-    {% for f in foods %}
-    <div class="col-sm-6 col-lg-4" data-menu-item data-category="{{ f.category|lower }}" data-counter-id="{{ f.counter_id or 1 }}" data-name="{{ f.name|lower }}" data-desc="{{ (f.description or '')|lower }}" data-special="{{ f.is_special }}">
-      <article class="card-3d h-100 d-flex flex-column food-interactive-card" 
-               style="cursor:pointer;" 
-               onclick="openFoodModal({{ f.id }}, '{{ f.name|escape }}', {{ f.price }}, '{{ f.image or '/static/images/foods/veg_meals.jpg' }}', {{ f.stock }}, '{{ (f.description or '')|escape }}', {{ f.prep_minutes or 5 }}, '{{ f.category|escape }}', {{ f.calories or 280 }}, {{ f.counter_id or 1 }})">
-        <div class="food-media position-relative">
-          <img src="{{ f.image or '/static/images/foods/veg_meals.jpg' }}" alt="{{ f.name }}" loading="lazy">
-          {% if f.is_special %}
-          <span class="food-badge-special">Today's Special</span>
-          {% endif %}
-          <span class="badge bg-dark bg-opacity-75 text-light position-absolute bottom-0 end-0 m-2 px-2 py-1 small rounded-pill" title="Tap food to view live preparation animation">
-            <i class="bi bi-play-fill text-warning me-1"></i>Animation
-          </span>
-        </div>
-        <div class="p-3 d-flex flex-column flex-grow-1">
-          <div class="d-flex justify-content-between align-items-center mb-1">
-            <div>
-              <span class="badge rounded-pill" style="background:var(--brand-primary-soft); color:var(--brand-primary);">{{ f.category }}</span>
-              <span class="badge rounded-pill bg-light text-dark border ms-1" style="font-size:0.7rem;">
-                {% if f.counter_id == 1 %}Counter A{% elif f.counter_id == 2 %}Counter B{% elif f.counter_id == 3 %}Counter C{% else %}Counter {{ f.counter_id }}{% endif %}
-              </span>
-            </div>
-            <span class="small fw-semibold text-warning"><i class="bi bi-star-fill"></i> {{ '%.1f'|format(f.rating or 4.5) }}</span>
-          </div>
-          <h3 class="h5 fw-bold mb-1">{{ f.name }}</h3>
-          <p class="small text-muted flex-grow-1">{{ f.description }}</p>
-          <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top" style="border-color:var(--border-glass) !important;">
-            <span class="food-price">₹{{ '%.2f'|format(f.price) }}</span>
-            <div class="d-flex align-items-center gap-2 small">
-              <span class="text-muted"><i class="bi bi-clock"></i> {{ f.prep_minutes }}m</span>
-              {% if f.stock > 0 %}
-              <span class="status-pill status-ready">{{ f.stock }} left</span>
-              {% else %}
-              <span class="status-pill status-cancelled">Sold Out</span>
-              {% endif %}
-            </div>
-          </div>
-          <div class="mt-3 pt-2 border-top d-flex gap-2" style="border-color:var(--border-glass) !important;" onclick="event.stopPropagation();">
-            <button type="button" class="btn btn-brand btn-sm flex-grow-1" onclick="openFoodModal({{ f.id }}, '{{ f.name|escape }}', {{ f.price }}, '{{ f.image or '/static/images/foods/veg_meals.jpg' }}', {{ f.stock }}, '{{ (f.description or '')|escape }}', {{ f.prep_minutes or 5 }}, '{{ f.category|escape }}', {{ f.calories or 280 }}, {{ f.counter_id or 1 }})">
-              <i class="bi bi-play-circle me-1"></i>View Prep &amp; Order
-            </button>
-            <a href="{{ url_for('dashboard' if current_user else 'login') }}" class="btn btn-glass btn-sm" title="Order on dashboard">
-              <i class="bi bi-cart-plus"></i>
-            </a>
-          </div>
-        </div>
-      </article>
-    </div>
-    {% endfor %}
-  </div>
-  <div id="menu-empty-state" class="glass-panel p-5 text-center text-muted d-none mt-3">
-    <i class="bi bi-search fs-1 mb-2 d-block"></i>
-    No menu items match your search or selected category.
   </div>
 </section>
 
@@ -398,8 +272,6 @@
     </div>
   </div>
 </section>
-
-{% include "_food_modal.html" %}
 {% endblock %}
 
 {% block extra_scripts %}

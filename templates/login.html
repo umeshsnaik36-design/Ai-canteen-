@@ -26,8 +26,16 @@
         </button>
       </div>
 
+      {% if request.args.get('counter') %}
+      <div class="alert alert-info py-2 px-3 small d-flex align-items-center mb-3">
+        <i class="bi bi-info-circle me-2"></i>Please sign in to select Counter {{ request.args.get('counter') }} and view its menu items.
+      </div>
+      {% endif %}
+
       <form method="post" novalidate id="loginForm">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="counter" value="{{ request.args.get('counter', '') }}">
+        <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
         <div class="mb-3">
           <label for="login-email" class="form-label small fw-semibold">Email Address or Mobile Number</label>
           <div class="input-group">

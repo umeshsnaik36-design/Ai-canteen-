@@ -8,3 +8,6 @@ __pycache__/
 instance/*.db
 instance/*.sqlite
 instance/*.sqlite3
+*.db
+*.sqlite
+*.sqlite3

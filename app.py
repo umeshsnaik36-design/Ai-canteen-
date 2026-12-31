@@ -485,7 +485,7 @@ def init_db(seed_demo_history=True):
             cur_stock = existing_food["stock"]
             new_stock = max(cur_stock, fstock) if cur_stock <= 0 else cur_stock
             db.execute(
-                "UPDATE foods SET counter_id=?, category=?, description=?, price=?, stock=?, image=?, prep_minutes=?, is_special=?, is_veg=?, calories=?, rating=? WHERE id=?",
+                "UPDATE foods SET counter_id=?, category=?, description=?, price=?, stock=?, image=?, prep_minutes=?, is_special=?, is_veg=?, calories=?, rating=?, active=1 WHERE id=?",
                 (fcid, fcat, fdesc, fprice, new_stock, fimg, fprep, fspec, fveg, fcal, frat, existing_food["id"]),
             )
         else:
@@ -497,10 +497,10 @@ def init_db(seed_demo_history=True):
                 (fname, fcat, fdesc, fprice, fstock, fimg, fprep, fspec, fveg, fcal, frat, fcid),
             )
 
-    # Assign any other existing dishes to suitable counters (Drinks/Snacks -> Counter 2, etc.)
-    db.execute("UPDATE foods SET counter_id=2 WHERE counter_id IS NULL AND category IN ('Snacks', 'Drinks')")
-    db.execute("UPDATE foods SET counter_id=3 WHERE counter_id IS NULL AND category IN ('Lunch', 'Dinner')")
-    db.execute("UPDATE foods SET counter_id=1 WHERE counter_id IS NULL")
+    # Deactivate older/legacy foods that are not part of the 30 official counter foods
+    official_names = [f[0] for f in required_30_foods]
+    placeholders = ",".join("?" for _ in official_names)
+    db.execute(f"UPDATE foods SET active=0 WHERE name NOT IN ({placeholders})", official_names)
 
     if db.execute("SELECT COUNT(*) FROM lockers").fetchone()[0] == 0:
         db.executemany("INSERT INTO lockers(name) VALUES(?)", [(f"Locker {i}",) for i in range(1, 7)])
@@ -853,6 +853,12 @@ def login():
                 return redirect(url_for("kitchen"))
             if user["role"] == "admin":
                 return redirect(url_for("admin"))
+            target_counter = request.args.get("counter") or request.form.get("counter")
+            next_url = request.args.get("next") or request.form.get("next")
+            if target_counter:
+                return redirect(url_for("dashboard", counter=target_counter))
+            if next_url and next_url.startswith("/") and not next_url.startswith("//"):
+                return redirect(next_url)
             return redirect(url_for("dashboard"))
         flash("Incorrect email, mobile number or password.", "error")
     return render_template("login.html")

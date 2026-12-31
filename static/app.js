@@ -81,6 +81,16 @@
   const catButtons = document.querySelectorAll("[data-cat-filter]");
   let activeCategory = "all";
   let activeCounter = "all";
+  try {
+    const initParams = new URLSearchParams(window.location.search);
+    const cParam = initParams.get("counter");
+    if (cParam) {
+      if (cParam.toLowerCase() === "a") activeCounter = "1";
+      else if (cParam.toLowerCase() === "b") activeCounter = "2";
+      else if (cParam.toLowerCase() === "c") activeCounter = "3";
+      else activeCounter = cParam;
+    }
+  } catch (e) {}
 
   function applyMenuFilter() {
     const q = (searchInput ? searchInput.value : "").trim().toLowerCase();
@@ -120,6 +130,10 @@
       prefSelect.value = activeCounter;
     }
     applyMenuFilter();
+  }
+
+  if (activeCounter !== "all") {
+    setCounterFilter(activeCounter);
   }
 
   document.querySelectorAll(".counter-tab-btn").forEach((btn) => {
@@ -621,6 +635,15 @@
           }, 300);
         }
       }
+    }
+    const counterInUrl = urlParams.get("counter");
+    if (counterInUrl && !addFoodId) {
+      setTimeout(() => {
+        const menuTarget = document.getElementById("order-form") || document.getElementById("food-cards-grid");
+        if (menuTarget) {
+          menuTarget.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }, 350);
     }
   } catch (err) {
     // Ignore URL parameter reading errors
