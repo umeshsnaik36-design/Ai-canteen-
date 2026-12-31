@@ -732,9 +732,12 @@ def _order_items_map(db, order_ids):
     placeholders = ",".join("?" for _ in order_ids)
     rows = db.execute(
         f"""
-        SELECT oi.order_id, oi.food_id, oi.quantity, oi.unit_price, f.name AS food_name, f.prep_minutes, f.image
+        SELECT oi.order_id, oi.food_id, oi.quantity, oi.unit_price,
+               f.name AS food_name, f.prep_minutes, f.image,
+               f.counter_id, c.name AS counter_name
         FROM order_items oi
         JOIN foods f ON f.id = oi.food_id
+        LEFT JOIN counters c ON c.id = f.counter_id
         WHERE oi.order_id IN ({placeholders})
         ORDER BY oi.id
         """,

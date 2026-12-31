@@ -89,9 +89,12 @@
 
         <div class="glass-soft p-2 px-3 my-2 small flex-grow-1">
           {% for it in items_map.get(o.id, []) %}
-          <div class="d-flex justify-content-between py-1">
-            <span><strong>{{ it.quantity }}×</strong> {{ it.food_name }}</span>
-            <span class="text-muted">{{ it.prep_minutes }}m</span>
+          <div class="d-flex justify-content-between align-items-center gap-2 py-1">
+            <span>
+              <strong>{{ it.quantity }}×</strong> {{ it.food_name }}
+              {% if it.counter_name %}<span class="badge bg-light text-dark border ms-1" style="font-size:.66rem;">{{ it.counter_name.split('–')[0]|trim }}</span>{% endif %}
+            </span>
+            <span class="text-muted text-nowrap">{{ it.prep_minutes }}m</span>
           </div>
           {% else %}
           <span class="text-muted">Order total: ₹{{ '%.2f'|format(o.total) }}</span>

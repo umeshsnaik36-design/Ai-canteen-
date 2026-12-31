@@ -186,24 +186,24 @@
 
       <!-- Counter Filter Pills Bar -->
       {% set default_counter_id = (request.args.get('counter') or (rec.counter_id|string if rec and rec.counter_id else '1')) %}
-      <div class="glass-panel p-3 mb-3">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-          <div class="d-flex flex-wrap align-items-center gap-2" id="counter-tabs-bar" data-default-counter="{{ default_counter_id }}">
-            <span class="small fw-bold text-muted text-uppercase me-1"><i class="bi bi-shop me-1"></i>Counter:</span>
-            <button type="button" class="cat-chip counter-tab-btn {% if default_counter_id == '1' %}active{% endif %}" data-counter-tab="1">
+      <div class="glass-panel p-2 p-md-3 mb-3">
+        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+          <div class="counter-tabs-scroll d-flex align-items-center gap-2" id="counter-tabs-bar" role="tablist" aria-label="Canteen counter tabs" data-default-counter="{{ default_counter_id }}">
+            <span class="small fw-bold text-muted text-uppercase me-1 text-nowrap d-none d-sm-inline"><i class="bi bi-shop me-1"></i>Counter:</span>
+            <button type="button" role="tab" aria-selected="{{ 'true' if default_counter_id == '1' else 'false' }}" class="cat-chip counter-tab-btn text-nowrap {% if default_counter_id == '1' %}active{% endif %}" data-counter-tab="1">
               <i class="bi bi-cup-hot text-warning me-1"></i>Counter A – Tiffin
             </button>
-            <button type="button" class="cat-chip counter-tab-btn {% if default_counter_id == '2' %}active{% endif %}" data-counter-tab="2">
+            <button type="button" role="tab" aria-selected="{{ 'true' if default_counter_id == '2' else 'false' }}" class="cat-chip counter-tab-btn text-nowrap {% if default_counter_id == '2' %}active{% endif %}" data-counter-tab="2">
               <i class="bi bi-egg-fried text-info me-1"></i>Counter B – Snacks
             </button>
-            <button type="button" class="cat-chip counter-tab-btn {% if default_counter_id == '3' %}active{% endif %}" data-counter-tab="3">
+            <button type="button" role="tab" aria-selected="{{ 'true' if default_counter_id == '3' else 'false' }}" class="cat-chip counter-tab-btn text-nowrap {% if default_counter_id == '3' %}active{% endif %}" data-counter-tab="3">
               <i class="bi bi-fire text-danger me-1"></i>Counter C – Lunch
             </button>
-            <button type="button" class="cat-chip counter-tab-btn {% if default_counter_id == 'all' %}active{% endif %}" data-counter-tab="all">
+            <button type="button" role="tab" aria-selected="{{ 'true' if default_counter_id == 'all' else 'false' }}" class="cat-chip counter-tab-btn text-nowrap {% if default_counter_id == 'all' %}active{% endif %}" data-counter-tab="all">
               All Counters
             </button>
           </div>
-          <span class="badge bg-light text-muted border small" id="counter-item-count-badge">Showing {{ foods|length }} items</span>
+          <span class="badge bg-light text-muted border small align-self-start align-self-md-center text-nowrap" id="counter-item-count-badge">Showing {{ foods|length }} items</span>
         </div>
       </div>
 
@@ -349,7 +349,10 @@
           <span class="brand-icon" style="width:38px;height:38px"><i class="bi bi-cart3"></i></span>
           <div>
             <div class="fw-bold small" id="cart-item-count">0 items</div>
-            <div class="mono fw-bold" id="cart-live-total" style="color:var(--brand-primary)">₹0.00</div>
+            <div class="d-flex align-items-center gap-2">
+              <span class="mono fw-bold" id="cart-live-total" style="color:var(--brand-primary)">₹0.00</span>
+              <span class="badge bg-light text-dark border" id="cart-counter-summary" style="font-size:.66rem;"></span>
+            </div>
           </div>
         </div>
         <a href="#checkout-section" class="btn btn-brand btn-sm px-4">Go to Checkout <i class="bi bi-arrow-down-short"></i></a>
@@ -370,7 +373,12 @@
             <div class="d-flex justify-content-between align-items-start mb-2">
               <div>
                 <span class="mono fw-bold fs-5">Order #{{ o.id }}</span>
-                <div class="small text-muted">{{ o.created_at }} · {{ o.counter_name or 'Auto Counter' }}</div>
+                <div class="d-flex flex-wrap align-items-center gap-1 mt-1 small text-muted">
+                  <span>{{ o.created_at }}</span>
+                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                    <i class="bi bi-shop me-1"></i>{{ o.counter_name or 'Auto Counter' }}
+                  </span>
+                </div>
               </div>
               <span class="status-pill status-{{ st|lower }}" data-live-status="{{ o.id }}">{{ st }}</span>
             </div>
@@ -420,9 +428,12 @@
             <div class="glass-soft p-2 px-3 mb-3 small">
               <div class="fw-semibold text-muted mb-1" style="font-size:0.75rem;">ORDERED DISHES:</div>
               {% for it in items_map[o.id] %}
-              <div class="d-flex justify-content-between">
-                <span>{{ it.quantity }}× {{ it.food_name }}</span>
-                <span class="mono">₹{{ '%.2f'|format(it.unit_price * it.quantity) }}</span>
+              <div class="d-flex justify-content-between align-items-center gap-2 py-1">
+                <span>
+                  {{ it.quantity }}× {{ it.food_name }}
+                  {% if it.counter_name %}<span class="badge bg-light text-dark border ms-1" style="font-size:.66rem;">{{ it.counter_name.split('–')[0]|trim }}</span>{% endif %}
+                </span>
+                <span class="mono text-nowrap">₹{{ '%.2f'|format(it.unit_price * it.quantity) }}</span>
               </div>
               {% endfor %}
             </div>

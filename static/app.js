@@ -128,7 +128,9 @@
   function setCounterFilter(cid) {
     activeCounter = cid ? String(cid) : "all";
     document.querySelectorAll(".counter-tab-btn").forEach((b) => {
-      b.classList.toggle("active", (b.getAttribute("data-counter-tab") || "all") === activeCounter);
+      const isActive = (b.getAttribute("data-counter-tab") || "all") === activeCounter;
+      b.classList.toggle("active", isActive);
+      b.setAttribute("aria-selected", isActive ? "true" : "false");
     });
     const prefSelect = document.getElementById("checkout-counter-select");
     if (prefSelect && activeCounter !== "all") {
@@ -170,20 +172,40 @@
   const cartBar = document.getElementById("sticky-cart-bar");
   const cartCountEl = document.getElementById("cart-item-count");
   const cartTotalEl = document.getElementById("cart-live-total");
+  const cartCounterSummaryEl = document.getElementById("cart-counter-summary");
   const checkoutTotalEl = document.getElementById("checkout-subtotal");
+
+  function shortCounterName(cid) {
+    if (String(cid) === "1") return "Counter A";
+    if (String(cid) === "2") return "Counter B";
+    if (String(cid) === "3") return "Counter C";
+    return "Canteen";
+  }
 
   function recalculateCart() {
     let totalItems = 0;
     let totalPrice = 0;
+    const countersUsed = new Set();
     document.querySelectorAll(".cart-qty-input").forEach((inp) => {
       const q = Math.max(0, parseInt(inp.value || "0", 10) || 0);
       const price = parseFloat(inp.getAttribute("data-price") || "0");
       totalItems += q;
       totalPrice += q * price;
+      if (q > 0) {
+        const itemWrap = inp.closest("[data-menu-item]");
+        if (itemWrap) {
+          countersUsed.add(shortCounterName(itemWrap.getAttribute("data-counter-id")));
+        }
+      }
     });
     if (cartCountEl) cartCountEl.textContent = `${totalItems} item${totalItems === 1 ? "" : "s"}`;
     if (cartTotalEl) cartTotalEl.textContent = `₹${totalPrice.toFixed(2)}`;
     if (checkoutTotalEl) checkoutTotalEl.textContent = `₹${totalPrice.toFixed(2)}`;
+    if (cartCounterSummaryEl) {
+      const labels = Array.from(countersUsed).sort();
+      cartCounterSummaryEl.textContent = labels.join(", ");
+      cartCounterSummaryEl.classList.toggle("d-none", labels.length === 0);
+    }
     if (cartBar) cartBar.classList.toggle("visible", totalItems > 0);
   }
 
@@ -762,11 +784,21 @@
       foodModalRefs.stock.className = stock > 0 ? "text-success fw-bold" : "text-danger fw-bold";
     }
     if (foodModalRefs.price) foodModalRefs.price.textContent = `₹${parseFloat(price).toFixed(2)}`;
-    if (foodModalRefs.qty) foodModalRefs.qty.value = 1;
+    const inStock = Number(stock) > 0;
+    if (foodModalRefs.qty) {
+      foodModalRefs.qty.value = inStock ? 1 : 0;
+      foodModalRefs.qty.max = inStock ? Math.min(10, Number(stock)) : 0;
+    }
+    const minusBtn = document.getElementById("modalQtyMinus");
+    const plusBtn = document.getElementById("modalQtyPlus");
+    const addBtn = document.getElementById("modalAddToCartBtn");
+    if (minusBtn) minusBtn.disabled = !inStock;
+    if (plusBtn) plusBtn.disabled = !inStock;
+    if (addBtn) addBtn.disabled = !inStock;
 
     if (foodModalRefs.addBtnText) {
       const targetInput = document.querySelector(`input[name="food_id"][value="${id}"]`);
-      foodModalRefs.addBtnText.textContent = targetInput ? "Add to Cart" : "Order / Add to Cart";
+      foodModalRefs.addBtnText.textContent = !inStock ? "Out of Stock" : (targetInput ? "Add to Cart" : "Order / Add to Cart");
     }
 
     const modalEl = foodModalRefs.el || document.getElementById("foodDetailModal");
@@ -828,7 +860,7 @@
     });
   }
 
-  // Modal quantity stepper
+  // Modal quantity stepper (clamped to live item stock)
   const modalMinus = document.getElementById("modalQtyMinus");
   const modalPlus = document.getElementById("modalQtyPlus");
   const modalQtyInput = document.getElementById("modalQtyVal");
@@ -838,9 +870,27 @@
       modalQtyInput.value = Math.max(1, cur - 1);
     });
     modalPlus.addEventListener("click", () => {
+      const maxAllowed = activeModalFood ? Math.max(1, Math.min(10, parseInt(activeModalFood.stock || "10", 10))) : 10;
       const cur = parseInt(modalQtyInput.value || "1", 10);
-      modalQtyInput.value = Math.min(10, cur + 1);
+      modalQtyInput.value = Math.min(maxAllowed, cur + 1);
     });
+  }
+
+  let toastTimer = null;
+  function showCartToast(message) {
+    let el = document.getElementById("cart-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "cart-toast";
+      el.className = "cart-toast";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      document.body.appendChild(el);
+    }
+    el.textContent = message;
+    el.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
   }
 
   // Modal Add to Cart button
@@ -848,6 +898,7 @@
   if (modalAddBtn) {
     modalAddBtn.addEventListener("click", () => {
       if (!activeModalFood) return;
+      if (Number(activeModalFood.stock) <= 0) return;
       const qtyToAdd = parseInt(modalQtyInput ? modalQtyInput.value : "1", 10) || 1;
       const targetInput = document.querySelector(`input[name="food_id"][value="${activeModalFood.id}"]`);
       if (targetInput) {
@@ -858,6 +909,7 @@
           const maxStock = parseInt(qtyInp.getAttribute("max") || "99", 10);
           qtyInp.value = Math.min(maxStock, currentVal + qtyToAdd);
           recalculateCart();
+          showCartToast(`Added ${qtyToAdd}× ${activeModalFood.name} (${shortCounterName(activeModalFood.counterId)}) to cart`);
         }
         hideFoodModal();
       } else {

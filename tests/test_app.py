@@ -637,9 +637,9 @@ def test_food_modal_opens_instantly_without_heavy_blur(client):
     assert "food-modal-surface" in dash
     assert "backdrop-filter: blur(20px)" not in dash
     # Static CSS and JS are cache-busted so browsers load updates immediately
-    assert "style.css?v=fast5" in dash
-    assert "food_prep_video.js?v=fast5" in dash
-    assert "app.js?v=fast5" in dash
+    assert "style.css?v=fast6" in dash
+    assert "food_prep_video.js?v=fast6" in dash
+    assert "app.js?v=fast6" in dash
 
     # Verify modal is placed outside <main class="page-shell"> so backdrop never traps it
     pos_main_open = dash.find("<main ")
@@ -777,6 +777,43 @@ def test_all_30_mp4_videos_and_streaming_route(client):
     assert "/assets/videos/${slug}.mp4" in js
     assert "resetFoodVideoEl" in js
     assert "startSvgFallback" in js
+    assert "showCartToast" in js
+    assert "cart-counter-summary" in js
+
+    # Verify accessible counter tabs and sticky cart summary exist on student dashboard
+    assert 'role="tablist"' in dash
+    assert 'id="cart-counter-summary"' in dash
+
+    # Place a multi-counter order (Counter A + Counter B + Counter C) and verify each item shows its counter
+    tok = _extract_csrf(client.get("/dashboard"))
+    with app.app_context():
+        db = get_db()
+        id_a = db.execute("SELECT id FROM foods WHERE name='Masala Dosa'").fetchone()["id"]
+        id_b = db.execute("SELECT id FROM foods WHERE name='Samosa'").fetchone()["id"]
+        id_c = db.execute("SELECT id FROM foods WHERE name='Veg Biryani'").fetchone()["id"]
+    client.post(
+        "/order",
+        data={
+            "csrf_token": tok,
+            "food_id": [str(id_a), str(id_b), str(id_c)],
+            "quantity": ["1", "1", "1"],
+            "payment_method": "cash",
+        },
+        follow_redirects=True,
+    )
+    dash_after = client.get("/dashboard").get_data(as_text=True)
+    orders_section = dash_after[dash_after.find('id="tab-orders"'):dash_after.find('id="tab-notifs"')]
+    assert "Counter A" in orders_section
+    assert "Counter B" in orders_section
+    assert "Counter C" in orders_section
+
+    client.get("/logout")
+    _login(client, "kitchen@canteen.local", "Kitchen@123")
+    k_html = client.get("/kitchen").get_data(as_text=True)
+    assert "Counter A" in k_html
+    assert "Counter B" in k_html
+    assert "Counter C" in k_html
+
 
 
 
