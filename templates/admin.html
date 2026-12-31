@@ -153,10 +153,18 @@
             <label class="form-label small fw-semibold">Food Name</label>
             <input name="name" class="form-control" placeholder="e.g., Paneer Pulao" required>
           </div>
-          <div class="col-md-3">
+          <div class="col-md-2">
             <label class="form-label small fw-semibold">Category</label>
             <select name="category" class="form-select">
               {% for cat in categories %}<option value="{{ cat }}">{{ cat }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small fw-semibold">Counter</label>
+            <select name="counter_id" class="form-select">
+              <option value="1">Counter A – Tiffin</option>
+              <option value="2">Counter B – Snacks</option>
+              <option value="3">Counter C – Lunch</option>
             </select>
           </div>
           <div class="col-md-2">
@@ -167,7 +175,7 @@
             <label class="form-label small fw-semibold">Stock</label>
             <input name="stock" type="number" min="0" class="form-control" value="25" required>
           </div>
-          <div class="col-md-2">
+          <div class="col-md-1">
             <label class="form-label small fw-semibold">Prep (min)</label>
             <input name="prep" type="number" min="1" class="form-control" value="6">
           </div>
@@ -197,7 +205,7 @@
     <div class="glass-panel p-3 overflow-auto">
       <table class="table-glass">
         <thead>
-          <tr><th>Dish</th><th>Category</th><th>Price</th><th>Stock</th><th>Rating</th><th>Prep</th><th>Special</th><th>Actions</th></tr>
+          <tr><th>Dish</th><th>Counter</th><th>Category</th><th>Price</th><th>Stock</th><th>Rating</th><th>Prep</th><th>Special</th><th>Actions</th></tr>
         </thead>
         <tbody>
           {% for f in foods %}
@@ -210,6 +218,11 @@
                   <div class="small text-muted text-truncate" style="max-width:210px">{{ f.description }}</div>
                 </div>
               </div>
+            </td>
+            <td>
+              <span class="badge rounded-pill bg-light text-dark border small">
+                {% if f.counter_id == 1 %}<i class="bi bi-cup-hot text-warning me-1"></i>Counter A{% elif f.counter_id == 2 %}<i class="bi bi-egg-fried text-info me-1"></i>Counter B{% elif f.counter_id == 3 %}<i class="bi bi-fire text-danger me-1"></i>Counter C{% else %}Counter {{ f.counter_id or 1 }}{% endif %}
+              </span>
             </td>
             <td><span class="badge" style="background:var(--brand-primary-soft); color:var(--brand-primary)">{{ f.category }}</span></td>
             <td class="mono fw-bold">₹{{ '%.2f'|format(f.price) }}</td>
@@ -240,9 +253,22 @@
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <div class="modal-body d-grid gap-2">
                     <input name="name" class="form-control" value="{{ f.name }}" required>
-                    <select name="category" class="form-select">
-                      {% for cat in categories %}<option value="{{ cat }}" {% if f.category == cat %}selected{% endif %}>{{ cat }}</option>{% endfor %}
-                    </select>
+                    <div class="row g-2">
+                      <div class="col-6">
+                        <label class="small">Category</label>
+                        <select name="category" class="form-select">
+                          {% for cat in categories %}<option value="{{ cat }}" {% if f.category == cat %}selected{% endif %}>{{ cat }}</option>{% endfor %}
+                        </select>
+                      </div>
+                      <div class="col-6">
+                        <label class="small">Counter</label>
+                        <select name="counter_id" class="form-select">
+                          <option value="1" {% if f.counter_id == 1 %}selected{% endif %}>Counter A – Tiffin</option>
+                          <option value="2" {% if f.counter_id == 2 %}selected{% endif %}>Counter B – Snacks</option>
+                          <option value="3" {% if f.counter_id == 3 %}selected{% endif %}>Counter C – Lunch</option>
+                        </select>
+                      </div>
+                    </div>
                     <textarea name="description" class="form-control" rows="2">{{ f.description }}</textarea>
                     <div class="row g-2">
                       <div class="col-4"><label class="small">Price</label><input name="price" type="number" step="0.01" class="form-control" value="{{ f.price }}"></div>
@@ -418,12 +444,13 @@
   <div class="tab-pane fade" id="adm-students">
     <div class="glass-panel p-3 overflow-auto">
       <table class="table-glass">
-        <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Dept</th><th>Orders</th><th>Role</th></tr></thead>
+        <thead><tr><th>ID</th><th>Name</th><th>USN</th><th>Email</th><th>Phone</th><th>Dept</th><th>Orders</th><th>Role</th></tr></thead>
         <tbody>
           {% for u in students %}
           <tr>
             <td class="mono">#{{ u.id }}</td>
             <td class="fw-semibold">{{ u.name }}</td>
+            <td><span class="badge bg-primary-subtle text-primary mono fw-semibold">{{ u.usn or '—' }}</span></td>
             <td>{{ u.email }}</td>
             <td class="mono small">{{ u.phone or '—' }}</td>
             <td>{{ u.department or '—' }}</td>

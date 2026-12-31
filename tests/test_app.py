@@ -271,3 +271,115 @@ def test_complaint_box_student_to_admin_reply_and_role_guards(client):
     _login(client, "student@canteen.local", "Student@123")
     dash = client.get("/dashboard").get_data(as_text=True)
     assert "We will fix it" in dash and "Admin reply" in dash
+
+
+def test_student_usn_registration_and_profile(client):
+    reg_page = client.get("/register")
+    tok = _extract_csrf(reg_page)
+    r = client.post(
+        "/register",
+        data={
+            "csrf_token": tok,
+            "name": "Rohan Gupta",
+            "usn": "1MS24CS088",
+            "email": "rohan.g@college.edu",
+            "phone": "+919811223344",
+            "department": "Computer Science",
+            "password": "StrongPass123!",
+            "confirm_password": "StrongPass123!",
+        },
+        follow_redirects=True,
+    )
+    assert r.status_code == 200
+    assert b"Registration successful" in r.data
+
+    # Login and verify USN in session & profile
+    _login(client, "rohan.g@college.edu", "StrongPass123!")
+    dash = client.get("/dashboard").get_data(as_text=True)
+    assert "1MS24CS088" in dash
+
+    prof = client.get("/profile").get_data(as_text=True)
+    assert "1MS24CS088" in prof
+
+
+def test_three_counters_seeded_and_menu_separation(client):
+    _login(client, "student@canteen.local", "Student@123")
+    dash = client.get("/dashboard").get_data(as_text=True)
+
+    # All three counters present
+    assert "Counter A – Tiffin" in dash
+    assert "Counter B – Snacks" in dash
+    assert "Counter C – Lunch" in dash
+
+    # Required foods from prompt are present
+    assert "Masala Dosa" in dash
+    assert "Samosa" in dash
+    assert "South Indian Meals" in dash
+
+
+def test_utility_ai_recommendation_format_and_zero_food_utility():
+    counters = [
+        {"id": 1, "name": "Counter A – Tiffin", "queue_length": 4, "avg_service_minutes": 2.0, "max_capacity": 20},
+        {"id": 2, "name": "Counter B – Snacks", "queue_length": 12, "avg_service_minutes": 1.5, "max_capacity": 20},
+        {"id": 3, "name": "Counter C – Lunch", "queue_length": 20, "avg_service_minutes": 2.0, "max_capacity": 20},
+    ]
+    rec = recommend_counter(counters, food_available=True)
+    assert rec["counter_id"] == 1
+    assert "Best Counter for You: Counter A – Tiffin." in rec["display_message"]
+    assert "Estimated Waiting Time: 8 Minutes." in rec["display_message"]
+
+    # When food is unavailable, utility must drop to 0
+    rec_no_food = recommend_counter(counters, food_available=False)
+    assert rec_no_food["utility"] == 0
+    assert "unavailable" in rec_no_food["reason"].lower()
+
+
+def test_smart_locker_expiry_and_collection(client):
+    from datetime import datetime, timedelta
+    from app import get_db
+    from services.lockers import allocate_locker, verify_collection_pin
+
+    with app.app_context():
+        db = get_db()
+        # Create an order
+        cur = db.execute(
+            "INSERT INTO orders(user_id, counter_id, total, status, created_at) VALUES(1, 1, 150.0, 'Preparing', ?)",
+            (datetime.now().isoformat(timespec="seconds"),),
+        )
+        oid = cur.lastrowid
+        locker_id, pin = allocate_locker(db, oid)
+        assert locker_id is not None
+        assert len(pin) == 6
+
+        # Mark ready with expiry in the past
+        past_iso = (datetime.now() - timedelta(minutes=35)).isoformat(timespec="seconds")
+        import hashlib
+        pin_hash = hashlib.sha256(pin.encode("utf-8")).hexdigest()
+        db.execute(
+            "UPDATE orders SET status='Ready', locker_id=?, pin_hash=?, pin_expires=? WHERE id=?",
+            (locker_id, pin_hash, past_iso, oid),
+        )
+        db.commit()
+
+        # Attempt collection with expired PIN
+        ok, msg = verify_collection_pin(db, oid, pin)
+        assert ok is False
+        assert "expired" in msg.lower()
+
+        # Check order is marked Expired and locker is released
+        order = db.execute("SELECT status, locker_id FROM orders WHERE id=?", (oid,)).fetchone()
+        assert order["status"] == "Expired"
+
+        locker = db.execute("SELECT status FROM lockers WHERE id=?", (locker_id,)).fetchone()
+        assert locker["status"] == "available"
+
+
+def test_ai_operations_reports_and_counter_performance(client):
+    _login(client, "admin@canteen.local", "Admin@123")
+    rep = client.get("/ai-operations").get_data(as_text=True)
+    assert "Daily Sales, Earnings &amp; Counter Performance" in rep
+    assert "Counter A – Tiffin" in rep
+    assert "Counter B – Snacks" in rep
+    assert "Counter C – Lunch" in rep
+    assert "Counter Revenue &amp; Orders Comparison" in rep
+

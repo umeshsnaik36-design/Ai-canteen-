@@ -25,10 +25,17 @@ def get_lockers(db):
     return [dict(r) for r in rows]
 
 
-def allocate_locker(db, order_id):
-    row = db.execute(
-        "SELECT * FROM lockers WHERE status='available' ORDER BY id LIMIT 1"
-    ).fetchone()
+def allocate_locker(db, order_id, preferred_locker_id=None):
+    row = None
+    if preferred_locker_id:
+        row = db.execute(
+            "SELECT * FROM lockers WHERE id=? AND status='available' LIMIT 1",
+            (preferred_locker_id,),
+        ).fetchone()
+    if not row:
+        row = db.execute(
+            "SELECT * FROM lockers WHERE status='available' ORDER BY id LIMIT 1"
+        ).fetchone()
     if not row:
         return None, None
     pin = f"{secrets.randbelow(1000000):06d}"
@@ -54,6 +61,8 @@ def verify_collection_pin(db, order_id, pin):
         return False, f"Order #{order_id} was not found."
     if order["status"] == "Collected":
         return False, f"Order #{order_id} has already been collected."
+    if order["status"] == "Expired":
+        return False, f"Order #{order_id} has expired (30-minute pickup window has passed). Food safety rules require disposal."
     if order["status"] != "Ready" or not order["pin_hash"]:
         return False, f"Order #{order_id} is not ready for collection yet (current status: {order['status']})."
 
@@ -64,7 +73,22 @@ def verify_collection_pin(db, order_id, pin):
     if order["pin_expires"]:
         try:
             if datetime.fromisoformat(order["pin_expires"]) < datetime.now():
-                return False, "Collection PIN has expired. Please contact the canteen admin for a new PIN."
+                now_iso = datetime.now().isoformat(timespec="seconds")
+                db.execute(
+                    "UPDATE orders SET status='Expired', pin_hash=NULL, pickup_code=NULL WHERE id=?",
+                    (order_id,),
+                )
+                if order["locker_id"]:
+                    db.execute(
+                        "UPDATE lockers SET status='available', order_id=NULL, last_event='Expired' WHERE id=?",
+                        (order["locker_id"],),
+                    )
+                    db.execute(
+                        "INSERT INTO locker_events(locker_id, order_id, event, created_at) VALUES(?,?,?,?)",
+                        (order["locker_id"], order_id, "Expired after 30 min (food safety disposal)", now_iso),
+                    )
+                db.commit()
+                return False, "Collection PIN has expired (30-minute limit exceeded). Collection is no longer permitted."
         except ValueError:
             pass
 
@@ -82,7 +106,7 @@ def verify_collection_pin(db, order_id, pin):
     db.execute(
         """
         UPDATE orders
-        SET status='Collected', pin_hash=NULL, pin_attempts=0, collected_at=?
+        SET status='Collected', pin_hash=NULL, pickup_code=NULL, pin_attempts=0, collected_at=?
         WHERE id=?
         """,
         (now_iso, order_id),

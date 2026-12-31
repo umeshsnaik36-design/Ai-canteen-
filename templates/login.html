@@ -13,7 +13,20 @@
         <p class="text-muted small mb-0">Sign in to access Smart Canteen AI</p>
       </div>
 
-      <form method="post" novalidate>
+      <!-- Role Quick Select Tabs -->
+      <div class="d-flex justify-content-center gap-1 mb-4">
+        <button type="button" class="btn btn-sm btn-glass rounded-pill px-3 active" id="roleBtnStudent" onclick="fillRoleLogin('student')">
+          <i class="bi bi-mortarboard me-1"></i>Student
+        </button>
+        <button type="button" class="btn btn-sm btn-glass rounded-pill px-3" id="roleBtnKitchen" onclick="fillRoleLogin('kitchen')">
+          <i class="bi bi-fire me-1"></i>Kitchen Master
+        </button>
+        <button type="button" class="btn btn-sm btn-glass rounded-pill px-3" id="roleBtnAdmin" onclick="fillRoleLogin('admin')">
+          <i class="bi bi-shield-check me-1"></i>Admin
+        </button>
+      </div>
+
+      <form method="post" novalidate id="loginForm">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="mb-3">
           <label for="login-email" class="form-label small fw-semibold">Email Address</label>
@@ -30,16 +43,39 @@
           </div>
         </div>
         <p class="text-end small mb-3"><a href="{{ url_for('forgot_password') }}">Forgot password?</a></p>
-        <button type="submit" class="btn btn-brand w-100 py-2">
-          <i class="bi bi-shield-lock me-2"></i>Login to Canteen
+        <button type="submit" class="btn btn-brand w-100 py-2" id="loginSubmitBtn">
+          <i class="bi bi-shield-lock me-2"></i>Sign In
         </button>
       </form>
 
       <div class="mt-4 pt-3 border-top" style="border-color:var(--border-glass) !important;">
-      <p class="text-center small text-muted mt-4 mb-0">
-        New student? <a href="{{ url_for('register') }}" class="fw-bold text-decoration-none" style="color:var(--brand-primary)">Create an account</a>
-      </p>
+        <p class="text-center small text-muted mb-0">
+          New student? <a href="{{ url_for('register') }}" class="fw-bold text-decoration-none" style="color:var(--brand-primary)">Create a Student Account</a>
+        </p>
+      </div>
     </div>
   </div>
 </div>
+
+<script>
+function fillRoleLogin(role) {
+  const emailInput = document.getElementById('login-email');
+  const btns = {
+    student: document.getElementById('roleBtnStudent'),
+    kitchen: document.getElementById('roleBtnKitchen'),
+    admin: document.getElementById('roleBtnAdmin')
+  };
+  Object.values(btns).forEach(b => { if(b) b.classList.remove('active', 'btn-brand'); });
+  if (role === 'kitchen') {
+    if(btns.kitchen) btns.kitchen.classList.add('active', 'btn-brand');
+    emailInput.value = 'kitchen@canteen.local';
+  } else if (role === 'admin') {
+    if(btns.admin) btns.admin.classList.add('active', 'btn-brand');
+    emailInput.value = 'admin@canteen.local';
+  } else {
+    if(btns.student) btns.student.classList.add('active', 'btn-brand');
+    emailInput.value = 'student@canteen.local';
+  }
+}
+</script>
 {% endblock %}

@@ -70,8 +70,8 @@ def recommend_counter(counters, food_available=True, student_preference=None, we
         wait_score = max(0.0, 100.0 - min(wait, 30.0) / 30.0 * 100.0)
         queue_score = max(0.0, 100.0 - min(q, 20.0) / 20.0 * 100.0)
 
-        # Per-counter food availability override if supplied
-        c_food_avail = c.get("food_available", food_available)
+        # Food availability: strict 0 utility component if unavailable
+        c_food_avail = bool(c.get("food_available", food_available))
         food_score = 100.0 if c_food_avail else 0.0
 
         # Workload uses active queue + active order load relative to capacity
@@ -93,13 +93,17 @@ def recommend_counter(counters, food_available=True, student_preference=None, we
             )
             preference_score = 100.0 if matches else 70.0
 
-        utility = (
-            w["wait"] * wait_score
-            + w["queue"] * queue_score
-            + w["food"] * food_score
-            + w["workload"] * workload_score
-            + w["preference"] * preference_score
-        )
+        if not c_food_avail:
+            # Do not recommend counters when required food is unavailable
+            utility = 0.0
+        else:
+            utility = (
+                w["wait"] * wait_score
+                + w["queue"] * queue_score
+                + w["food"] * food_score
+                + w["workload"] * workload_score
+                + w["preference"] * preference_score
+            )
 
         entry = {
             "id": c["id"],
@@ -111,6 +115,7 @@ def recommend_counter(counters, food_available=True, student_preference=None, we
             "wait_minutes": round(wait, 1),
             "workload_level": _workload_label(effective_load, max_cap),
             "food_available": bool(c_food_avail),
+            "queue_status": "Short" if q <= 5 else ("Medium" if q <= 15 else "Long"),
             "wait_score": round(wait_score, 1),
             "queue_score": round(queue_score, 1),
             "food_score": round(food_score, 1),
@@ -121,20 +126,27 @@ def recommend_counter(counters, food_available=True, student_preference=None, we
         }
         scored.append(entry)
 
-    scored.sort(key=lambda item: (item["utility"], -item["wait_minutes"]), reverse=True)
+    scored.sort(key=lambda item: (item["food_available"], item["utility"], -item["wait_minutes"]), reverse=True)
     best = scored[0]
     best["recommended"] = True
 
-    reason = (
-        f"{best['name']} scored highest ({best['utility']:.1f}/100) with an estimated "
-        f"{best['wait_minutes']:.1f} min wait ({best['queue_length']} in queue, {best['workload_level'].lower()} workload)."
-    )
+    wait_display = int(round(best["wait_minutes"])) if round(best["wait_minutes"], 1).is_integer() else best["wait_minutes"]
+    display_message = f"Best Counter for You: {best['name']}. Estimated Waiting Time: {wait_display} Minutes."
+    if not best["food_available"]:
+        explanation = f"Food is currently unavailable at {best['name']} (utility score 0/100)."
+    else:
+        explanation = (
+            f"{best['name']} is currently optimal with a {best['queue_status'].lower()} queue "
+            f"({best['queue_length']} waiting), {wait_display} min est. wait, food in stock, "
+            f"and {best['utility']:.1f}/100 utility score."
+        )
     return {
         "counter_id": best["id"],
         "counter_name": best["name"],
         "utility": best["utility"],
         "wait_minutes": best["wait_minutes"],
-        "reason": reason,
+        "display_message": display_message,
+        "reason": explanation,
         "weights": {k: round(v, 3) for k, v in w.items()},
         "ranked": scored,
     }

@@ -1,101 +1,213 @@
 {% extends "base.html" %}
-{% block title %}AI Analytics & Operations{% endblock %}
+{% block title %}AI Analytics & Canteen Reports{% endblock %}
 
 {% block content %}
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
   <div>
-    <h1 class="h2 fw-bold mb-1"><i class="bi bi-graph-up-arrow me-2" style="color:var(--brand-primary)"></i>AI Operations &amp; Analytics</h1>
-    <p class="text-muted small mb-0">Historical SQLite summaries, demand insights, popular items, peak hours, and queue performance.</p>
+    <h1 class="h2 fw-bold mb-1"><i class="bi bi-graph-up-arrow me-2" style="color:var(--brand-primary)"></i>Daily Sales, Earnings &amp; Counter Performance</h1>
+    <p class="text-muted small mb-0">Verified database reporting, counter-wise revenue comparison, smart queue analytics, and item sales.</p>
   </div>
   <div class="d-flex gap-2">
-    <a href="{{ url_for('sales_csv') }}" class="btn btn-glass btn-sm"><i class="bi bi-download me-1"></i>Download CSV</a>
-    <a href="{{ url_for('admin') }}" class="btn btn-brand btn-sm"><i class="bi bi-arrow-left me-1"></i>Admin Panel</a>
+    <a href="{{ url_for('sales_csv') }}" class="btn btn-glass btn-sm"><i class="bi bi-download me-1"></i>Download CSV Report</a>
+    <a href="{{ url_for('admin') }}" class="btn btn-brand btn-sm"><i class="bi bi-shield-check me-1"></i>Admin Operations</a>
   </div>
 </div>
 
-<!-- Clear Distinction Notice -->
-<div class="notice-banner mb-4">
-  <i class="bi bi-info-circle-fill me-2" style="color:var(--brand-accent)"></i>
-  <strong>Analytics Transparency:</strong> All charts and KPIs on this page are <strong>historical SQL aggregations and a simple moving-average estimate</strong> (daily order average). They are <strong>not</strong> produced by a trained machine-learning forecasting model.
-</div>
-
-<!-- Analytics KPI Cards -->
+<!-- Section 10: Daily Sales & Earnings Summary KPIs -->
 <div class="row g-3 mb-4">
-  <div class="col-6 col-md-3">
-    <div class="card-3d kpi-card">
-      <div class="small text-muted fw-semibold">Valid Orders</div>
-      <div class="kpi-value">{{ total }}</div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card-3d kpi-card h-100">
+      <div class="small text-muted fw-semibold">Today's Orders</div>
+      <div class="kpi-value text-primary">{{ daily_orders }}</div>
+      <span class="small text-muted" style="font-size:0.75rem;">Actual DB orders</span>
     </div>
   </div>
-  <div class="col-6 col-md-3">
-    <div class="card-3d kpi-card">
-      <div class="small text-muted fw-semibold">Total Revenue</div>
-      <div class="kpi-value" style="color:var(--brand-primary)">₹{{ '%.0f'|format(total_revenue) }}</div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card-3d kpi-card h-100">
+      <div class="small text-muted fw-semibold">Items Sold</div>
+      <div class="kpi-value text-info">{{ total_items_sold }}</div>
+      <span class="small text-muted" style="font-size:0.75rem;">Dishes served</span>
     </div>
   </div>
-  <div class="col-6 col-md-3">
-    <div class="card-3d kpi-card">
-      <div class="small text-muted fw-semibold">Avg Orders / Active Day</div>
-      <div class="kpi-value" style="color:var(--brand-accent)">{{ avg_daily }}</div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card-3d kpi-card h-100">
+      <div class="small text-muted fw-semibold">Daily Earnings</div>
+      <div class="kpi-value" style="color:var(--brand-primary)">₹{{ '%.0f'|format(daily_earnings) }}</div>
+      <span class="small text-muted" style="font-size:0.75rem;">Today's revenue</span>
     </div>
   </div>
-  <div class="col-6 col-md-3">
-    <div class="card-3d kpi-card">
-      <div class="small text-muted fw-semibold">Peak Canteen Hour</div>
-      <div class="kpi-value" style="color:var(--info)">{{ peak_hour }}</div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card-3d kpi-card h-100">
+      <div class="small text-muted fw-semibold">Weekly Earnings</div>
+      <div class="kpi-value" style="color:var(--brand-accent)">₹{{ '%.0f'|format(weekly_earnings) }}</div>
+      <span class="small text-muted" style="font-size:0.75rem;">Last 7 days</span>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card-3d kpi-card h-100">
+      <div class="small text-muted fw-semibold">Monthly Earnings</div>
+      <div class="kpi-value text-success">₹{{ '%.0f'|format(monthly_earnings) }}</div>
+      <span class="small text-muted" style="font-size:0.75rem;">Current month</span>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card-3d kpi-card h-100">
+      <div class="small text-muted fw-semibold">Order Fulfillment</div>
+      <div class="kpi-value fs-5 mt-1">
+        <span class="text-success">{{ completed_orders }}</span> / <span class="text-danger">{{ expired_orders }}</span>
+      </div>
+      <span class="small text-muted" style="font-size:0.75rem;">Collected / Expired (30m)</span>
     </div>
   </div>
 </div>
 
-<!-- Charts Row 1 -->
-<div class="row g-4 mb-4">
-  <div class="col-lg-8">
-    <div class="card-3d p-4 h-100">
-      <h2 class="h6 fw-bold mb-3">Daily Order Statistics &amp; Revenue Trend</h2>
-      <canvas id="dailyChart" height="125"></canvas>
-    </div>
+<!-- Counter-Wise Revenue Strip (Counter A, Counter B, Counter C) -->
+<div class="glass-panel p-3 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <span class="fw-bold small text-uppercase" style="letter-spacing:.04em; color:var(--text-strong);">
+      <i class="bi bi-cash-stack text-success me-2"></i>Counter-Wise Earnings Breakdown
+    </span>
+    <span class="small text-muted">All-time DB Aggregations</span>
   </div>
-  <div class="col-lg-4">
-    <div class="card-3d p-4 h-100">
-      <h2 class="h6 fw-bold mb-3">Revenue by Food Category</h2>
-      <canvas id="catChart" height="220"></canvas>
+  <div class="row g-3">
+    {% for cp in counter_perf %}
+    <div class="col-md-4">
+      <div class="glass-soft p-3 rounded-3 d-flex justify-content-between align-items-center">
+        <div>
+          <div class="fw-bold">{{ cp.name }}</div>
+          <div class="small text-muted">{{ cp.specialty }} · {{ cp.total_orders }} orders</div>
+        </div>
+        <div class="text-end">
+          <div class="mono fs-5 fw-bold" style="color:var(--brand-primary);">₹{{ '%.2f'|format(cp.total_revenue) }}</div>
+          <span class="badge bg-light text-muted border small">{{ cp.total_items_sold }} items sold</span>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Section 11: Counter Performance Comparison Table & Highlights -->
+<div class="glass-panel p-4 mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+    <div>
+      <h2 class="h5 fw-bold mb-0"><i class="bi bi-bar-chart-steps text-primary me-2"></i>Counter Performance Analysis &amp; Comparison</h2>
+      <p class="text-muted small mb-0">Direct comparison across Counter A (Tiffin), Counter B (Snacks), and Counter C (Lunch).</p>
+    </div>
+    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1">
+      <i class="bi bi-stars me-1"></i>AI Recommended: {{ best_counter }}
+    </span>
+  </div>
+
+  <div class="table-responsive mb-3">
+    <table class="table-glass">
+      <thead>
+        <tr>
+          <th>Counter</th>
+          <th>Specialty</th>
+          <th>Total Orders</th>
+          <th>Items Sold</th>
+          <th>Total Revenue</th>
+          <th>Current Waiting Line</th>
+          <th>Est. Wait Time</th>
+          <th>Queue Status</th>
+          <th>Most Popular Dish</th>
+          <th>Food Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cp in counter_perf %}
+        <tr>
+          <td class="fw-bold">
+            <span class="me-1">{% if cp.id == 1 %}☕{% elif cp.id == 2 %}🥪{% else %}🍛{% endif %}</span>
+            {{ cp.name }}
+          </td>
+          <td><span class="badge bg-light text-dark border">{{ cp.specialty }}</span></td>
+          <td class="mono fw-bold">{{ cp.total_orders }}</td>
+          <td class="mono">{{ cp.total_items_sold }}</td>
+          <td class="mono fw-bold" style="color:var(--brand-primary)">₹{{ '%.2f'|format(cp.total_revenue) }}</td>
+          <td class="mono">{{ cp.queue_length }} people</td>
+          <td class="mono text-warning-emphasis">~{{ cp.wait_minutes }} min</td>
+          <td><span class="badge-queue-status badge-queue-{{ cp.queue_status|lower }}">{{ cp.queue_status }}</span></td>
+          <td class="fw-semibold text-truncate" style="max-width:140px;">{{ cp.popular_dish }}</td>
+          <td><span class="badge bg-success-subtle text-success">{{ cp.food_status }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Performance Highlights Row -->
+  <div class="row g-2 pt-2 border-top" style="border-color:var(--border-glass) !important;">
+    <div class="col-md-3">
+      <div class="small text-muted">Highest Earning:</div>
+      <strong class="text-success">{{ highest_earning.name if highest_earning else 'Counter A' }} (₹{{ '%.2f'|format(highest_earning.total_revenue if highest_earning else 0) }})</strong>
+    </div>
+    <div class="col-md-3">
+      <div class="small text-muted">Highest Order Volume:</div>
+      <strong class="text-primary">{{ most_orders.name if most_orders else 'Counter A' }} ({{ most_orders.total_orders if most_orders else 0 }} orders)</strong>
+    </div>
+    <div class="col-md-3">
+      <div class="small text-muted">Shortest Queue / Wait:</div>
+      <strong class="text-warning">{{ shortest_wait.name if shortest_wait else 'Counter A' }} (~{{ shortest_wait.wait_minutes if shortest_wait else 0 }}m)</strong>
+    </div>
+    <div class="col-md-3">
+      <div class="small text-muted">Top Food Category:</div>
+      <strong style="color:var(--brand-accent)">{{ most_popular_cat }}</strong>
     </div>
   </div>
 </div>
 
-<!-- Charts Row 2 -->
+<!-- Charts Row 1: Counter Comparison Chart + Revenue Trend -->
 <div class="row g-4 mb-4">
   <div class="col-lg-6">
     <div class="card-3d p-4 h-100">
-      <h2 class="h6 fw-bold mb-3">Peak Canteen Hours (Order Count)</h2>
+      <h2 class="h6 fw-bold mb-3"><i class="bi bi-pie-chart-fill text-warning me-2"></i>Counter Revenue &amp; Orders Comparison</h2>
+      <canvas id="counterComparisonChart" height="190"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card-3d p-4 h-100">
+      <h2 class="h6 fw-bold mb-3"><i class="bi bi-graph-up text-success me-2"></i>Daily Order Statistics &amp; Revenue Trend</h2>
+      <canvas id="dailyChart" height="190"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row 2: Category Revenue + Peak Hours -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card-3d p-4 h-100">
+      <h2 class="h6 fw-bold mb-3"><i class="bi bi-clock-history text-info me-2"></i>Peak Canteen Hours (Order Volume)</h2>
       <canvas id="hourlyChart" height="185"></canvas>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card-3d p-4 h-100">
-      <h2 class="h6 fw-bold mb-3">Monthly Revenue Summary</h2>
+      <h2 class="h6 fw-bold mb-3"><i class="bi bi-calendar3 text-primary me-2"></i>Monthly Revenue Summary</h2>
       <canvas id="monthlyChart" height="185"></canvas>
     </div>
   </div>
 </div>
 
-<!-- Popular Food & Live Queue Table -->
+<!-- Most Popular Dishes Table & Live Queue Comparison -->
 <div class="row g-4">
   <div class="col-lg-7">
     <div class="glass-panel p-4 h-100 overflow-auto">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-trophy-fill text-warning me-2"></i>Top Selling Dishes</h2>
+      <h2 class="h6 fw-bold mb-3"><i class="bi bi-trophy-fill text-warning me-2"></i>Top 10 Most Popular Food Items</h2>
       <table class="table-glass">
-        <thead><tr><th>Dish</th><th>Category</th><th>Qty Sold</th><th>Revenue</th></tr></thead>
+        <thead><tr><th>Rank</th><th>Dish</th><th>Category</th><th>Qty Sold</th><th>Revenue</th></tr></thead>
         <tbody>
           {% for x in popular %}
           <tr>
+            <td class="mono fw-bold">#{{ loop.index }}</td>
             <td class="fw-semibold">{{ x.name }}</td>
             <td><span class="badge" style="background:var(--brand-primary-soft); color:var(--brand-primary)">{{ x.category }}</span></td>
-            <td class="mono fw-bold">{{ x.qty }}</td>
-            <td class="mono">₹{{ '%.2f'|format(x.revenue) }}</td>
+            <td class="mono fw-bold text-success">{{ x.qty }}</td>
+            <td class="mono fw-bold">₹{{ '%.2f'|format(x.revenue) }}</td>
           </tr>
           {% else %}
-          <tr><td colspan="4" class="text-center text-muted">No sales data yet.</td></tr>
+          <tr><td colspan="5" class="text-center text-muted">No sales data recorded yet.</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -103,16 +215,20 @@
   </div>
   <div class="col-lg-5">
     <div class="glass-panel p-4 h-100">
-      <h2 class="h6 fw-bold mb-3"><i class="bi bi-cpu-fill me-2" style="color:var(--brand-primary)"></i>Live Counter Queue Performance</h2>
+      <h2 class="h6 fw-bold mb-3"><i class="bi bi-cpu-fill me-2" style="color:var(--brand-primary)"></i>Live Counter Queue &amp; Utility Ranking</h2>
       {% if rec and rec.ranked %}
       <div class="d-grid gap-3">
         {% for c in rec.ranked %}
-        <div>
+        <div class="p-3 rounded-3" style="background:var(--surface-soft);">
           <div class="d-flex justify-content-between small fw-semibold mb-1">
-            <span>{{ c.name }} {% if c.recommended %}<span class="badge text-bg-success ms-1">Best</span>{% endif %}</span>
-            <span class="mono">{{ c.utility }}/100 · {{ c.wait_minutes }}m</span>
+            <span>{{ c.name }} {% if c.recommended %}<span class="badge text-bg-success ms-1">AI Best</span>{% endif %}</span>
+            <span class="mono">{{ c.utility }}/100 Utility · ~{{ c.wait_minutes }}m</span>
           </div>
-          <div class="utility-meter"><div class="utility-meter-fill" style="width:{{ c.utility }}%"></div></div>
+          <div class="utility-meter my-2"><div class="utility-meter-fill" style="width:{{ c.utility }}%"></div></div>
+          <div class="d-flex justify-content-between small text-muted" style="font-size:0.75rem;">
+            <span>Queue: {{ c.queue_status }} ({{ c.queue_length }} people)</span>
+            <span>Food: {{ c.food_status }}</span>
+          </div>
         </div>
         {% endfor %}
       </div>
@@ -136,10 +252,25 @@ const hourOrders = [{% for r in hourly %}{{ r.orders }}{{ ',' if not loop.last }
 const monthLabels = [{% for r in monthly %}{{ r.month|tojson }}{{ ',' if not loop.last }}{% endfor %}];
 const monthRev = [{% for r in monthly %}{{ r.revenue }}{{ ',' if not loop.last }}{% endfor %}];
 
-const catLabels = [{% for r in categories_sales %}{{ r.category|tojson }}{{ ',' if not loop.last }}{% endfor %}];
-const catRev = [{% for r in categories_sales %}{{ r.revenue }}{{ ',' if not loop.last }}{% endfor %}];
+const counterNames = [{% for cp in counter_perf %}{{ cp.name|tojson }}{{ ',' if not loop.last }}{% endfor %}];
+const counterRevenues = [{% for cp in counter_perf %}{{ cp.total_revenue }}{{ ',' if not loop.last }}{% endfor %}];
+const counterOrders = [{% for cp in counter_perf %}{{ cp.total_orders }}{{ ',' if not loop.last }}{% endfor %}];
 
 if (typeof Chart !== 'undefined') {
+  // Counter Performance Comparison Bar Chart
+  new Chart(document.getElementById('counterComparisonChart'), {
+    type: 'bar',
+    data: {
+      labels: counterNames.length ? counterNames : ['Counter A', 'Counter B', 'Counter C'],
+      datasets: [
+        { label: 'Revenue (₹)', data: counterRevenues.length ? counterRevenues : [0, 0, 0], backgroundColor: '#10b981', borderRadius: 6 },
+        { label: 'Orders', data: counterOrders.length ? counterOrders : [0, 0, 0], backgroundColor: '#f59e0b', borderRadius: 6 }
+      ]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  // Daily Trend
   new Chart(document.getElementById('dailyChart'), {
     type: 'line',
     data: {
@@ -152,15 +283,7 @@ if (typeof Chart !== 'undefined') {
     options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } }
   });
 
-  new Chart(document.getElementById('catChart'), {
-    type: 'doughnut',
-    data: {
-      labels: catLabels.length ? catLabels : ['No Data'],
-      datasets: [{ data: catRev.length ? catRev : [1], backgroundColor: ['#10b981','#f59e0b','#0ea5e9','#ec4899','#8b5cf6'] }]
-    },
-    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
-  });
-
+  // Hourly Peak Volume
   new Chart(document.getElementById('hourlyChart'), {
     type: 'bar',
     data: {
@@ -170,6 +293,7 @@ if (typeof Chart !== 'undefined') {
     options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
   });
 
+  // Monthly Revenue Summary
   new Chart(document.getElementById('monthlyChart'), {
     type: 'bar',
     data: {

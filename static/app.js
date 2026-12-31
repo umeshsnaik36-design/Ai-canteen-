@@ -80,6 +80,7 @@
   const menuItems = document.querySelectorAll("[data-menu-item]");
   const catButtons = document.querySelectorAll("[data-cat-filter]");
   let activeCategory = "all";
+  let activeCounter = "all";
 
   function applyMenuFilter() {
     const q = (searchInput ? searchInput.value : "").trim().toLowerCase();
@@ -88,6 +89,7 @@
       const cat = (item.getAttribute("data-category") || "").toLowerCase();
       const name = (item.getAttribute("data-name") || "").toLowerCase();
       const desc = (item.getAttribute("data-desc") || "").toLowerCase();
+      const counterId = item.getAttribute("data-counter-id") || "1";
       const isFav = item.getAttribute("data-favorite") === "1";
       const isSpecial = item.getAttribute("data-special") === "1";
 
@@ -95,14 +97,45 @@
       if (activeCategory === "favorites") catOk = isFav;
       if (activeCategory === "specials") catOk = isSpecial;
 
+      let counterOk = activeCounter === "all" || counterId === String(activeCounter);
+
       const textOk = !q || name.includes(q) || desc.includes(q) || cat.includes(q);
-      const show = catOk && textOk;
+      const show = catOk && counterOk && textOk;
       item.classList.toggle("d-none", !show);
       if (show) visibleCount++;
     });
     const emptyEl = document.getElementById("menu-empty-state");
     if (emptyEl) emptyEl.classList.toggle("d-none", visibleCount > 0);
+    const countBadge = document.getElementById("counter-item-count-badge");
+    if (countBadge) countBadge.textContent = `Showing ${visibleCount} items`;
   }
+
+  function setCounterFilter(cid) {
+    activeCounter = cid ? String(cid) : "all";
+    document.querySelectorAll(".counter-tab-btn").forEach((b) => {
+      b.classList.toggle("active", (b.getAttribute("data-counter-tab") || "all") === activeCounter);
+    });
+    const prefSelect = document.getElementById("checkout-counter-select");
+    if (prefSelect && activeCounter !== "all") {
+      prefSelect.value = activeCounter;
+    }
+    applyMenuFilter();
+  }
+
+  document.querySelectorAll(".counter-tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setCounterFilter(btn.getAttribute("data-counter-tab"));
+    });
+  });
+
+  document.querySelectorAll(".counter-select-btn, .select-rec-counter-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const cid = btn.getAttribute("data-counter-id");
+      setCounterFilter(cid);
+      const menuSection = document.getElementById("order-form");
+      if (menuSection) menuSection.scrollIntoView({ behavior: "smooth" });
+    });
+  });
 
   if (searchInput) searchInput.addEventListener("input", applyMenuFilter);
   catButtons.forEach((btn) => {
@@ -421,21 +454,135 @@
     });
   });
 
-  // 11. Mark In-App Notifications Read
-  const markReadBtn = document.getElementById("mark-notifications-read");
-  if (markReadBtn) {
-    markReadBtn.addEventListener("click", async () => {
-      try {
-        await fetch("/notifications/read", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-CSRF-Token": getCsrfToken(),
-          },
-        });
-        document.querySelectorAll(".notif-unread-badge").forEach((b) => b.remove());
-        document.querySelectorAll(".notif-item-unread").forEach((i) => i.classList.remove("notif-item-unread", "fw-semibold"));
-      } catch (e) {}
+  // 12. Interactive Food Details & Live Preparation Animation Modal Controller
+  let activeModalFood = null;
+
+  window.openFoodModal = function (id, name, price, image, stock, desc, prep, category, calories, counterId) {
+    activeModalFood = { id: id, name: name, price: price, stock: stock, counterId: counterId };
+
+    const modalTitle = document.getElementById("foodDetailModalLabel");
+    const modalCategory = document.getElementById("modalFoodCategory");
+    const modalCounter = document.getElementById("modalFoodCounter");
+    const modalDesc = document.getElementById("modalFoodDesc");
+    const modalPrep = document.getElementById("modalFoodPrep");
+    const modalCalories = document.getElementById("modalFoodCalories");
+    const modalStock = document.getElementById("modalFoodStock");
+    const modalPrice = document.getElementById("modalFoodPrice");
+    const modalQty = document.getElementById("modalQtyVal");
+    const animStatus = document.getElementById("animStatusText");
+
+    if (modalTitle) modalTitle.textContent = name;
+    if (modalCategory) modalCategory.textContent = category || "Special";
+    if (modalCounter) {
+      modalCounter.textContent = counterId == 1 ? "Counter A – Tiffin" : (counterId == 2 ? "Counter B – Snacks" : (counterId == 3 ? "Counter C – Lunch" : "Canteen"));
+    }
+    if (modalDesc) modalDesc.textContent = desc || "Fresh and hygienically prepared campus canteen specialty.";
+    if (modalPrep) modalPrep.textContent = prep || 5;
+    if (modalCalories) modalCalories.textContent = calories || 280;
+    if (modalStock) {
+      modalStock.textContent = stock > 0 ? `${stock} available` : "Out of stock";
+      modalStock.className = stock > 0 ? "text-success fw-bold" : "text-danger fw-bold";
+    }
+    if (modalPrice) modalPrice.textContent = `₹${parseFloat(price).toFixed(2)}`;
+    if (modalQty) modalQty.value = 1;
+
+    // Trigger SVG animation scene according to dish name
+    const n = (name || "").toLowerCase();
+    let targetSceneId = "sceneGeneric";
+    let statusMsg = "Preparing & sizzling on the counter...";
+
+    if (n.includes("dosa") || n.includes("uttapam")) {
+      targetSceneId = "sceneDosa";
+      statusMsg = "Spreading fermented batter on hot cast iron tawa & golden crisp fold...";
+    } else if (n.includes("idli") || n.includes("pongal") || n.includes("upma")) {
+      targetSceneId = "sceneIdli";
+      statusMsg = "Steaming fluffy idlis under pressurized steam canopy...";
+    } else if (n.includes("samosa") || n.includes("bajji") || n.includes("vada") || n.includes("cutlet") || n.includes("puff")) {
+      targetSceneId = "sceneSamosa";
+      statusMsg = "Deep frying crisp golden crust in bubbling spice-infused oil...";
+    } else if (n.includes("burger") || n.includes("sandwich")) {
+      targetSceneId = "sceneBurger";
+      statusMsg = "Stacking freshly toasted buns, crispy veg patty & crisp veggies...";
+    } else if (n.includes("fries")) {
+      targetSceneId = "sceneFries";
+      statusMsg = "Dipping wire fry basket into sizzling oil for extra crispiness...";
+    } else if (n.includes("momo")) {
+      targetSceneId = "sceneMomos";
+      statusMsg = "Steaming tender handcrafted dumplings in bamboo steamer basket...";
+    } else if (n.includes("biryani") || n.includes("pulao") || n.includes("rice") || n.includes("meals") || n.includes("thali") || n.includes("chapati")) {
+      targetSceneId = "sceneBiryani";
+      statusMsg = "Sealing dum handi with aromatic saffron steam and spices...";
+    }
+
+    if (animStatus) animStatus.textContent = statusMsg;
+
+    // Hide all scenes then show target scene
+    document.querySelectorAll(".prep-svg").forEach((svg) => {
+      svg.classList.add("d-none");
+    });
+    const targetSvg = document.getElementById(targetSceneId);
+    if (targetSvg) {
+      targetSvg.classList.remove("d-none");
+      const clone = targetSvg.cloneNode(true);
+      targetSvg.parentNode.replaceChild(clone, targetSvg);
+    }
+
+    const modalEl = document.getElementById("foodDetailModal");
+    if (modalEl && typeof bootstrap !== "undefined" && bootstrap.Modal) {
+      const modalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
+      modalInstance.show();
+    }
+  };
+
+  // Replay animation button
+  const replayBtn = document.getElementById("replayPrepAnimBtn");
+  if (replayBtn) {
+    replayBtn.addEventListener("click", () => {
+      const visibleSvg = document.querySelector(".prep-svg:not(.d-none)");
+      if (visibleSvg) {
+        const clone = visibleSvg.cloneNode(true);
+        visibleSvg.parentNode.replaceChild(clone, visibleSvg);
+      }
+    });
+  }
+
+  // Modal quantity stepper
+  const modalMinus = document.getElementById("modalQtyMinus");
+  const modalPlus = document.getElementById("modalQtyPlus");
+  const modalQtyInput = document.getElementById("modalQtyVal");
+  if (modalMinus && modalPlus && modalQtyInput) {
+    modalMinus.addEventListener("click", () => {
+      const cur = parseInt(modalQtyInput.value || "1", 10);
+      modalQtyInput.value = Math.max(1, cur - 1);
+    });
+    modalPlus.addEventListener("click", () => {
+      const cur = parseInt(modalQtyInput.value || "1", 10);
+      modalQtyInput.value = Math.min(10, cur + 1);
+    });
+  }
+
+  // Modal Add to Cart button
+  const modalAddBtn = document.getElementById("modalAddToCartBtn");
+  if (modalAddBtn) {
+    modalAddBtn.addEventListener("click", () => {
+      if (!activeModalFood) return;
+      const qtyToAdd = parseInt(modalQtyInput ? modalQtyInput.value : "1", 10) || 1;
+      const targetInput = document.querySelector(`input[name="food_id"][value="${activeModalFood.id}"]`);
+      if (targetInput) {
+        const parent = targetInput.closest(".card-3d");
+        const qtyInp = parent ? parent.querySelector(".cart-qty-input") : null;
+        if (qtyInp) {
+          const currentVal = parseInt(qtyInp.value || "0", 10) || 0;
+          const maxStock = parseInt(qtyInp.getAttribute("max") || "99", 10);
+          qtyInp.value = Math.min(maxStock, currentVal + qtyToAdd);
+          recalculateCart();
+        }
+      }
+      const modalEl = document.getElementById("foodDetailModal");
+      if (modalEl && typeof bootstrap !== "undefined" && bootstrap.Modal) {
+        const inst = bootstrap.Modal.getInstance(modalEl);
+        if (inst) inst.hide();
+      }
     });
   }
 })();

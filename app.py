@@ -53,6 +53,9 @@ ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif"}
 CATEGORIES = ["Breakfast", "Lunch", "Snacks", "Dinner", "Drinks"]
 
 app = Flask(__name__)
+from werkzeug.middleware.proxy_fix import ProxyFix
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
+
 app.config["SECRET_KEY"] = os.getenv("FLASK_SECRET_KEY") or secrets.token_hex(32)
 app.config["DATABASE_PATH"] = os.getenv("DATABASE_PATH", os.path.join(BASE_DIR, "instance", "canteen.db"))
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
@@ -69,12 +72,13 @@ def get_db():
         url = os.getenv("DATABASE_URL")
         if url:
             g.db = PostgresConnection(url)
-            return g.db
-        db_path = app.config["DATABASE_PATH"]
-        os.makedirs(os.path.dirname(db_path) or ".", exist_ok=True)
-        g.db = sqlite3.connect(db_path)
-        g.db.row_factory = sqlite3.Row
-        g.db.execute("PRAGMA foreign_keys=ON")
+        else:
+            db_path = app.config["DATABASE_PATH"]
+            os.makedirs(os.path.dirname(db_path) or ".", exist_ok=True)
+            g.db = sqlite3.connect(db_path)
+            g.db.row_factory = sqlite3.Row
+            g.db.execute("PRAGMA foreign_keys=ON")
+        check_and_expire_orders(g.db)
     return g.db
 
 
@@ -93,6 +97,60 @@ def _ensure_column(db, table, column, definition):
         existing = {row[1] for row in db.execute(f"PRAGMA table_info({table})").fetchall()}
     if column not in existing:
         db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+
+
+def check_and_expire_orders(db):
+    """Scan Ready orders whose 30-minute pickup window has passed and mark them Expired."""
+    now_iso = datetime.now().isoformat(timespec="seconds")
+    try:
+        expired_rows = db.execute(
+            """
+            SELECT o.id, o.user_id, o.locker_id, u.phone, u.name
+            FROM orders o
+            JOIN users u ON u.id = o.user_id
+            WHERE o.status = 'Ready' AND o.pin_expires IS NOT NULL AND o.pin_expires < ?
+            """,
+            (now_iso,),
+        ).fetchall()
+        for row in expired_rows:
+            order_id = row["id"]
+            locker_id = row["locker_id"]
+            db.execute(
+                "UPDATE orders SET status='Expired', pin_hash=NULL, pickup_code=NULL WHERE id=?",
+                (order_id,),
+            )
+            if locker_id:
+                db.execute(
+                    "UPDATE lockers SET status='available', order_id=NULL, last_event='Expired (food safety removal)' WHERE id=?",
+                    (locker_id,),
+                )
+                db.execute(
+                    "INSERT INTO locker_events(locker_id, order_id, event, created_at) VALUES(?,?,?,?)",
+                    (locker_id, order_id, "Expired after 30 min (food safety disposal)", now_iso),
+                )
+            log_notification(
+                db,
+                row["user_id"],
+                "in_app",
+                f"Order #{order_id} has expired (30-minute pickup window passed). Uncollected food has been cleared per safety guidelines.",
+                "delivered_in_app",
+                "order_expired",
+            )
+            kitchen_users = db.execute("SELECT id FROM users WHERE role IN ('kitchen', 'admin')").fetchall()
+            for k in kitchen_users:
+                log_notification(
+                    db,
+                    k["id"],
+                    "in_app",
+                    f"Order #{order_id} (Locker {locker_id or 'N/A'}) has expired after 30 minutes. Compartment released for safety disposal.",
+                    "delivered_in_app",
+                    "kitchen_order_expired",
+                )
+        if expired_rows:
+            db.commit()
+        return len(expired_rows)
+    except Exception:
+        return 0
 
 
 def log_audit(db, action, details=""):
@@ -317,9 +375,11 @@ def init_db(seed_demo_history=True):
     )
 
     # Safe migrations for pre-existing databases from the original ZIP
+    _ensure_column(db, "users", "usn", "TEXT")
     _ensure_column(db, "users", "preferred_counter_id", "INTEGER")
     _ensure_column(db, "users", "department", "TEXT DEFAULT 'Computer Science'")
     _ensure_column(db, "users", "created_at", "TEXT")
+    _ensure_column(db, "foods", "counter_id", "INTEGER")
     _ensure_column(db, "foods", "is_special", "INTEGER DEFAULT 0")
     _ensure_column(db, "foods", "is_veg", "INTEGER DEFAULT 1")
     _ensure_column(db, "foods", "calories", "INTEGER DEFAULT 280")
@@ -331,6 +391,7 @@ def init_db(seed_demo_history=True):
     _ensure_column(db, "orders", "pin_attempts", "INTEGER DEFAULT 0")
     _ensure_column(db, "orders", "notes", "TEXT")
     _ensure_column(db, "orders", "collected_at", "TEXT")
+    _ensure_column(db, "orders", "pickup_code", "TEXT")
     _ensure_column(db, "notifications", "event_type", "TEXT DEFAULT 'general'")
     _ensure_column(db, "notifications", "is_read", "INTEGER DEFAULT 0")
     _ensure_column(db, "feedback", "food_id", "INTEGER")
@@ -341,75 +402,105 @@ def init_db(seed_demo_history=True):
     # Seed users (always keep admin/student + add kitchen operator)
     if db.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         db.executemany(
-            "INSERT INTO users(name, email, phone, password_hash, role, department, created_at) VALUES(?,?,?,?,?,?,?)",
+            "INSERT INTO users(name, email, phone, usn, password_hash, role, department, created_at) VALUES(?,?,?,?,?,?,?,?)",
             [
-                ("Demo Admin", "admin@canteen.local", "9000000000", generate_password_hash(_seed_password("ADMIN_PASSWORD")), "admin", "Administration", now_iso),
-                ("Demo Student", "student@canteen.local", "9000000001", generate_password_hash(_seed_password("STUDENT_PASSWORD")), "student", "Computer Science", now_iso),
-                ("Kitchen Chef", "kitchen@canteen.local", "9000000002", generate_password_hash(_seed_password("KITCHEN_PASSWORD")), "kitchen", "Canteen Kitchen", now_iso),
+                ("Demo Admin", "admin@canteen.local", "9000000000", "ADM001", generate_password_hash(_seed_password("ADMIN_PASSWORD")), "admin", "Administration", now_iso),
+                ("Demo Student", "student@canteen.local", "9000000001", "1MS21CS001", generate_password_hash(_seed_password("STUDENT_PASSWORD")), "student", "Computer Science", now_iso),
+                ("Kitchen Chef", "kitchen@canteen.local", "9000000002", "KIT001", generate_password_hash(_seed_password("KITCHEN_PASSWORD")), "kitchen", "Canteen Kitchen", now_iso),
             ],
         )
     else:
         existing_kitchen = db.execute("SELECT id FROM users WHERE email='kitchen@canteen.local'").fetchone()
         if not existing_kitchen:
             db.execute(
-                "INSERT INTO users(name, email, phone, password_hash, role, department, created_at) VALUES(?,?,?,?,?,?,?)",
-                ("Kitchen Chef", "kitchen@canteen.local", "9000000002", generate_password_hash(_seed_password("KITCHEN_PASSWORD")), "kitchen", "Canteen Kitchen", now_iso),
+                "INSERT INTO users(name, email, phone, usn, password_hash, role, department, created_at) VALUES(?,?,?,?,?,?,?,?)",
+                ("Kitchen Chef", "kitchen@canteen.local", "9000000002", "KIT001", generate_password_hash(_seed_password("KITCHEN_PASSWORD")), "kitchen", "Canteen Kitchen", now_iso),
             )
+        # Ensure student account has USN if empty
+        db.execute("UPDATE users SET usn='1MS21CS001' WHERE email='student@canteen.local' AND (usn IS NULL OR usn='')")
 
-    # Keep the admin/kitchen passwords in sync with ADMIN_PASSWORD / KITCHEN_PASSWORD
-    # (so changing the setting on the host changes the login, not only first-time seeding)
-    for _email, _var in (("admin@canteen.local", "ADMIN_PASSWORD"), ("kitchen@canteen.local", "KITCHEN_PASSWORD")):
+    # Keep passwords in sync with ADMIN_PASSWORD / KITCHEN_PASSWORD / STUDENT_PASSWORD
+    for _email, _var in (("admin@canteen.local", "ADMIN_PASSWORD"), ("kitchen@canteen.local", "KITCHEN_PASSWORD"), ("student@canteen.local", "STUDENT_PASSWORD")):
         if os.getenv(_var):
             db.execute("UPDATE users SET password_hash=? WHERE email=?", (generate_password_hash(os.getenv(_var)), _email))
 
-    # Seed 12 rich food items across all 5 categories with local generated photography
-    if db.execute("SELECT COUNT(*) FROM foods").fetchone()[0] == 0:
-        foods = [
-            ("Masala Dosa", "Breakfast", "Golden crispy crepe filled with spiced potato masala, served with sambar and dual chutneys.", 45, 35, "/static/images/foods/masala_dosa.jpg", 7, 1, 1, 320, 4.8),
-            ("Idli Vada Combo", "Breakfast", "Steamed fluffy rice cakes paired with crispy medu vada, hot sambar and fresh coconut chutney.", 35, 40, "/static/images/foods/idli_vada.jpg", 5, 0, 1, 260, 4.7),
-            ("Veg Meals Thali", "Lunch", "Wholesome campus thali with basmati rice, dal tadka, paneer curry, sambar, chapati, salad and sweet.", 75, 30, "/static/images/foods/veg_meals.jpg", 10, 1, 1, 580, 4.8),
-            ("Lemon Rice", "Lunch", "Tangy South Indian tempered rice tossed with roasted peanuts, curry leaves and lime.", 40, 28, "/static/images/foods/lemon_rice.jpg", 6, 0, 1, 340, 4.5),
-            ("Crispy Samosa Plate", "Snacks", "Two flaky golden potato-pea samosas served hot with mint-coriander and sweet tamarind chutney.", 25, 50, "/static/images/foods/samosa_snacks.jpg", 3, 0, 1, 290, 4.6),
-            ("Paneer Tikka Roll", "Snacks", "Char-grilled spiced paneer cubes wrapped in a toasted flaky paratha with crisp onions and mint dip.", 65, 24, "/static/images/foods/paneer_roll.jpg", 6, 1, 1, 410, 4.9),
-            ("Pav Bhaji", "Snacks", "Butter-topped spicy vegetable bhaji served with two toasted golden pav buns and chopped onion-lime.", 55, 25, "/static/images/foods/pav_bhaji.jpg", 7, 0, 1, 440, 4.7),
-            ("Paneer Butter Masala & Naan", "Dinner", "Velvety tomato-cashew paneer curry garnished with butter cream, served alongside garlic naan.", 95, 20, "/static/images/foods/paneer_butter_masala.jpg", 12, 1, 1, 610, 4.9),
-            ("Veg Fried Rice", "Dinner", "Wok-tossed aromatic rice loaded with crisp bell peppers, carrots, green peas and spring onions.", 60, 30, "/static/images/foods/veg_fried_rice.jpg", 8, 0, 1, 390, 4.5),
-            ("Masala Chai", "Drinks", "Freshly brewed Assam tea infused with crushed cardamom, ginger and warming whole spices.", 15, 100, "/static/images/foods/masala_tea.jpg", 2, 0, 1, 80, 4.8),
-            ("Filter Coffee", "Drinks", "Authentic frothy South Indian filter coffee poured in a classic steel davara tumbler.", 20, 80, "/static/images/foods/filter_coffee.jpg", 3, 0, 1, 95, 4.8),
-            ("Mango Lassi", "Drinks", "Chilled creamy mango-yogurt smoothie finished with saffron strands and crushed pistachios.", 40, 35, "/static/images/foods/mango_lassi.jpg", 2, 1, 1, 210, 4.9),
-        ]
-        db.executemany(
-            """
-            INSERT INTO foods(name, category, description, price, stock, image, prep_minutes, is_special, is_veg, calories, rating)
-            VALUES(?,?,?,?,?,?,?,?,?,?,?)
-            """,
-            foods,
-        )
-    else:
-        # Migrate legacy Unsplash URLs for the original 6 items to reliable local images if still unchanged
-        local_map = {
-            "Masala Dosa": ("/static/images/foods/masala_dosa.jpg", "Breakfast"),
-            "Idli Vada": ("/static/images/foods/idli_vada.jpg", "Breakfast"),
-            "Veg Meals": ("/static/images/foods/veg_meals.jpg", "Lunch"),
-            "Lemon Rice": ("/static/images/foods/lemon_rice.jpg", "Lunch"),
-            "Tea": ("/static/images/foods/masala_tea.jpg", "Drinks"),
-            "Coffee": ("/static/images/foods/filter_coffee.jpg", "Drinks"),
-        }
-        for name, (img, cat) in local_map.items():
+    # Configure the 3 primary counters: Counter A – Tiffin, Counter B – Snacks, Counter C – Lunch
+    counter_defs = [
+        (1, "Counter A – Tiffin", "Tiffin", 4, 1.5, 20),
+        (2, "Counter B – Snacks", "Snacks", 5, 2.0, 18),
+        (3, "Counter C – Lunch", "Lunch", 3, 2.5, 16),
+    ]
+    for cid, cname, cspec, cq, cmin, ccap in counter_defs:
+        exists = db.execute("SELECT id FROM counters WHERE id=?", (cid,)).fetchone()
+        if exists:
+            db.execute("UPDATE counters SET name=?, specialty=? WHERE id=?", (cname, cspec, cid))
+        else:
             db.execute(
-                "UPDATE foods SET image=?, category=? WHERE name=? AND (image LIKE 'https://images.unsplash.com/%' OR image IS NULL OR image='')",
-                (img, cat, name),
+                "INSERT INTO counters(id, name, specialty, queue_length, avg_service_minutes, max_capacity, active) VALUES(?,?,?,?,?,?,1)",
+                (cid, cname, cspec, cq, cmin, ccap),
             )
 
-    if db.execute("SELECT COUNT(*) FROM counters").fetchone()[0] == 0:
-        db.executemany(
-            "INSERT INTO counters(name, specialty, queue_length, avg_service_minutes, max_capacity) VALUES(?,?,?,?,?)",
-            [
-                ("Counter A — Express", "Snacks & Drinks", 6, 1.8, 18),
-                ("Counter B — Meals", "Lunch & Dinner", 3, 2.6, 16),
-                ("Counter C — Tiffin", "Breakfast & Specials", 4, 1.6, 20),
-            ],
-        )
+    # 30 Required Menu Items (10 in Counter A, 10 in Counter B, 10 in Counter C)
+    required_30_foods = [
+        # Counter A – Tiffin (id=1)
+        ("Idli", "Tiffin", "Fluffy steamed rice cakes served with aromatic sambar and dual coconut chutneys.", 30.0, 40, "/static/images/foods/idli_vada.jpg", 4, 0, 1, 220, 4.8, 1),
+        ("Masala Dosa", "Tiffin", "Crispy golden crepe filled with fragrant spiced potato masala, served with sambar & chutney.", 45.0, 35, "/static/images/foods/masala_dosa.jpg", 7, 1, 1, 320, 4.9, 1),
+        ("Plain Dosa", "Tiffin", "Crisp and golden savory crepe cooked on a hot cast iron tawa with fresh churned butter.", 35.0, 30, "/static/images/foods/masala_dosa.jpg", 5, 0, 1, 260, 4.6, 1),
+        ("Set Dosa", "Tiffin", "Stack of three soft and spongy dosas served with creamy vegetable sagu and coconut chutney.", 40.0, 30, "/static/images/foods/masala_dosa.jpg", 6, 0, 1, 290, 4.7, 1),
+        ("Rava Dosa", "Tiffin", "Crispy semolina dosa laced with crushed black pepper, cumin seeds, and fresh green chillies.", 50.0, 25, "/static/images/foods/masala_dosa.jpg", 8, 1, 1, 310, 4.8, 1),
+        ("Vada", "Tiffin", "Golden-fried crispy lentil doughnut fritters with a fluffy interior and crisp outer crust.", 25.0, 45, "/static/images/foods/idli_vada.jpg", 4, 0, 1, 240, 4.7, 1),
+        ("Poori", "Tiffin", "Golden puffed whole wheat pooris served with spiced potato sagu and tangy onion pickle.", 40.0, 35, "/static/images/foods/masala_dosa.jpg", 6, 0, 1, 360, 4.7, 1),
+        ("Upma", "Tiffin", "Warm spiced semolina porridge tempered with roasted mustard seeds, curry leaves and cashews.", 30.0, 25, "/static/images/foods/lemon_rice.jpg", 5, 0, 1, 210, 4.5, 1),
+        ("Pongal", "Tiffin", "Wholesome melted ghee rice and moong dal tempered with black pepper, ginger and crunchy cashews.", 35.0, 25, "/static/images/foods/lemon_rice.jpg", 5, 0, 1, 280, 4.7, 1),
+        ("Uttapam", "Tiffin", "Thick savory rice pancake topped with finely chopped onions, fresh tomatoes and green coriander.", 45.0, 30, "/static/images/foods/masala_dosa.jpg", 7, 0, 1, 290, 4.7, 1),
+
+        # Counter B – Snacks (id=2)
+        ("Samosa", "Snacks", "Flaky pyramid pastries filled with spiced cumin potatoes and green peas, with tamarind dip.", 25.0, 50, "/static/images/foods/samosa_snacks.jpg", 3, 0, 1, 280, 4.7, 2),
+        ("Onion Bajji", "Snacks", "Thin sliced sweet onion rings dipped in spiced gram flour batter and fried until crisp golden.", 30.0, 40, "/static/images/foods/samosa_snacks.jpg", 5, 0, 1, 250, 4.6, 2),
+        ("Mirchi Bajji", "Snacks", "Fresh mild green bhavnagri chillies stuffed with tangy spices, batter-fried and dusted with chaat.", 30.0, 35, "/static/images/foods/samosa_snacks.jpg", 5, 0, 1, 240, 4.6, 2),
+        ("Veg Sandwich", "Snacks", "Toasted double-deck sandwich layered with mint chutney, crisp cucumber, tomatoes and cheese.", 45.0, 30, "/static/images/foods/paneer_roll.jpg", 6, 0, 1, 260, 4.6, 2),
+        ("Veg Burger", "Snacks", "Flame-toasted sesame bun with a spiced vegetable patty, crisp lettuce, cheese, and herb mayo.", 60.0, 30, "/static/images/foods/paneer_roll.jpg", 7, 1, 1, 380, 4.8, 2),
+        ("French Fries", "Snacks", "Crisp golden potato batons tossed in Himalayan rock salt and peri-peri spice with ketchup.", 50.0, 40, "/static/images/foods/samosa_snacks.jpg", 5, 0, 1, 310, 4.7, 2),
+        ("Veg Puff", "Snacks", "Multilayered flaky puff pastry envelope stuffed with savory curried vegetables.", 25.0, 40, "/static/images/foods/samosa_snacks.jpg", 3, 0, 1, 270, 4.5, 2),
+        ("Cutlet", "Snacks", "Crispy crumb-coated spiced vegetable patties seared on the griddle, served with sweet dip.", 35.0, 30, "/static/images/foods/samosa_snacks.jpg", 5, 0, 1, 240, 4.6, 2),
+        ("Momos", "Snacks", "Steamed Tibetan dumplings stuffed with minced cabbage, carrots and ginger, served with chilli dip.", 60.0, 35, "/static/images/foods/idli_vada.jpg", 8, 1, 1, 220, 4.9, 2),
+        ("Pani Puri", "Snacks", "Crisp hollow puris filled with spiced potato-chickpea mash, sweet dates dip, and chilled zesty mint pani.", 35.0, 50, "/static/images/foods/samosa_snacks.jpg", 3, 1, 1, 180, 4.9, 2),
+
+        # Counter C – Lunch (id=3)
+        ("South Indian Meals", "Lunch", "Traditional banana-leaf style feast with steamed rice, sambar, rasam, kootu, papad & payasam.", 75.0, 30, "/static/images/foods/veg_meals.jpg", 8, 1, 1, 580, 4.9, 3),
+        ("North Indian Meals", "Lunch", "Rich thali with 2 butter chapatis, paneer butter masala, dal makhani, jeera rice & gulab jamun.", 85.0, 25, "/static/images/foods/paneer_butter_masala.jpg", 10, 1, 1, 640, 4.9, 3),
+        ("Veg Thali", "Lunch", "Balanced daily campus thali with steamed rice, dal tadka, seasonal dry sabji, phulkas and curd.", 80.0, 30, "/static/images/foods/veg_meals.jpg", 8, 1, 1, 600, 4.8, 3),
+        ("Sambar Rice", "Lunch", "Slow-simmered tangy sambar rice infused with pure ghee, drumsticks, shallots and curry leaves.", 45.0, 35, "/static/images/foods/lemon_rice.jpg", 5, 0, 1, 360, 4.7, 3),
+        ("Curd Rice", "Lunch", "Cooling tempered curd rice garnished with roasted mustard seeds, ginger, green chillies & pomegranate.", 40.0, 35, "/static/images/foods/lemon_rice.jpg", 4, 0, 1, 290, 4.8, 3),
+        ("Lemon Rice", "Lunch", "Fragrant turmeric rice tossed with freshly squeezed lemon juice, crunchy peanuts and curry leaves.", 40.0, 30, "/static/images/foods/lemon_rice.jpg", 5, 0, 1, 340, 4.6, 3),
+        ("Tomato Rice", "Lunch", "Spiced South Indian tomato bath cooked with ripe country tomatoes, whole spices and mint.", 45.0, 30, "/static/images/foods/veg_fried_rice.jpg", 5, 0, 1, 350, 4.6, 3),
+        ("Veg Pulao", "Lunch", "Long-grain basmati rice cooked with garden green peas, carrots, French beans and whole aromatic spices.", 65.0, 30, "/static/images/foods/veg_fried_rice.jpg", 8, 0, 1, 420, 4.7, 3),
+        ("Veg Biryani", "Lunch", "Dum-cooked royal basmati biryani layered with marinated vegetables, saffron milk, fried onions & raita.", 85.0, 25, "/static/images/foods/veg_fried_rice.jpg", 10, 1, 1, 490, 4.9, 3),
+        ("Chapati with Curry", "Lunch", "Three soft hand-rolled whole wheat chapatis served with flavorful vegetable mixed curry & salad.", 50.0, 35, "/static/images/foods/paneer_butter_masala.jpg", 7, 0, 1, 360, 4.7, 3),
+    ]
+
+    for fname, fcat, fdesc, fprice, fstock, fimg, fprep, fspec, fveg, fcal, frat, fcid in required_30_foods:
+        existing_food = db.execute("SELECT id, stock FROM foods WHERE name=?", (fname,)).fetchone()
+        if existing_food:
+            cur_stock = existing_food["stock"]
+            new_stock = max(cur_stock, fstock) if cur_stock <= 0 else cur_stock
+            db.execute(
+                "UPDATE foods SET counter_id=?, category=?, description=?, price=?, stock=?, image=?, prep_minutes=?, is_special=?, is_veg=?, calories=?, rating=? WHERE id=?",
+                (fcid, fcat, fdesc, fprice, new_stock, fimg, fprep, fspec, fveg, fcal, frat, existing_food["id"]),
+            )
+        else:
+            db.execute(
+                """
+                INSERT INTO foods(name, category, description, price, stock, image, prep_minutes, is_special, is_veg, calories, rating, counter_id, active)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1)
+                """,
+                (fname, fcat, fdesc, fprice, fstock, fimg, fprep, fspec, fveg, fcal, frat, fcid),
+            )
+
+    # Assign any other existing dishes to suitable counters (Drinks/Snacks -> Counter 2, etc.)
+    db.execute("UPDATE foods SET counter_id=2 WHERE counter_id IS NULL AND category IN ('Snacks', 'Drinks')")
+    db.execute("UPDATE foods SET counter_id=3 WHERE counter_id IS NULL AND category IN ('Lunch', 'Dinner')")
+    db.execute("UPDATE foods SET counter_id=1 WHERE counter_id IS NULL")
 
     if db.execute("SELECT COUNT(*) FROM lockers").fetchone()[0] == 0:
         db.executemany("INSERT INTO lockers(name) VALUES(?)", [(f"Locker {i}",) for i in range(1, 7)])
@@ -591,13 +682,32 @@ def _counters_with_load(db):
     rows = db.execute(
         """
         SELECT c.*,
-               COALESCE((SELECT COUNT(*) FROM orders o WHERE o.counter_id=c.id AND o.status IN ('Placed','Preparing')), 0) AS active_orders
+               COALESCE((SELECT COUNT(*) FROM orders o WHERE o.counter_id=c.id AND o.status IN ('Placed','Preparing')), 0) AS active_orders,
+               COALESCE((SELECT COUNT(*) FROM foods f WHERE f.counter_id=c.id AND f.active=1 AND f.stock>0), 0) AS available_foods_count,
+               COALESCE((SELECT COUNT(*) FROM foods f WHERE f.counter_id=c.id AND f.active=1), 0) AS total_foods_count
         FROM counters c
         WHERE c.active=1
         ORDER BY c.id
         """
     ).fetchall()
-    return [dict(r) for r in rows]
+    counters = []
+    for r in rows:
+        c = dict(r)
+        q = max(0, int(c.get("queue_length", 0) or 0))
+        mins = max(0.5, float(c.get("avg_service_minutes", 2.0) or 2.0))
+        c["wait_minutes"] = round(q * mins, 1)
+        if q <= 5:
+            c["queue_status"] = "Short"
+        elif q <= 15:
+            c["queue_status"] = "Medium"
+        else:
+            c["queue_status"] = "Long"
+        avail_cnt = int(c.get("available_foods_count", 0) or 0)
+        tot_cnt = int(c.get("total_foods_count", 0) or 0)
+        c["food_available"] = avail_cnt > 0
+        c["food_status"] = f"Available ({avail_cnt}/{tot_cnt} items)" if avail_cnt > 0 else "Out of Stock"
+        counters.append(c)
+    return counters
 
 
 def _order_items_map(db, order_ids):
@@ -654,11 +764,16 @@ def register():
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip().lower()
         phone = request.form.get("phone", "").strip()
+        usn = request.form.get("usn", "").strip().upper()
+        if not usn:
+            usn = f"1MS24CS{secrets.randbelow(900)+100}"
         department = request.form.get("department", "Computer Science").strip() or "Computer Science"
         password = request.form.get("password", "")
         confirm = request.form.get("confirm_password", password)
         if not name or not email or "@" not in email:
             flash("Enter your full name and a valid email address.", "error")
+        elif not phone:
+            flash("Please enter your mobile phone number for order alerts.", "error")
         elif len(password) < 8:
             flash("Password must be at least 8 characters long.", "error")
         elif password != confirm:
@@ -667,10 +782,10 @@ def register():
             db = get_db()
             try:
                 cur = db.execute(
-                    "INSERT INTO users(name, email, phone, password_hash, role, department, created_at) VALUES(?,?,?,?,?,?,?)",
-                    (name, email, phone, generate_password_hash(password), "student", department, datetime.now().isoformat(timespec="seconds")),
+                    "INSERT INTO users(name, email, phone, usn, password_hash, role, department, created_at) VALUES(?,?,?,?,?,?,?,?)",
+                    (name, email, phone, usn, generate_password_hash(password), "student", department, datetime.now().isoformat(timespec="seconds")),
                 )
-                log_notification(db, cur.lastrowid, "in_app", f"Welcome {name}! Your Smart Canteen AI account is ready.", "delivered_in_app", "welcome")
+                log_notification(db, cur.lastrowid, "in_app", f"Welcome {name} ({usn})! Your Smart Canteen AI account is ready.", "delivered_in_app", "welcome")
                 db.commit()
                 flash("Registration successful! Please log in with your credentials.", "success")
                 return redirect(url_for("login"))
@@ -691,9 +806,14 @@ def login():
                 user_id=user["id"],
                 name=user["name"],
                 role=user["role"],
+                usn=user["usn"] if "usn" in user.keys() else "",
                 csrf_token=secrets.token_hex(24),
             )
             flash(f"Welcome back, {user['name']}!", "success")
+            if user["role"] == "kitchen":
+                return redirect(url_for("kitchen"))
+            if user["role"] == "admin":
+                return redirect(url_for("admin"))
             return redirect(url_for("dashboard"))
         flash("Incorrect email or password.", "error")
     return render_template("login.html")
@@ -1023,8 +1143,15 @@ def submit_feedback():
 @login_required
 def api_my_orders():
     """Status of the logged-in student's orders; the dashboard polls this for live updates and voice alerts."""
-    rows = get_db().execute("SELECT id, status, locker_id FROM orders WHERE user_id=?", (session["user_id"],)).fetchall()
-    resp = jsonify({str(r["id"]): {"status": r["status"], "locker": r["locker_id"]} for r in rows})
+    rows = get_db().execute("SELECT id, status, locker_id, pickup_code, pin_expires FROM orders WHERE user_id=?", (session["user_id"],)).fetchall()
+    data = {}
+    for r in rows:
+        item = {"status": r["status"], "locker": r["locker_id"]}
+        if r["status"] == "Ready":
+            item["pickup_code"] = r["pickup_code"]
+            item["pin_expires"] = r["pin_expires"]
+        data[str(r["id"])] = item
+    resp = jsonify(data)
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
@@ -1099,6 +1226,7 @@ def profile():
                 flash("Password updated securely.", "success")
         else:
             name = request.form.get("name", "").strip()
+            usn = request.form.get("usn", "").strip().upper()
             phone = request.form.get("phone", "").strip()
             department = request.form.get("department", "").strip() or "Computer Science"
             pref = request.form.get("preferred_counter_id") or None
@@ -1107,10 +1235,11 @@ def profile():
             else:
                 pref_id = int(pref) if pref and pref.isdigit() else None
                 db.execute(
-                    "UPDATE users SET name=?, phone=?, department=?, preferred_counter_id=? WHERE id=?",
-                    (name, phone, department, pref_id, uid),
+                    "UPDATE users SET name=?, phone=?, usn=?, department=?, preferred_counter_id=? WHERE id=?",
+                    (name, phone, usn, department, pref_id, uid),
                 )
                 session["name"] = name
+                session["usn"] = usn
                 db.commit()
                 flash("Profile updated successfully.", "success")
         return redirect(url_for("profile"))
@@ -1319,20 +1448,24 @@ def admin_food():
     category = request.form.get("category", "Snacks").strip() or "Snacks"
     is_special = 1 if request.form.get("is_special") in ("1", "on", "true") else 0
     is_veg = 1 if request.form.get("is_veg", "1") in ("1", "on", "true") else 0
+    try:
+        counter_id = int(request.form.get("counter_id", 1) or 1)
+    except ValueError:
+        counter_id = 1
 
     if name and price >= 0 and stock >= 0:
         cur = db.execute(
             """
-            INSERT INTO foods(name, category, description, price, stock, image, prep_minutes, is_special, is_veg, calories, rating)
-            VALUES(?,?,?,?,?,?,?,?,?,?,?)
+            INSERT INTO foods(name, category, description, price, stock, image, prep_minutes, is_special, is_veg, calories, rating, counter_id)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
             """,
-            (name, category, request.form.get("description", "").strip(), price, stock, image_url, prep, is_special, is_veg, calories, 4.5),
+            (name, category, request.form.get("description", "").strip(), price, stock, image_url, prep, is_special, is_veg, calories, 4.5, counter_id),
         )
         db.execute(
             "INSERT INTO stock_transactions(food_id, change_amount, reason, created_at) VALUES(?,?,?,?)",
             (cur.lastrowid, stock, "Initial stock (admin)", datetime.now().isoformat(timespec="seconds")),
         )
-        log_audit(db, "food_added", f"Added food item '{name}' (₹{price:.2f}, stock {stock})")
+        log_audit(db, "food_added", f"Added food item '{name}' (₹{price:.2f}, stock {stock}, Counter {counter_id})")
         db.commit()
         flash(f"Food item '{name}' added successfully.", "success")
     else:
@@ -1353,8 +1486,9 @@ def admin_food_edit(food_id):
         price = float(request.form.get("price", food["price"]))
         stock = max(0, int(request.form.get("stock", food["stock"])))
         prep = max(1, int(request.form.get("prep", food["prep_minutes"])))
+        counter_id = int(request.form.get("counter_id", food["counter_id"] or 1) or 1)
     except ValueError:
-        flash("Price, stock and prep time must be valid numbers.", "error")
+        flash("Price, stock, prep time and counter must be valid numbers.", "error")
         return redirect(url_for("admin"))
 
     uploaded = save_uploaded_image(request.files.get("image_file"))
@@ -1369,10 +1503,10 @@ def admin_food_edit(food_id):
     diff = stock - food["stock"]
     db.execute(
         """
-        UPDATE foods SET name=?, category=?, description=?, price=?, stock=?, image=?, prep_minutes=?, is_special=?
+        UPDATE foods SET name=?, category=?, description=?, price=?, stock=?, image=?, prep_minutes=?, is_special=?, counter_id=?
         WHERE id=?
         """,
-        (name, category, desc, price, stock, image_url, prep, is_special, food_id),
+        (name, category, desc, price, stock, image_url, prep, is_special, counter_id, food_id),
     )
     if diff != 0:
         db.execute(
@@ -1596,26 +1730,26 @@ def kitchen():
     if status_filter == "all":
         orders = db.execute(
             """
-            SELECT o.*, u.name AS student, u.phone AS student_phone, c.name AS counter_name
+            SELECT o.*, u.name AS student, u.phone AS student_phone, u.usn AS student_usn, c.name AS counter_name
             FROM orders o JOIN users u ON u.id = o.user_id
             LEFT JOIN counters c ON c.id = o.counter_id
             ORDER BY o.id DESC LIMIT 50
             """
         ).fetchall()
-    elif status_filter in ("Placed", "Preparing", "Ready", "Collected"):
+    elif status_filter in ("Placed", "Preparing", "Ready", "Collected", "Expired"):
         orders = db.execute(
             """
-            SELECT o.*, u.name AS student, u.phone AS student_phone, c.name AS counter_name
+            SELECT o.*, u.name AS student, u.phone AS student_phone, u.usn AS student_usn, c.name AS counter_name
             FROM orders o JOIN users u ON u.id = o.user_id
             LEFT JOIN counters c ON c.id = o.counter_id
-            WHERE o.status=? ORDER BY o.id
+            WHERE o.status=? ORDER BY o.id DESC
             """,
             (status_filter,),
         ).fetchall()
     else:
         orders = db.execute(
             """
-            SELECT o.*, u.name AS student, u.phone AS student_phone, c.name AS counter_name
+            SELECT o.*, u.name AS student, u.phone AS student_phone, u.usn AS student_usn, c.name AS counter_name
             FROM orders o JOIN users u ON u.id = o.user_id
             LEFT JOIN counters c ON c.id = o.counter_id
             WHERE o.status IN ('Placed','Preparing','Ready') ORDER BY o.id
@@ -1627,6 +1761,7 @@ def kitchen():
         prep_map[oid] = sum((it["prep_minutes"] or 5) * max(1, it["quantity"] // 2) for it in its)
     foods = db.execute("SELECT * FROM foods WHERE active=1 ORDER BY category, name").fetchall()
     lockers = get_lockers(db)
+    available_lockers = [l for l in lockers if l["status"] == "available"]
     counts = {
         r["status"]: r["n"]
         for r in db.execute("SELECT status, COUNT(*) n FROM orders GROUP BY status").fetchall()
@@ -1638,6 +1773,7 @@ def kitchen():
         prep_map=prep_map,
         foods=foods,
         lockers=lockers,
+        available_lockers=available_lockers,
         counts=counts,
         status_filter=status_filter,
     )
@@ -1648,7 +1784,7 @@ def kitchen():
 def kitchen_status(order_id):
     db = get_db()
     order = db.execute(
-        "SELECT o.*, u.phone, u.name FROM orders o JOIN users u ON u.id = o.user_id WHERE o.id=?",
+        "SELECT o.*, u.phone, u.name, u.usn FROM orders o JOIN users u ON u.id = o.user_id WHERE o.id=?",
         (order_id,),
     ).fetchone()
     if not order:
@@ -1664,21 +1800,26 @@ def kitchen_status(order_id):
     pin = None
     now_iso = datetime.now().isoformat(timespec="seconds")
     if new == "Ready":
-        locker_id, pin = allocate_locker(db, order_id)
+        preferred_locker = request.form.get("locker_id")
+        preferred_locker_id = None
+        if preferred_locker and preferred_locker.isdigit():
+            preferred_locker_id = int(preferred_locker)
+        locker_id, pin = allocate_locker(db, order_id, preferred_locker_id=preferred_locker_id)
         if not locker_id:
             flash("All 6 smart lockers are occupied. Keep order in Preparing until a locker is released.", "error")
             return redirect(url_for("kitchen"))
         pin_hash = hashlib.sha256(pin.encode("utf-8")).hexdigest()
+        pin_expires = (datetime.now() + timedelta(minutes=30)).isoformat(timespec="seconds")
         db.execute(
-            "UPDATE orders SET status='Ready', locker_id=?, pin_hash=?, pin_expires=?, pin_attempts=0 WHERE id=?",
-            (locker_id, pin_hash, (datetime.now() + timedelta(hours=4)).isoformat(timespec="seconds"), order_id),
+            "UPDATE orders SET status='Ready', locker_id=?, pin_hash=?, pickup_code=?, pin_expires=?, pin_attempts=0 WHERE id=?",
+            (locker_id, pin_hash, pin, pin_expires, order_id),
         )
         if order["counter_id"]:
             db.execute("UPDATE counters SET queue_length=MAX(0, queue_length-1) WHERE id=?", (order["counter_id"],))
-        msg = f"Your food is ready! Order #{order_id}, Locker {locker_id}, PIN: {pin}. Valid for 4 hours (simulation)."
+        msg = f"Your food is ready! Order #{order_id}, Locker {locker_id}, PIN: {pin}. Valid for 30 minutes (simulation)."
         dispatch_external_notifications(db, order["user_id"], order["phone"], msg, "order_ready", channels=("sms", "whatsapp", "voice"))
         db.commit()
-        flash(f"Order #{order_id} marked Ready in Locker {locker_id}. Simulation PIN: {pin}", "success")
+        flash(f"Order #{order_id} marked Ready in Locker {locker_id}. Simulation PIN: {pin} (valid 30 minutes).", "success")
     elif new == "Preparing":
         db.execute("UPDATE orders SET status='Preparing' WHERE id=?", (order_id,))
         log_notification(db, order["user_id"], "in_app", f"Chef has started preparing Order #{order_id}!", "delivered_in_app", "order_preparing")
@@ -1686,7 +1827,7 @@ def kitchen_status(order_id):
         flash(f"Order #{order_id} moved to Preparing.", "success")
     elif new == "Collected":
         # Manual kitchen handover fallback
-        db.execute("UPDATE orders SET status='Collected', pin_hash=NULL, collected_at=? WHERE id=?", (now_iso, order_id))
+        db.execute("UPDATE orders SET status='Collected', pin_hash=NULL, pickup_code=NULL, collected_at=? WHERE id=?", (now_iso, order_id))
         if order["locker_id"]:
             db.execute("UPDATE lockers SET status='available', order_id=NULL, last_event='Manual release' WHERE id=?", (order["locker_id"],))
             db.execute(
@@ -2121,19 +2262,32 @@ def api_live():
 
 
 # ---------------------------------------------------------------------------
-# AI Analytics Operations & CSV Exports
+# AI Analytics Operations, Reports & CSV Exports
 # ---------------------------------------------------------------------------
 @app.route("/ai-operations")
+@app.route("/admin/reports")
 @role_required("admin")
 def ai_operations():
     db = get_db()
+    today_iso = datetime.now().strftime("%Y-%m-%d")
+    week_ago_iso = (datetime.now() - timedelta(days=7)).strftime("%Y-%m-%d")
+    month_iso = datetime.now().strftime("%Y-%m")
+
+    daily_orders = db.execute("SELECT COUNT(*) FROM orders WHERE substr(created_at, 1, 10)=? AND status!='Cancelled'", (today_iso,)).fetchone()[0]
+    daily_earnings = db.execute("SELECT COALESCE(SUM(total), 0) FROM orders WHERE substr(created_at, 1, 10)=? AND status!='Cancelled'", (today_iso,)).fetchone()[0]
+    weekly_earnings = db.execute("SELECT COALESCE(SUM(total), 0) FROM orders WHERE substr(created_at, 1, 10)>=? AND status!='Cancelled'", (week_ago_iso,)).fetchone()[0]
+    monthly_earnings = db.execute("SELECT COALESCE(SUM(total), 0) FROM orders WHERE substr(created_at, 1, 7)=? AND status!='Cancelled'", (month_iso,)).fetchone()[0]
+    total_items_sold = db.execute("SELECT COALESCE(SUM(quantity), 0) FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.status!='Cancelled'").fetchone()[0]
+    completed_orders = db.execute("SELECT COUNT(*) FROM orders WHERE status='Collected'").fetchone()[0]
+    expired_orders = db.execute("SELECT COUNT(*) FROM orders WHERE status='Expired'").fetchone()[0]
+
     popular = db.execute(
         """
         SELECT f.name, f.category, SUM(i.quantity) AS qty, ROUND(SUM(i.quantity * i.unit_price), 2) AS revenue
         FROM order_items i JOIN foods f ON f.id = i.food_id
         JOIN orders o ON o.id = i.order_id
         WHERE o.status!='Cancelled'
-        GROUP BY f.id ORDER BY qty DESC LIMIT 8
+        GROUP BY f.id ORDER BY qty DESC LIMIT 10
         """
     ).fetchall()
     hourly = db.execute(
@@ -2173,9 +2327,56 @@ def ai_operations():
     counters = _counters_with_load(db)
     rec = recommend_counter(counters, food_available=True)
 
-    # Simple transparent moving-average demand estimate (NOT a trained ML model)
+    # Counter Performance Comparison (Counter A, B, C)
+    counter_perf = []
+    for c in counters:
+        cid = c["id"]
+        c_orders = db.execute("SELECT COUNT(*) FROM orders WHERE counter_id=? AND status!='Cancelled'", (cid,)).fetchone()[0]
+        c_rev = db.execute("SELECT COALESCE(SUM(total), 0) FROM orders WHERE counter_id=? AND status!='Cancelled'", (cid,)).fetchone()[0]
+        c_items = db.execute(
+            """
+            SELECT COALESCE(SUM(oi.quantity), 0)
+            FROM order_items oi JOIN orders o ON o.id = oi.order_id
+            WHERE o.counter_id=? AND o.status!='Cancelled'
+            """,
+            (cid,),
+        ).fetchone()[0]
+        top_dish_row = db.execute(
+            """
+            SELECT f.name, SUM(oi.quantity) as qty
+            FROM order_items oi JOIN foods f ON f.id = oi.food_id
+            JOIN orders o ON o.id = oi.order_id
+            WHERE o.counter_id=? AND o.status!='Cancelled'
+            GROUP BY f.id ORDER BY qty DESC LIMIT 1
+            """,
+            (cid,),
+        ).fetchone()
+        top_dish = top_dish_row["name"] if top_dish_row else "—"
+        counter_perf.append({
+            "id": cid,
+            "name": c["name"],
+            "specialty": c["specialty"],
+            "queue_length": c["queue_length"],
+            "wait_minutes": c["wait_minutes"],
+            "queue_status": c["queue_status"],
+            "total_orders": c_orders,
+            "total_revenue": round(c_rev, 2),
+            "total_items_sold": c_items,
+            "popular_dish": top_dish,
+            "food_available": c["food_available"],
+            "food_status": c["food_status"],
+        })
+
+    # Performance Highlights
+    highest_earning = max(counter_perf, key=lambda x: x["total_revenue"]) if counter_perf else None
+    most_orders = max(counter_perf, key=lambda x: x["total_orders"]) if counter_perf else None
+    shortest_wait = min(counter_perf, key=lambda x: x["wait_minutes"]) if counter_perf else None
+    most_popular_cat = categories_sales[0]["category"] if categories_sales else "Tiffin"
+    best_counter = rec.get("counter_name", "Counter A – Tiffin")
+
     avg_daily = round(sum(r["orders"] for r in daily) / max(1, len(daily)), 1) if daily else 0.0
     peak_hour = max(hourly, key=lambda r: r["orders"])["hour"] + ":00" if hourly else "N/A"
+
     return render_template(
         "ai_operations.html",
         popular=popular,
@@ -2188,6 +2389,19 @@ def ai_operations():
         avg_daily=avg_daily,
         peak_hour=peak_hour,
         rec=rec,
+        daily_orders=daily_orders,
+        daily_earnings=round(daily_earnings, 2),
+        weekly_earnings=round(weekly_earnings, 2),
+        monthly_earnings=round(monthly_earnings, 2),
+        total_items_sold=total_items_sold,
+        completed_orders=completed_orders,
+        expired_orders=expired_orders,
+        counter_perf=counter_perf,
+        highest_earning=highest_earning,
+        most_orders=most_orders,
+        shortest_wait=shortest_wait,
+        most_popular_cat=most_popular_cat,
+        best_counter=best_counter,
     )
 
 
@@ -2268,7 +2482,7 @@ def chat_ping():
 
 if __name__ == "__main__":
     app.run(
-        host="127.0.0.1",
+        host=os.getenv("HOST", "0.0.0.0"),
         port=int(os.getenv("PORT", 5000)),
         debug=os.getenv("FLASK_DEBUG", "false").lower() == "true",
     )

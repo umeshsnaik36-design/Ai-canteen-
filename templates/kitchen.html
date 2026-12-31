@@ -5,7 +5,7 @@
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
   <div>
     <h1 class="h2 fw-bold mb-1"><i class="bi bi-fire text-warning me-2"></i>Kitchen Command Desk</h1>
-    <p class="text-muted small mb-0">Accept incoming orders, track preparation time, assign simulated smart lockers, and update food availability.</p>
+    <p class="text-muted small mb-0">Accept incoming orders, track preparation time, assign smart lockers, and manage food safety &amp; pickup codes.</p>
   </div>
   <div class="d-flex gap-2">
     <a href="{{ url_for('collect') }}" class="btn btn-glass btn-sm"><i class="bi bi-safe2 me-1"></i>Locker View</a>
@@ -17,8 +17,8 @@
 
 <!-- Live Status Counters -->
 <div class="row g-3 mb-4">
-  {% for label, key, cls in [('Placed','Placed','blue'), ('Preparing','Preparing','amber'), ('Ready in Locker','Ready',''), ('Collected','Collected','')] %}
-  <div class="col-6 col-md-3">
+  {% for label, key, cls in [('Placed Queue','Placed','blue'), ('Cooking / Prep','Preparing','amber'), ('Ready in Locker','Ready',''), ('Collected Orders','Collected',''), ('Expired (30m)','Expired','red')] %}
+  <div class="col-6 col-md-4 col-xl">
     <div class="card-3d kpi-card">
       <div class="d-flex justify-content-between align-items-center">
         <span class="small text-muted fw-semibold">{{ label }}</span>
@@ -30,9 +30,34 @@
   {% endfor %}
 </div>
 
+<!-- Smart Lockers Status Overview Bar -->
+<div class="glass-panel p-3 mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-2">
+    <span class="fw-bold small text-uppercase" style="letter-spacing:.04em; color:var(--text-strong);">
+      <i class="bi bi-grid-3x2-gap-fill text-primary me-2"></i>Smart Locker Status ({{ available_lockers|length }}/{{ lockers|length }} Available)
+    </span>
+    <div class="d-flex gap-3 small">
+      <span><span class="badge bg-success-subtle text-success me-1">●</span>Available</span>
+      <span><span class="badge bg-warning-subtle text-warning me-1">●</span>Occupied</span>
+      <span><span class="badge bg-secondary-subtle text-secondary me-1">●</span>Maintenance</span>
+    </div>
+  </div>
+  <div class="row g-2">
+    {% for l in lockers %}
+    <div class="col-4 col-md-2">
+      <div class="p-2 rounded-3 text-center border {% if l.status == 'available' %}bg-success-subtle text-success border-success-subtle{% elif l.status == 'occupied' %}bg-warning-subtle text-warning-emphasis border-warning-subtle{% else %}bg-secondary-subtle text-muted border-secondary-subtle{% endif %}">
+        <div class="fw-bold fs-6">Locker {{ l.id }}</div>
+        <div class="small text-uppercase" style="font-size:0.7rem;">{{ l.status }}</div>
+        {% if l.order_id %}<div class="mono small fw-semibold" style="font-size:0.7rem;">#{{ l.order_id }}</div>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
 <!-- Filter Pills -->
 <div class="d-flex flex-wrap gap-2 mb-4">
-  {% for val, lbl in [('active','Active Queue'), ('Placed','Placed'), ('Preparing','Preparing'), ('Ready','Ready'), ('Collected','Collected'), ('all','All Orders')] %}
+  {% for val, lbl in [('active','Active Queue'), ('Placed','Placed'), ('Preparing','Preparing'), ('Ready','Ready'), ('Collected','Collected'), ('Expired','Expired (30m)'), ('all','All Orders')] %}
   <a href="{{ url_for('kitchen', status=val) }}" class="cat-chip text-decoration-none {% if status_filter == val %}active{% endif %}">{{ lbl }}</a>
   {% endfor %}
 </div>
@@ -41,61 +66,105 @@
 <div class="row g-4 mb-5">
   {% for o in orders %}
   <div class="col-md-6 col-xl-4">
-    <article class="card-3d p-4 h-100 d-flex flex-column">
-      <div class="d-flex justify-content-between align-items-start mb-2">
-        <div>
-          <span class="mono fw-bold fs-5">#{{ o.id }}</span>
-          <div class="fw-semibold">{{ o.student }}</div>
-          <div class="small text-muted">{{ o.counter_name or 'Auto Counter' }} · {{ o.created_at[11:16] }}</div>
+    <article class="card-3d p-4 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div>
+            <div class="d-flex align-items-center gap-2">
+              <span class="mono fw-bold fs-5">#{{ o.id }}</span>
+              {% if o.student_usn %}
+              <span class="badge bg-primary-subtle text-primary border border-primary-subtle small fw-semibold">
+                {{ o.student_usn }}
+              </span>
+              {% endif %}
+            </div>
+            <div class="fw-semibold">{{ o.student }} <span class="small text-muted font-monospace">({{ o.student_phone }})</span></div>
+            <div class="small text-muted">
+              <span class="badge rounded-pill bg-light text-dark border me-1">{{ o.counter_name or 'Counter A – Tiffin' }}</span>
+              {{ o.created_at[11:16] if o.created_at|length >= 16 else o.created_at }}
+            </div>
+          </div>
+          <span class="status-pill status-{{ o.status|lower }}">{{ o.status }}</span>
         </div>
-        <span class="status-pill status-{{ o.status|lower }}">{{ o.status }}</span>
+
+        <div class="glass-soft p-2 px-3 my-2 small flex-grow-1">
+          {% for it in items_map.get(o.id, []) %}
+          <div class="d-flex justify-content-between py-1">
+            <span><strong>{{ it.quantity }}×</strong> {{ it.food_name }}</span>
+            <span class="text-muted">{{ it.prep_minutes }}m</span>
+          </div>
+          {% else %}
+          <span class="text-muted">Order total: ₹{{ '%.2f'|format(o.total) }}</span>
+          {% endfor %}
+          {% if o.notes %}
+          <div class="mt-2 pt-1 border-top text-warning-emphasis" style="border-color:var(--border-glass) !important;">
+            <i class="bi bi-chat-left-text me-1"></i>{{ o.notes }}
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center small mb-3">
+          <span><i class="bi bi-stopwatch me-1 text-warning"></i>Est. prep: <strong>{{ prep_map.get(o.id, 5) }} min</strong></span>
+          <span class="mono fw-bold">₹{{ '%.2f'|format(o.total) }}</span>
+        </div>
       </div>
 
-      <div class="glass-soft p-2 px-3 my-2 small flex-grow-1">
-        {% for it in items_map.get(o.id, []) %}
-        <div class="d-flex justify-content-between py-1">
-          <span><strong>{{ it.quantity }}×</strong> {{ it.food_name }}</span>
-          <span class="text-muted">{{ it.prep_minutes }}m</span>
-        </div>
-        {% else %}
-        <span class="text-muted">Order total: ₹{{ '%.2f'|format(o.total) }}</span>
-        {% endfor %}
-        {% if o.notes %}
-        <div class="mt-2 pt-1 border-top text-warning-emphasis" style="border-color:var(--border-glass) !important;">
-          <i class="bi bi-chat-left-text me-1"></i>{{ o.notes }}
-        </div>
-        {% endif %}
-      </div>
+      <!-- Action Area Based on Order Status -->
+      <div>
+        {% if o.status == 'Placed' %}
+        <form method="post" action="{{ url_for('kitchen_status', order_id=o.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="status" value="Preparing">
+          <button type="submit" class="btn btn-accent w-100"><i class="bi bi-play-fill me-1"></i>Accept &amp; Start Preparing</button>
+        </form>
 
-      <div class="d-flex justify-content-between align-items-center small mb-3">
-        <span><i class="bi bi-stopwatch me-1 text-warning"></i>Est. prep: <strong>{{ prep_map.get(o.id, 5) }} min</strong></span>
-        <span class="mono fw-bold">₹{{ '%.2f'|format(o.total) }}</span>
-      </div>
+        {% elif o.status == 'Preparing' %}
+        <form method="post" action="{{ url_for('kitchen_status', order_id=o.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="status" value="Ready">
+          
+          <div class="mb-2">
+            <label class="form-label small fw-semibold text-muted mb-1">Assign Smart Locker:</label>
+            <select name="locker_id" class="form-select form-select-sm">
+              <option value="">Auto Assign Available Locker</option>
+              {% for l in available_lockers %}
+              <option value="{{ l.id }}">Locker #{{ l.id }} (Available)</option>
+              {% endfor %}
+            </select>
+          </div>
 
-      {% if o.status == 'Placed' %}
-      <form method="post" action="{{ url_for('kitchen_status', order_id=o.id) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="status" value="Preparing">
-        <button type="submit" class="btn btn-accent w-100"><i class="bi bi-play-fill me-1"></i>Accept &amp; Start Preparing</button>
-      </form>
-      {% elif o.status == 'Preparing' %}
-      <form method="post" action="{{ url_for('kitchen_status', order_id=o.id) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="status" value="Ready">
-        <button type="submit" class="btn btn-brand w-100"><i class="bi bi-safe2 me-1"></i>Mark Ready &amp; Assign Locker</button>
-      </form>
-      {% elif o.status == 'Ready' %}
-      <div class="d-flex gap-2 align-items-center">
-        <span class="status-pill status-ready flex-grow-1 justify-content-center py-2"><i class="bi bi-safe2"></i> Locker {{ o.locker_id }} Waiting</span>
+          <button type="submit" class="btn btn-brand w-100"><i class="bi bi-safe2 me-1"></i>Mark Ready &amp; Generate PIN</button>
+        </form>
+
+        {% elif o.status == 'Ready' %}
+        <div class="p-3 rounded-3 mb-2" style="background: rgba(16, 185, 129, 0.08); border: 1px solid var(--brand-primary);">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="fw-bold text-success"><i class="bi bi-safe2 me-1"></i>Locker #{{ o.locker_id }}</span>
+            <span class="mono fw-bold text-primary">PIN: {{ o.pickup_code or 'Active' }}</span>
+          </div>
+          <!-- 30-min pickup timer -->
+          <div class="pickup-countdown-box" data-pin-expires="{{ o.pin_expires or '' }}">
+            <span class="small fw-semibold"><i class="bi bi-stopwatch me-1"></i>Pickup Expiry:</span>
+            <span class="countdown-digits timer-display">30:00</span>
+          </div>
+        </div>
         <form method="post" action="{{ url_for('kitchen_status', order_id=o.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="status" value="Collected">
-          <button type="submit" class="btn btn-glass btn-sm" title="Manual handover">Handover</button>
+          <button type="submit" class="btn btn-glass btn-sm w-100" title="Manual handover"><i class="bi bi-check2-circle me-1"></i>Direct Counter Handover</button>
         </form>
+
+        {% elif o.status == 'Expired' %}
+        <div class="alert alert-danger py-2 small mb-0">
+          <i class="bi bi-exclamation-triangle-fill me-1"></i><strong>Expired after 30 mins:</strong> Locker released per food safety protocol.
+        </div>
+
+        {% else %}
+        <div class="text-center small text-muted py-1">
+          <i class="bi bi-check-circle-fill text-success me-1"></i>Collected {{ o.collected_at or '' }}
+        </div>
+        {% endif %}
       </div>
-      {% else %}
-      <div class="text-center small text-muted py-1">Completed {{ o.collected_at or '' }}</div>
-      {% endif %}
     </article>
   </div>
   {% else %}
@@ -130,4 +199,39 @@
     {% endfor %}
   </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% raw %}
+<script>
+(function () {
+  function updateTimers() {
+    var now = new Date().getTime();
+    document.querySelectorAll("[data-pin-expires]").forEach(function (box) {
+      var expStr = box.getAttribute("data-pin-expires");
+      if (!expStr) return;
+      var expDate = new Date(expStr).getTime();
+      var diff = expDate - now;
+      var display = box.querySelector(".countdown-digits, .timer-display");
+      if (!display) return;
+      if (diff <= 0) {
+        display.textContent = "EXPIRED";
+        box.classList.add("urgent");
+      } else {
+        var mins = Math.floor(diff / 60000);
+        var secs = Math.floor((diff % 60000) / 1000);
+        display.textContent = (mins < 10 ? "0" : "") + mins + ":" + (secs < 10 ? "0" : "") + secs;
+        if (mins < 5) {
+          box.classList.add("urgent");
+        } else {
+          box.classList.remove("urgent");
+        }
+      }
+    });
+  }
+  setInterval(updateTimers, 1000);
+  updateTimers();
+})();
+</script>
+{% endraw %}
 {% endblock %}
