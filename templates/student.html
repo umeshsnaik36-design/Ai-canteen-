@@ -35,7 +35,7 @@
 <div class="glass-panel p-3 mb-4 d-flex flex-column flex-md-row align-items-md-center gap-2 gap-md-3">
   <div class="fw-bold"><i class="bi bi-megaphone me-1" style="color:var(--brand-primary)"></i>Voice alert when food is ready</div>
   <button type="button" id="voiceEnable" class="btn btn-brand btn-sm">Enable voice alerts</button>
-  <span class="small text-muted">Tap once, then keep this page open. It speaks as soon as the kitchen assigns your locker; the code is sent to your mobile number.</span>
+  <span class="small text-muted">Tap once, then keep this page open. It speaks by itself as soon as the kitchen assigns your locker; the code is sent to your mobile number.</span>
 </div>
 
 <!-- Dashboard Section Tabs -->
@@ -375,10 +375,13 @@
     try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {}
     return null;
   }
-  var enabled = store("voiceEnabled") === "1", activated = false, last = {};
+  var enabled = store("voiceEnabled") === "1", pending = null, last = {};
   if (enabled) btn.textContent = "Voice alerts on";
+  // If the browser blocked the voice (no tap on this page yet), say it on the student's next tap.
   ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
-    addEventListener(ev, function () { activated = true; }, { once: true, capture: true });
+    addEventListener(ev, function () {
+      if (pending) { var t = pending; pending = null; speak(t); }
+    }, { capture: true });
   });
   function speak(text) {
     if (!synth) return;
@@ -386,6 +389,7 @@
     u.lang = "en-IN";
     var v = synth.getVoices().find(function (x) { return x.lang.toLowerCase().indexOf("en") === 0; });
     if (v) u.voice = v;
+    u.onerror = function (e) { if (e.error === "not-allowed") pending = text; };
     synth.cancel(); synth.speak(u);
   }
   function announce(id, locker) {
@@ -396,12 +400,12 @@
     go.href = "/collect"; go.className = "btn btn-brand btn-sm ms-2"; go.textContent = "Enter PIN";
     var play = document.createElement("button");
     play.type = "button"; play.id = "voicePlay"; play.className = "btn btn-glass btn-sm ms-2"; play.textContent = "Play voice";
-    play.addEventListener("click", function () { activated = true; speak(text); });
+    play.addEventListener("click", function () { pending = null; speak(text); });
     banner.appendChild(go); banner.appendChild(play);
-    if (enabled && activated) speak(text);
+    if (enabled) speak(text);
   }
   btn.addEventListener("click", function () {
-    enabled = true; activated = true; store("voiceEnabled", "1"); btn.textContent = "Voice alerts on";
+    enabled = true; store("voiceEnabled", "1"); btn.textContent = "Voice alerts on";
     speak("Voice alerts are on");
   });
   function poll() {
