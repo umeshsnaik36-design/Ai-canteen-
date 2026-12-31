@@ -132,7 +132,7 @@
     btn.addEventListener("click", () => {
       const cid = btn.getAttribute("data-counter-id");
       setCounterFilter(cid);
-      const menuSection = document.getElementById("order-form");
+      const menuSection = document.getElementById("order-form") || document.getElementById("menu-grid");
       if (menuSection) menuSection.scrollIntoView({ behavior: "smooth" });
     });
   });

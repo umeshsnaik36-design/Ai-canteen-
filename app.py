@@ -797,9 +797,27 @@ def register():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        email = request.form.get("email", "").strip().lower()
+        identifier = request.form.get("email", "").strip()
         password = request.form.get("password", "")
-        user = get_db().execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
+        db = get_db()
+        clean_phone = identifier.replace(" ", "").replace("-", "")
+        user = db.execute(
+            """
+            SELECT * FROM users 
+            WHERE LOWER(email)=LOWER(?) 
+               OR phone=? 
+               OR phone=? 
+               OR (length(?) >= 10 AND phone LIKE ?)
+            """,
+            (
+                identifier,
+                identifier,
+                "+91" + clean_phone if not clean_phone.startswith("+") else clean_phone,
+                clean_phone,
+                f"%{clean_phone[-10:]}",
+            ),
+        ).fetchone()
+
         if user and check_password_hash(user["password_hash"], password):
             session.clear()
             session.update(
@@ -815,7 +833,7 @@ def login():
             if user["role"] == "admin":
                 return redirect(url_for("admin"))
             return redirect(url_for("dashboard"))
-        flash("Incorrect email or password.", "error")
+        flash("Incorrect email, mobile number or password.", "error")
     return render_template("login.html")
 
 
@@ -830,9 +848,26 @@ def _can_reset(user):
 @app.route("/forgot-password", methods=["GET", "POST"])
 def forgot_password():
     if request.method == "POST":
+        phone = request.form.get("phone", "").strip()
         email = request.form.get("email", "").strip().lower()
         db = get_db()
-        user = db.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
+        user = None
+
+        if phone:
+            clean_phone = phone.replace(" ", "").replace("-", "")
+            user = db.execute(
+                """
+                SELECT * FROM users 
+                WHERE phone=? 
+                   OR phone=? 
+                   OR (length(?) >= 10 AND phone LIKE ?)
+                """,
+                (phone, "+91" + clean_phone if not clean_phone.startswith("+") else clean_phone, clean_phone, f"%{clean_phone[-10:]}"),
+            ).fetchone()
+
+        if not user and email:
+            user = db.execute("SELECT * FROM users WHERE LOWER(email)=LOWER(?)", (email,)).fetchone()
+
         if _can_reset(user):
             now = datetime.now()
             hour_ago = (now - timedelta(hours=1)).isoformat(timespec="seconds")
@@ -855,15 +890,18 @@ def forgot_password():
                 # The code goes by SMS only; it is never stored or shown in the app.
                 result = send_textbee_sms(user["phone"], f"Smart Canteen password reset code: {code}. Valid for 10 minutes.")
                 app.logger.warning("Password reset SMS status: %s %s", result.get("status"), result.get("code", ""))
-        # Same reply for every email, so accounts cannot be discovered.
-        flash("If that student account exists, a 6-digit code has been sent to its mobile number.", "success")
-        return redirect(url_for("reset_password", email=email))
+        # Same reply for every request, so accounts cannot be discovered.
+        flash("If that student account exists, a 6-digit code has been sent to the mobile number.", "success")
+        target_phone = phone or (user["phone"] if user else "")
+        target_email = email or (user["email"] if user else "")
+        return redirect(url_for("reset_password", phone=target_phone, email=target_email))
     return render_template("forgot_password.html")
 
 
 @app.route("/reset-password", methods=["GET", "POST"])
 def reset_password():
-    email = (request.values.get("email") or "").strip().lower()
+    phone = (request.values.get("phone") or request.form.get("phone") or "").strip()
+    email = (request.values.get("email") or request.form.get("email") or "").strip().lower()
     if request.method == "POST":
         code = request.form.get("code", "").strip()
         password = request.form.get("password", "")
@@ -873,7 +911,22 @@ def reset_password():
             flash("Passwords do not match.", "error")
         else:
             db = get_db()
-            user = db.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
+            user = None
+            if phone:
+                clean_phone = phone.replace(" ", "").replace("-", "")
+                user = db.execute(
+                    """
+                    SELECT * FROM users 
+                    WHERE phone=? 
+                       OR phone=? 
+                       OR (length(?) >= 10 AND phone LIKE ?)
+                    """,
+                    (phone, "+91" + clean_phone if not clean_phone.startswith("+") else clean_phone, clean_phone, f"%{clean_phone[-10:]}"),
+                ).fetchone()
+
+            if not user and email:
+                user = db.execute("SELECT * FROM users WHERE LOWER(email)=LOWER(?)", (email,)).fetchone()
+
             row = None
             if _can_reset(user):
                 row = db.execute(
@@ -885,11 +938,11 @@ def reset_password():
                     db.execute("UPDATE password_resets SET used=1 WHERE id=?", (row["id"],))
                     db.execute("UPDATE users SET password_hash=? WHERE id=?", (generate_password_hash(password), user["id"]))
                     db.commit()
-                    flash("Password changed. Please log in.", "success")
+                    flash("Password changed successfully. Please log in with your new password.", "success")
                     return redirect(url_for("login"))
                 db.commit()
             flash("Wrong or expired code. Request a new one if needed.", "error")
-    return render_template("reset_password.html", email=email)
+    return render_template("reset_password.html", phone=phone, email=email)
 
 
 @app.route("/logout")

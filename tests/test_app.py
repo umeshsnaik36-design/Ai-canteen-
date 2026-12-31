@@ -383,3 +383,131 @@ def test_ai_operations_reports_and_counter_performance(client):
     assert "Counter C – Lunch" in rep
     assert "Counter Revenue &amp; Orders Comparison" in rep
 
+
+def test_mobile_login_and_optional_usn(client):
+    # Register without USN
+    reg_page = client.get("/register")
+    tok = _extract_csrf(reg_page)
+    r = client.post(
+        "/register",
+        data={
+            "csrf_token": tok,
+            "name": "Rohan Sharma",
+            "email": "rohan@campus.edu",
+            "phone": "9876543210",
+            "department": "Mechanical",
+            "password": "Password123!",
+            "confirm_password": "Password123!",
+        },
+        follow_redirects=True,
+    )
+    assert r.status_code == 200
+    assert b"Registration successful" in r.data
+
+    # Log in using 10-digit mobile number instead of email
+    login_page = client.get("/login")
+    login_tok = _extract_csrf(login_page)
+    resp = client.post(
+        "/login",
+        data={"email": "9876543210", "password": "Password123!", "csrf_token": login_tok},
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert b"Rohan Sharma" in resp.data
+    assert client.get("/dashboard").status_code == 200
+
+
+def test_forgot_password_via_mobile_phone_only(client):
+    from app import get_db
+    from werkzeug.security import generate_password_hash
+
+    # Register a student account with campus email
+    reg_page = client.get("/register")
+    reg_tok = _extract_csrf(reg_page)
+    r = client.post(
+        "/register",
+        data={
+            "csrf_token": reg_tok,
+            "name": "Kavya Murthy",
+            "email": "kavya@campus.edu",
+            "phone": "9876543210",
+            "department": "Electronics",
+            "password": "InitialPassword123!",
+            "confirm_password": "InitialPassword123!",
+        },
+        follow_redirects=True,
+    )
+    assert r.status_code == 200
+    assert b"Registration successful" in r.data
+
+    # Request reset code using only mobile phone (email empty)
+    fp_page = client.get("/forgot-password")
+    tok = _extract_csrf(fp_page)
+    resp = client.post(
+        "/forgot-password",
+        data={"phone": "9876543210", "email": "", "csrf_token": tok},
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert b"6-digit code has been sent" in resp.data
+
+    # Set known test verification code in password_resets
+    test_code = "654321"
+    with app.app_context():
+        db = get_db()
+        user = db.execute("SELECT id FROM users WHERE phone LIKE '%9876543210'").fetchone()
+        assert user is not None
+        db.execute(
+            "UPDATE password_resets SET code_hash=? WHERE user_id=?",
+            (generate_password_hash(test_code), user["id"]),
+        )
+        db.commit()
+
+    # Reset password using mobile phone and 6-digit code (email optional)
+    rp_page = client.get(f"/reset-password?phone=9876543210")
+    rp_tok = _extract_csrf(rp_page)
+    reset_resp = client.post(
+        "/reset-password",
+        data={
+            "phone": "9876543210",
+            "email": "",
+            "code": test_code,
+            "password": "NewSecurePassword456!",
+            "confirm_password": "NewSecurePassword456!",
+            "csrf_token": rp_tok,
+        },
+        follow_redirects=True,
+    )
+    assert reset_resp.status_code == 200
+    assert b"Password changed successfully" in reset_resp.data
+
+    # Verify login with the new password using mobile number
+    login_page = client.get("/login")
+    l_tok = _extract_csrf(login_page)
+    new_login = client.post(
+        "/login",
+        data={"email": "9876543210", "password": "NewSecurePassword456!", "csrf_token": l_tok},
+        follow_redirects=True,
+    )
+    assert new_login.status_code == 200
+    assert b"Kavya Murthy" in new_login.data
+
+
+def test_homepage_shows_counter_a_b_c_and_utility_ai_when_opened(client):
+    home = client.get("/").get_data(as_text=True)
+    # Check that Utility AI Best Queue Recommendation is displayed immediately
+    assert "Best Counter for You:" in home
+    assert "Utility Score" in home
+    assert "AI Smart Queue Choice" in home
+
+    # Check that all three counters are prominently displayed
+    assert "Three Canteen Counters Status" in home
+    assert "Counter A – Tiffin" in home
+    assert "Counter B – Snacks" in home
+    assert "Counter C – Lunch" in home
+    assert "Waiting in Line" in home
+    assert "Est. Wait Time" in home
+    assert "Queue Condition:" in home
+    assert "Food Availability:" in home
+
+
