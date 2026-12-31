@@ -637,9 +637,9 @@ def test_food_modal_opens_instantly_without_heavy_blur(client):
     assert "food-modal-surface" in dash
     assert "backdrop-filter: blur(20px)" not in dash
     # Static CSS and JS are cache-busted so browsers load updates immediately
-    assert "style.css?v=fast6" in dash
-    assert "food_prep_video.js?v=fast6" in dash
-    assert "app.js?v=fast6" in dash
+    assert "style.css?v=fast8" in dash
+    assert "food_prep_video.js?v=fast8" in dash
+    assert "app.js?v=fast8" in dash
 
     # Verify modal is placed outside <main class="page-shell"> so backdrop never traps it
     pos_main_open = dash.find("<main ")
@@ -774,10 +774,15 @@ def test_all_30_mp4_videos_and_streaming_route(client):
 
     with open("static/app.js", encoding="utf-8") as f:
         js = f.read()
-    assert "/assets/videos/${slug}.mp4" in js
+    assert "/assets/videos/${slug}.mp4?v=ghibli1" in js
     assert "resetFoodVideoEl" in js
     assert "startSvgFallback" in js
     assert "showCartToast" in js
+
+    for sb_slug in ("idli", "masala-dosa", "set-dosa", "rava-dosa", "uttapam"):
+        sb_path = os.path.join("assets", "storyboards", f"{sb_slug}.jpg")
+        assert os.path.exists(sb_path), f"Missing storyboard: {sb_path}"
+        assert os.path.getsize(sb_path) > 50_000
     assert "cart-counter-summary" in js
 
     # Verify accessible counter tabs and sticky cart summary exist on student dashboard
