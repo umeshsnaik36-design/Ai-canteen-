@@ -771,8 +771,8 @@
     });
   }
 
-  // 13. Animated Video-Style Speedometer Gauges & Speed Comparison Bars (0 -> Target Rating)
-  const GAUGE_ARC_LENGTH = 144.5;
+  // 13. Animated Arc Speed Rating Gauges & Comparison Bars (NO clock stick — sweeps 0% -> target rating)
+  const GAUGE_ARC_LENGTH = 150.8;
 
   function speedColorForValue(v) {
     if (v >= 75) return "#10b981";
@@ -783,8 +783,6 @@
   function renderGaugeFrame(widget, value) {
     const clamped = Math.max(0, Math.min(100, value));
     const arc = widget.querySelector(".speed-gauge-arc");
-    const needle = widget.querySelector(".speed-gauge-needle");
-    const needleShape = widget.querySelector(".speed-gauge-needle-shape");
     const valEl = widget.querySelector(".speed-gauge-value");
     const color = speedColorForValue(clamped);
 
@@ -792,40 +790,27 @@
       arc.style.strokeDashoffset = (GAUGE_ARC_LENGTH * (1 - clamped / 100)).toFixed(2);
       arc.style.stroke = color;
     }
-    if (needle) {
-      const deg = -90 + (clamped / 100) * 180;
-      needle.setAttribute("transform", `translate(60,58) rotate(${deg.toFixed(2)})`);
-    }
-    if (needleShape) {
-      needleShape.setAttribute("fill", color);
-    }
     if (valEl) {
       valEl.textContent = `${Math.round(clamped)}%`;
     }
   }
 
-  function animateGaugeWidget(widget, durationMs = 1350, delayMs = 0) {
+  function animateGaugeWidget(widget, durationMs = 1600, delayMs = 0) {
     const target = Math.max(0, Math.min(100, parseFloat(widget.getAttribute("data-target-score") || "0") || 0));
     if (widget._speedRaf) cancelAnimationFrame(widget._speedRaf);
     if (widget._speedTimer) clearTimeout(widget._speedTimer);
 
-    if (prefersReduced || target === 0) {
-      renderGaugeFrame(widget, target);
+    if (target === 0) {
+      renderGaugeFrame(widget, 0);
       return;
     }
 
     renderGaugeFrame(widget, 0);
     widget._speedTimer = setTimeout(() => {
       const start = performance.now();
-      function easeOutBackSoft(t) {
-        // Silky speedometer sweep with gentle micro-overshoot then settle
-        const c1 = 0.85;
-        const c3 = c1 + 1;
-        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-      }
       function step(now) {
         const progress = Math.min(1, (now - start) / durationMs);
-        const eased = Math.min(1.03, Math.max(0, easeOutBackSoft(progress)));
+        const eased = 1 - Math.pow(1 - progress, 3);
         const current = progress >= 1 ? target : target * eased;
         renderGaugeFrame(widget, current);
         if (progress < 1) {
@@ -838,16 +823,16 @@
     }, delayMs);
   }
 
-  function animateSpeedBar(barEl, durationMs = 1250, delayMs = 0) {
+  function animateSpeedBar(barEl, durationMs = 1500, delayMs = 0) {
     const target = Math.max(0, Math.min(100, parseFloat(barEl.getAttribute("data-speed-bar") || "0") || 0));
     const row = barEl.closest(".speed-compare-row");
     const valEl = row ? row.querySelector("[data-speed-bar-val]") : null;
     if (barEl._barRaf) cancelAnimationFrame(barEl._barRaf);
     if (barEl._barTimer) clearTimeout(barEl._barTimer);
 
-    if (prefersReduced || target === 0) {
-      barEl.style.width = `${target}%`;
-      if (valEl) valEl.textContent = `${Math.round(target)}%`;
+    if (target === 0) {
+      barEl.style.width = "0%";
+      if (valEl) valEl.textContent = "0%";
       return;
     }
 
@@ -876,13 +861,14 @@
   const speedBars = Array.from(document.querySelectorAll("[data-speed-bar]"));
 
   function runAllSpeedSweeps() {
-    speedGauges.forEach((g, idx) => animateGaugeWidget(g, 1350, idx * 140));
-    speedBars.forEach((b, idx) => animateSpeedBar(b, 1250, idx * 120));
+    speedGauges.forEach((g, idx) => animateGaugeWidget(g, 1600, idx * 140));
+    speedBars.forEach((b, idx) => animateSpeedBar(b, 1500, idx * 120));
   }
 
   if (speedGauges.length || speedBars.length) {
-    // Trigger immediately on page open so user sees 0 -> rating video sweep right away
+    // Run immediately on open so the counter visibly sweeps from 0% to rating (e.g. 0% -> 61%)
     requestAnimationFrame(() => runAllSpeedSweeps());
+    window.addEventListener("pageshow", () => runAllSpeedSweeps());
     document.querySelectorAll("[data-replay-gauges]").forEach((btn) => {
       btn.addEventListener("click", () => runAllSpeedSweeps());
     });

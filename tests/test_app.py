@@ -637,8 +637,8 @@ def test_food_modal_opens_instantly_without_heavy_blur(client):
     assert "food-modal-surface" in dash
     assert "backdrop-filter: blur(20px)" not in dash
     # Static CSS and JS are cache-busted so browsers load updates immediately
-    assert "style.css?v=fast2" in dash
-    assert "app.js?v=fast2" in dash
+    assert "style.css?v=fast3" in dash
+    assert "app.js?v=fast3" in dash
 
     # Verify modal is placed outside <main class="page-shell"> so backdrop never traps it
     pos_main_open = dash.find("<main ")
@@ -669,7 +669,8 @@ def test_home_first_speed_comparison_and_animated_gauges(client):
     assert "Student Login" in home
     assert "data-speed-gauge" in home
     assert "data-target-score=" in home
-    assert "speed-gauge-needle" in home
+    assert "speed-gauge-arc" in home
+    assert "speed-gauge-needle" not in home  # Clock stick/needle removed
     assert "data-replay-gauges" in home
     assert ">0%</div>" in home  # Starts at 0% before video-style sweep
 
@@ -680,7 +681,8 @@ def test_home_first_speed_comparison_and_animated_gauges(client):
     assert "AI Queue Speed Rating Comparison" in rec_html
     assert "data-speed-gauge" in rec_html
     assert "data-speed-bar=" in rec_html
-    assert "speed-gauge-needle" in rec_html
+    assert "speed-gauge-arc" in rec_html
+    assert "speed-gauge-needle" not in rec_html  # Clock stick/needle removed
     assert "FASTEST" in rec_html
 
     # 3. Utility API is accessible and exposes speed rating fields
@@ -693,7 +695,7 @@ def test_home_first_speed_comparison_and_animated_gauges(client):
         assert "speed_label" in item
         assert "is_fastest" in item
 
-    # 4. Verify food modal repeat-open safety (body append, backdrop cleanup, fallback close, WAAPI reset)
+    # 4. Verify food modal repeat-open safety and needle-free arc animation
     with open("static/app.js", encoding="utf-8") as f:
         js = f.read()
     assert "clearStuckBackdrops" in js
@@ -701,5 +703,8 @@ def test_home_first_speed_comparison_and_animated_gauges(client):
     assert "fallback-open" in js
     assert "animateGaugeWidget" in js
     assert "animateSpeedBar" in js
+    assert "speed-gauge-needle" not in js
+    assert "pageshow" in js
+
 
 

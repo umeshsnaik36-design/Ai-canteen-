@@ -1,76 +1,45 @@
-{# Reusable Animated Speedometer Rating Gauge (sweeps 0 -> target score like a live video tachometer) #}
+{# Reusable Animated Arc Speed Rating Gauge (NO needle/clock stick — sweeps cleanly 0% -> target rating) #}
 {% macro speed_gauge(score, is_fastest=False, speed_label='', size='md') %}
 {% set target = (score if score is not none else 0)|int %}
-{% set svg_w = 190 if size == 'lg' else (142 if size == 'md' else 118) %}
-{% set svg_h = 108 if size == 'lg' else (82 if size == 'md' else 68) %}
-<div class="counter-gauge-box speed-gauge-widget speed-gauge-{{ size }} text-center my-2 p-2 rounded-3"
+{% set svg_w = 196 if size == 'lg' else (148 if size == 'md' else 120) %}
+{% set svg_h = 110 if size == 'lg' else (84 if size == 'md' else 68) %}
+<div class="counter-gauge-box speed-gauge-widget speed-gauge-{{ size }} text-center my-2 p-2 pb-3 rounded-3"
      data-speed-gauge
      data-target-score="{{ target }}"
      data-is-fastest="{{ '1' if is_fastest else '0' }}"
      data-speed-label="{{ speed_label }}"
      style="background:var(--surface-soft);">
-  <svg viewBox="0 0 120 70" class="speed-gauge-svg" style="width:{{ svg_w }}px; max-width:100%; height:{{ svg_h }}px; overflow:visible;" role="img" aria-label="Speed rating {{ target }} percent">
-    <!-- Faint base track -->
-    <path d="M 14 58 A 46 46 0 0 1 106 58"
-          fill="none"
-          stroke="rgba(148,163,184,0.22)"
-          stroke-width="10"
-          stroke-linecap="round"/>
-    <!-- 3-zone speedometer track hints: Red (Busy) -> Amber (Moderate) -> Emerald (Fast) -->
-    <path d="M 14 58 A 46 46 0 0 1 106 58"
-          fill="none"
-          stroke="rgba(239,68,68,0.28)"
-          stroke-width="10"
-          stroke-dasharray="50 144.5"/>
-    <path d="M 14 58 A 46 46 0 0 1 106 58"
-          fill="none"
-          stroke="rgba(245,158,11,0.28)"
-          stroke-width="10"
-          stroke-dasharray="48 144.5"
-          stroke-dashoffset="-50"/>
-    <path d="M 14 58 A 46 46 0 0 1 106 58"
-          fill="none"
-          stroke="rgba(16,185,129,0.28)"
-          stroke-width="10"
-          stroke-dasharray="46.5 144.5"
-          stroke-dashoffset="-98"/>
-    <!-- Animated progress arc (starts at 0, fills to targetScore) -->
-    <path class="speed-gauge-arc"
-          d="M 14 58 A 46 46 0 0 1 106 58"
-          fill="none"
-          stroke="#ef4444"
-          stroke-width="10"
-          stroke-linecap="round"
-          stroke-dasharray="144.5"
-          stroke-dashoffset="144.5"/>
-    <!-- Scale ticks (0, 25, 50, 75, 100) -->
-    <g class="speed-gauge-ticks" stroke="currentColor" opacity="0.35" stroke-width="1.3">
-      <line x1="14" y1="58" x2="21" y2="58"/>
-      <line x1="27.5" y1="25.5" x2="32.4" y2="30.4"/>
-      <line x1="60" y1="12" x2="60" y2="19"/>
-      <line x1="92.5" y1="25.5" x2="87.6" y2="30.4"/>
-      <line x1="106" y1="58" x2="99" y2="58"/>
-    </g>
-    <text x="10" y="68" font-size="6.5" font-weight="700" fill="currentColor" opacity="0.55" text-anchor="middle">0</text>
-    <text x="60" y="7" font-size="6.5" font-weight="700" fill="currentColor" opacity="0.55" text-anchor="middle">50</text>
-    <text x="110" y="68" font-size="6.5" font-weight="700" fill="currentColor" opacity="0.55" text-anchor="middle">100</text>
-    <!-- Animated needle sweeping from -90deg (0%) -->
-    <g class="speed-gauge-needle" transform="translate(60,58) rotate(-90)">
-      <polygon points="-2.4,0 0,-36 2.4,0" fill="#ef4444" class="speed-gauge-needle-shape"/>
-      <circle cx="0" cy="0" r="4.8" fill="currentColor" opacity="0.9"/>
-      <circle cx="0" cy="0" r="2.1" fill="#ffffff"/>
-    </g>
-  </svg>
-  <div class="gauge-center-stat mt-1">
-    <div class="{% if size == 'lg' %}display-6{% elif size == 'md' %}h4{% else %}h5{% endif %} fw-bold mono mb-0 speed-gauge-value" style="color:var(--text-strong); line-height:1.1;">0%</div>
-    <div class="small fw-semibold text-muted speed-gauge-caption" style="font-size:{% if size == 'lg' %}0.8rem{% else %}0.72rem{% endif %};">
-      {% if is_fastest %}
-        <span class="text-success"><i class="bi bi-lightning-charge-fill"></i> Fastest Speed</span>
-      {% elif speed_label %}
-        {{ speed_label }} Speed
-      {% else %}
-        Speed Rating
-      {% endif %}
+  <div class="speed-gauge-arc-wrap" style="width:{{ svg_w }}px; height:{{ svg_h }}px;">
+    <svg viewBox="0 0 120 68" class="speed-gauge-svg" style="width:100%; height:100%; overflow:visible;" role="img" aria-label="Speed rating {{ target }} percent">
+      <!-- Faint rounded base track -->
+      <path d="M 12 58 A 48 48 0 0 1 108 58"
+            fill="none"
+            stroke="rgba(148,163,184,0.22)"
+            stroke-width="11"
+            stroke-linecap="round"/>
+      <!-- Animated progress arc filling cleanly from 0% to target rating (no clock stick/needle) -->
+      <path class="speed-gauge-arc"
+            d="M 12 58 A 48 48 0 0 1 108 58"
+            fill="none"
+            stroke="#ef4444"
+            stroke-width="11"
+            stroke-linecap="round"
+            stroke-dasharray="150.8"
+            stroke-dashoffset="150.8"/>
+      <text x="12" y="67" font-size="6.8" font-weight="700" fill="currentColor" opacity="0.5" text-anchor="middle">0</text>
+      <text x="108" y="67" font-size="6.8" font-weight="700" fill="currentColor" opacity="0.5" text-anchor="middle">100</text>
+    </svg>
+    <div class="speed-gauge-overlay">
+      <div class="{% if size == 'lg' %}display-6{% elif size == 'md' %}h3{% else %}h5{% endif %} fw-bold mono mb-0 speed-gauge-value" style="color:var(--text-strong); line-height:1;">0%</div>
+      <div class="small fw-semibold text-muted speed-gauge-caption mt-1" style="font-size:{% if size == 'lg' %}0.78rem{% else %}0.69rem{% endif %};">
+        {% if is_fastest %}
+          <span class="text-success"><i class="bi bi-lightning-charge-fill"></i> Fastest</span>
+        {% elif speed_label %}
+          {{ speed_label }} Speed
+        {% else %}
+          Speed Rating
+        {% endif %}
+      </div>
     </div>
   </div>
 </div>

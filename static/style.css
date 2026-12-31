@@ -1127,12 +1127,25 @@ body {
   box-shadow: var(--shadow-sm);
 }
 
-.speed-gauge-arc {
-  will-change: stroke-dashoffset;
+.speed-gauge-arc-wrap {
+  position: relative;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.speed-gauge-needle {
-  will-change: transform;
+.speed-gauge-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.speed-gauge-arc {
+  will-change: stroke-dashoffset;
 }
 
 .speed-track-bar {
