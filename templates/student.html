@@ -30,17 +30,12 @@
 </div>
 {% endif %}
 
-<!-- Order-ready banner and voice alert settings -->
+<!-- Order-ready banner and voice alert (English) -->
 <div id="readyBanner" class="alert alert-success fw-semibold d-none" role="alert"></div>
 <div class="glass-panel p-3 mb-4 d-flex flex-column flex-md-row align-items-md-center gap-2 gap-md-3">
   <div class="fw-bold"><i class="bi bi-megaphone me-1" style="color:var(--brand-primary)"></i>Voice alert when food is ready</div>
-  <select id="voiceLang" class="form-select form-select-sm w-auto">
-    <option value="both">Kannada and English</option>
-    <option value="kn">Kannada</option>
-    <option value="en">English</option>
-  </select>
   <button type="button" id="voiceEnable" class="btn btn-brand btn-sm">Enable voice alerts</button>
-  <span class="small text-muted">Tap once so the browser allows sound. Without a Kannada voice on the device, English is used.</span>
+  <span class="small text-muted">Tap once, then keep this page open. It speaks as soon as the kitchen assigns your locker.</span>
 </div>
 
 <!-- Dashboard Section Tabs -->
@@ -369,9 +364,11 @@
 <script>
 (function () {
   var STEPS = ["Placed", "Preparing", "Ready", "Collected"];
-  var EN = function (id) { return "Your order " + id + " is ready. Please collect it from the locker using your PIN."; };
-  var KN = function (id) { return "ನಿಮ್ಮ ಆರ್ಡರ್ " + id + " ಸಿದ್ಧವಾಗಿದೆ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪಿನ್ ಬಳಸಿ ಲಾಕರ್‌ನಿಂದ ತೆಗೆದುಕೊಳ್ಳಿ."; };
-  var lang = document.getElementById("voiceLang");
+  function MSG(id, locker) {
+    return "Your order " + id + " is ready. " +
+      (locker ? "It is in locker " + locker + ". " : "") +
+      "Please use your PIN to collect it.";
+  }
   var btn = document.getElementById("voiceEnable");
   var banner = document.getElementById("readyBanner");
   var synth = window.speechSynthesis;
@@ -380,47 +377,33 @@
     return null;
   }
   var enabled = store("voiceEnabled") === "1", activated = false, last = {};
-  lang.value = store("voiceLang") || "both";
-  lang.addEventListener("change", function () { store("voiceLang", lang.value); });
   if (enabled) btn.textContent = "Voice alerts on";
   ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
     addEventListener(ev, function () { activated = true; }, { once: true, capture: true });
   });
-  function hasKn() {
-    return !!synth && synth.getVoices().some(function (v) { return v.lang.toLowerCase().indexOf("kn") === 0; });
-  }
-  function say(text, l) {
-    var u = new SpeechSynthesisUtterance(text);
-    u.lang = l;
-    var v = synth.getVoices().find(function (x) { return x.lang.toLowerCase().indexOf(l.slice(0, 2)) === 0; });
-    if (v) u.voice = v;
-    synth.speak(u);
-  }
-  function speak(id) {
+  function speak(text) {
     if (!synth) return;
-    var kn = lang.value !== "en", en = lang.value !== "kn", noKn = kn && !hasKn();
-    synth.cancel();
-    if (en || noKn) say(EN(id), "en-IN");
-    if (kn && !noKn) say(KN(id), "kn-IN");
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-IN";
+    var v = synth.getVoices().find(function (x) { return x.lang.toLowerCase().indexOf("en") === 0; });
+    if (v) u.voice = v;
+    synth.cancel(); synth.speak(u);
   }
-  function announce(id) {
+  function announce(id, locker) {
+    var text = MSG(id, locker);
     banner.classList.remove("d-none");
-    banner.textContent = "Order #" + id + " is ready! / ನಿಮ್ಮ ಆರ್ಡರ್ #" + id + " ಸಿದ್ಧವಾಗಿದೆ! ";
+    banner.textContent = text + " ";
     var go = document.createElement("a");
     go.href = "/collect"; go.className = "btn btn-brand btn-sm ms-2"; go.textContent = "Enter PIN";
     var play = document.createElement("button");
     play.type = "button"; play.id = "voicePlay"; play.className = "btn btn-glass btn-sm ms-2"; play.textContent = "Play voice";
-    play.addEventListener("click", function () { activated = true; speak(id); });
+    play.addEventListener("click", function () { activated = true; speak(text); });
     banner.appendChild(go); banner.appendChild(play);
-    if (enabled && activated) speak(id);
+    if (enabled && activated) speak(text);
   }
   btn.addEventListener("click", function () {
     enabled = true; activated = true; store("voiceEnabled", "1"); btn.textContent = "Voice alerts on";
-    if (synth) {
-      synth.cancel();
-      var kn = lang.value === "kn" && hasKn();
-      say(kn ? "ಧ್ವನಿ ಎಚ್ಚರಿಕೆ ಆನ್ ಆಗಿದೆ" : "Voice alerts are on", kn ? "kn-IN" : "en-IN");
-    }
+    speak("Voice alerts are on");
   });
   function poll() {
     fetch("/api/my-orders", { cache: "no-store", credentials: "same-origin" }).then(function (r) {
@@ -429,7 +412,7 @@
       if (!d) return;
       var reload = false;
       Object.keys(d).forEach(function (id) {
-        var st = d[id], prev = last[id], idx = STEPS.indexOf(st);
+        var st = d[id].status, locker = d[id].locker, prev = last[id], idx = STEPS.indexOf(st);
         document.querySelectorAll('[data-live-status="' + id + '"]').forEach(function (e) {
           e.textContent = st; e.className = "status-pill status-" + st.toLowerCase();
         });
@@ -441,7 +424,7 @@
         });
         document.querySelectorAll('[data-live-cancel="' + id + '"]').forEach(function (e) { e.hidden = st !== "Placed"; });
         if (st === "Ready" && (prev !== undefined ? prev !== st : !store("said-" + id))) {
-          store("said-" + id, "1"); announce(id);
+          store("said-" + id, "1"); announce(id, locker);
         }
         if (prev !== undefined && prev !== st && (st === "Collected" || st === "Cancelled")) reload = true;
         last[id] = st;
@@ -449,7 +432,7 @@
       if (reload) setTimeout(function () { location.reload(); }, 5000);
     }).catch(function () {});
   }
-  poll(); setInterval(poll, 4000);
+  poll(); setInterval(poll, 3000);
 })();
 </script>
 {% endraw %}

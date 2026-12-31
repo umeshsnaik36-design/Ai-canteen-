@@ -1023,8 +1023,8 @@ def submit_feedback():
 @login_required
 def api_my_orders():
     """Status of the logged-in student's orders; the dashboard polls this for live updates and voice alerts."""
-    rows = get_db().execute("SELECT id, status FROM orders WHERE user_id=?", (session["user_id"],)).fetchall()
-    resp = jsonify({str(r["id"]): r["status"] for r in rows})
+    rows = get_db().execute("SELECT id, status, locker_id FROM orders WHERE user_id=?", (session["user_id"],)).fetchall()
+    resp = jsonify({str(r["id"]): {"status": r["status"], "locker": r["locker_id"]} for r in rows})
     resp.headers["Cache-Control"] = "no-store"
     return resp
 

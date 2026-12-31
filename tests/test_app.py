@@ -234,7 +234,7 @@ def test_my_orders_api_requires_login_and_shows_live_status(client):
     tok = _extract_csrf(client.get("/dashboard"))
     client.post("/order", data={"csrf_token": tok, "food_id": ["1"], "quantity": ["1"], "payment_method": "cash"})
     r = client.get("/api/my-orders")
-    assert r.status_code == 200 and r.json == {"1": "Placed"}
+    assert r.status_code == 200 and r.json == {"1": {"status": "Placed", "locker": None}}
     page = client.get("/dashboard").get_data(as_text=True)
     assert 'data-live-steps="1"' in page and 'id="voiceEnable"' in page
     client.get("/logout")
@@ -243,7 +243,7 @@ def test_my_orders_api_requires_login_and_shows_live_status(client):
     client.post("/kitchen/status/1", data={"csrf_token": ktok, "status": "Preparing"})
     client.get("/logout")
     _login(client, "student@canteen.local", "Student@123")
-    assert client.get("/api/my-orders").json == {"1": "Preparing"}
+    assert client.get("/api/my-orders").json == {"1": {"status": "Preparing", "locker": None}}
 
 
 def test_complaint_box_student_to_admin_reply_and_role_guards(client):
