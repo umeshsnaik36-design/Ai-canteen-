@@ -639,7 +639,7 @@ def test_food_modal_opens_instantly_without_heavy_blur(client):
     # Static CSS and JS are cache-busted so browsers load updates immediately
     assert "style.css?v=fast8" in dash
     assert "food_prep_video.js?v=fast8" in dash
-    assert "app.js?v=fast9" in dash
+    assert "app.js?v=fast10" in dash
 
     # Verify modal is placed outside <main class="page-shell"> so backdrop never traps it
     pos_main_open = dash.find("<main ")
@@ -774,12 +774,17 @@ def test_all_30_mp4_videos_and_streaming_route(client):
 
     with open("static/app.js", encoding="utf-8") as f:
         js = f.read()
-    assert "/assets/videos/${slug}.mp4?v=ghibli2" in js
+    assert "/assets/videos/${slug}.mp4?v=ghibli3" in js
     assert "resetFoodVideoEl" in js
     assert "startSvgFallback" in js
     assert "showCartToast" in js
 
-    for sb_slug in ("idli", "masala-dosa", "set-dosa", "rava-dosa", "uttapam"):
+    for sb_slug in (
+        "idli", "masala-dosa", "plain-dosa", "set-dosa", "rava-dosa",
+        "vada", "poori", "upma", "pongal", "uttapam",
+        "samosa", "onion-bajji", "mirchi-bajji", "veg-sandwich", "veg-burger",
+        "french-fries", "veg-puff", "cutlet", "pani-puri",
+    ):
         sb_path = os.path.join("assets", "storyboards", f"{sb_slug}.jpg")
         assert os.path.exists(sb_path), f"Missing storyboard: {sb_path}"
         assert os.path.getsize(sb_path) > 50_000

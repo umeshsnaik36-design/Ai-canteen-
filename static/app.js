@@ -666,7 +666,7 @@
       return;
     }
 
-    const videoUrl = `/assets/videos/${slug}.mp4?v=ghibli2`;
+    const videoUrl = `/assets/videos/${slug}.mp4?v=ghibli3`;
     activeVideoMode = "video";
     setFallbackUiVisible(false);
     document.querySelectorAll(".prep-svg").forEach((s) => {
