@@ -486,6 +486,12 @@
     if (modalPrice) modalPrice.textContent = `₹${parseFloat(price).toFixed(2)}`;
     if (modalQty) modalQty.value = 1;
 
+    const modalAddBtnText = document.getElementById("modalAddBtnText");
+    if (modalAddBtnText) {
+      const targetInput = document.querySelector(`input[name="food_id"][value="${id}"]`);
+      modalAddBtnText.textContent = targetInput ? "Add to Cart" : "Order / Add to Cart";
+    }
+
     // Trigger SVG animation scene according to dish name
     const n = (name || "").toLowerCase();
     let targetSceneId = "sceneGeneric";
@@ -577,12 +583,46 @@
           qtyInp.value = Math.min(maxStock, currentVal + qtyToAdd);
           recalculateCart();
         }
-      }
-      const modalEl = document.getElementById("foodDetailModal");
-      if (modalEl && typeof bootstrap !== "undefined" && bootstrap.Modal) {
-        const inst = bootstrap.Modal.getInstance(modalEl);
-        if (inst) inst.hide();
+        const modalEl = document.getElementById("foodDetailModal");
+        if (modalEl && typeof bootstrap !== "undefined" && bootstrap.Modal) {
+          const inst = bootstrap.Modal.getInstance(modalEl);
+          if (inst) inst.hide();
+        }
+      } else {
+        // From homepage: direct to dashboard or login
+        const isUserLoggedIn = document.body.getAttribute("data-logged-in") === "true";
+        if (isUserLoggedIn) {
+          window.location.href = `/dashboard?add_food=${activeModalFood.id}&qty=${qtyToAdd}`;
+        } else {
+          window.location.href = `/login`;
+        }
       }
     });
+  }
+
+  // Auto-select food on dashboard if passed via URL parameters
+  try {
+    const urlParams = new URLSearchParams(window.location.search);
+    const addFoodId = urlParams.get("add_food");
+    const addQty = parseInt(urlParams.get("qty") || "1", 10);
+    if (addFoodId) {
+      const targetInput = document.querySelector(`input[name="food_id"][value="${addFoodId}"]`);
+      if (targetInput) {
+        const parent = targetInput.closest(".card-3d");
+        const qtyInp = parent ? parent.querySelector(".cart-qty-input") : null;
+        if (qtyInp) {
+          const maxStock = parseInt(qtyInp.getAttribute("max") || "99", 10);
+          qtyInp.value = Math.min(maxStock, addQty);
+          recalculateCart();
+          setTimeout(() => {
+            parent.scrollIntoView({ behavior: "smooth", block: "center" });
+            parent.classList.add("border-primary", "shadow-lg");
+            setTimeout(() => parent.classList.remove("shadow-lg"), 2500);
+          }, 300);
+        }
+      }
+    }
+  } catch (err) {
+    // Ignore URL parameter reading errors
   }
 })();

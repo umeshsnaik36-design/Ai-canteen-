@@ -511,3 +511,44 @@ def test_homepage_shows_counter_a_b_c_and_utility_ai_when_opened(client):
     assert "Food Availability:" in home
 
 
+def test_food_tap_opens_animation_and_older_orders_display(client):
+    # 1. Homepage has foodDetailModal and SVG preparation animations
+    home = client.get("/").get_data(as_text=True)
+    assert 'id="foodDetailModal"' in home
+    assert 'id="sceneDosa"' in home
+    assert 'id="sceneIdli"' in home
+    assert 'id="sceneSamosa"' in home
+    assert 'id="sceneBurger"' in home
+    assert 'id="sceneFries"' in home
+    assert 'id="sceneMomos"' in home
+    assert 'id="sceneBiryani"' in home
+    assert "openFoodModal(" in home
+    assert "Animation" in home
+
+    # 2. Student dashboard has tap-to-animate food cards and no bulky watch button
+    _login(client, "student@canteen.local", "Student@123")
+    dash = client.get("/dashboard").get_data(as_text=True)
+    assert 'id="foodDetailModal"' in dash
+    assert "food-interactive-card" in dash
+    assert "openFoodModal(" in dash
+    # Bulky separate button removed in favor of direct tap
+    assert "Watch Food Prep Animation" not in dash
+
+    # 3. After placing an order, homepage displays "Your Recent Orders" ("older food items")
+    tok = _extract_csrf(client.get("/dashboard"))
+    client.post(
+        "/order",
+        data={
+            "csrf_token": tok,
+            "food_id": ["1"],
+            "quantity": ["1"],
+            "payment_method": "cash",
+        },
+        follow_redirects=True,
+    )
+    home_logged_in = client.get("/").get_data(as_text=True)
+    assert "Your Recent Orders" in home_logged_in
+    assert "View in Dashboard" in home_logged_in
+
+
+

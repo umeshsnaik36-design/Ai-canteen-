@@ -749,13 +749,34 @@ def index():
         ORDER BY fb.id DESC LIMIT 6
         """
     ).fetchall()
+    recent_orders = []
+    if session.get("user_id"):
+        recent_orders = db.execute(
+            """
+            SELECT o.*, c.name AS counter_name
+            FROM orders o
+            LEFT JOIN counters c ON c.id = o.counter_id
+            WHERE o.user_id=?
+            ORDER BY o.id DESC LIMIT 4
+            """,
+            (session["user_id"],),
+        ).fetchall()
     stats = {
         "menu_count": len(foods),
         "lockers_free": db.execute("SELECT COUNT(*) FROM lockers WHERE status='available'").fetchone()[0],
         "avg_wait": rec["wait_minutes"] if rec["wait_minutes"] is not None else 0,
         "orders_served": db.execute("SELECT COUNT(*) FROM orders WHERE status='Collected'").fetchone()[0],
     }
-    return render_template("index.html", foods=foods, specials=specials, rec=rec, counters=counters, reviews=reviews, stats=stats)
+    return render_template(
+        "index.html",
+        foods=foods,
+        specials=specials,
+        rec=rec,
+        counters=counters,
+        reviews=reviews,
+        stats=stats,
+        recent_orders=recent_orders,
+    )
 
 
 @app.route("/register", methods=["GET", "POST"])

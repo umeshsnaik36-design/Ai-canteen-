@@ -432,6 +432,15 @@ body {
   transform: scale(1.07);
 }
 
+.food-interactive-card {
+  cursor: pointer;
+}
+
+.food-interactive-card:hover {
+  border-color: rgba(16, 185, 129, 0.45) !important;
+  box-shadow: 0 12px 28px -6px rgba(16, 185, 129, 0.18), inset 0 1px 0 var(--border-highlight) !important;
+}
+
 .food-badge-special {
   position: absolute;
   top: 12px;

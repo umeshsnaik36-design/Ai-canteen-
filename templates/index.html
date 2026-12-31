@@ -176,23 +176,63 @@
   </div>
 </section>
 
+<!-- Recent / Previous Orders for Returning Students ("older food items") -->
+{% if recent_orders %}
+<section class="mb-5">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h2 class="h4 fw-bold mb-0"><i class="bi bi-clock-history me-2" style="color:var(--brand-primary)"></i>Your Recent Orders</h2>
+      <p class="text-muted small mb-0">Quickly reorder or check status of your recent meals.</p>
+    </div>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-glass btn-sm">All Orders <i class="bi bi-arrow-right ms-1"></i></a>
+  </div>
+  <div class="row g-3">
+    {% for o in recent_orders %}
+    <div class="col-sm-6 col-lg-3">
+      <div class="card-3d p-3 h-100 d-flex flex-column justify-content-between">
+        <div>
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="mono fw-bold text-primary">#{{ o.id }}</span>
+            <span class="status-pill status-{{ (o.status or 'placed')|lower }}">{{ o.status }}</span>
+          </div>
+          <div class="small fw-semibold mb-1">{{ o.counter_name or 'Campus Counter' }}</div>
+          <div class="small text-muted mb-2">{{ o.created_at[:16] if o.created_at else '' }}</div>
+          <div class="fs-5 fw-bold mono" style="color:var(--brand-primary)">₹{{ '%.2f'|format(o.total) }}</div>
+        </div>
+        <div class="mt-3 pt-2 border-top" style="border-color:var(--border-glass) !important;">
+          <a href="{{ url_for('dashboard') }}" class="btn btn-glass btn-sm w-100">
+            <i class="bi bi-arrow-repeat me-1"></i>View in Dashboard
+          </a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 <!-- Today's Specials Strip -->
 {% if specials %}
 <section class="mb-5">
   <div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
     <div>
       <h2 class="fw-bold mb-1 h3"><i class="bi bi-fire text-warning me-2"></i>Today's Chef Specials</h2>
-      <p class="text-muted small mb-0">Handpicked campus favorites prepared fresh throughout the day.</p>
+      <p class="text-muted small mb-0">Tap any special dish to watch its preparation animation &amp; order.</p>
     </div>
     <a href="{{ url_for('dashboard' if current_user else 'login') }}" class="btn btn-glass btn-sm">Order Now <i class="bi bi-arrow-right ms-1"></i></a>
   </div>
   <div class="row g-3">
     {% for f in specials[:4] %}
     <div class="col-sm-6 col-lg-3">
-      <article class="card-3d h-100 d-flex flex-column">
-        <div class="food-media">
+      <article class="card-3d h-100 d-flex flex-column food-interactive-card" 
+               style="cursor:pointer;" 
+               onclick="openFoodModal({{ f.id }}, '{{ f.name|escape }}', {{ f.price }}, '{{ f.image or '/static/images/foods/veg_meals.jpg' }}', {{ f.stock }}, '{{ (f.description or '')|escape }}', {{ f.prep_minutes or 5 }}, '{{ f.category|escape }}', {{ f.calories or 280 }}, {{ f.counter_id or 1 }})">
+        <div class="food-media position-relative">
           <img src="{{ f.image or '/static/images/foods/veg_meals.jpg' }}" alt="{{ f.name }}" loading="lazy">
           <span class="food-badge-special"><i class="bi bi-star-fill me-1"></i>Special</span>
+          <span class="badge bg-dark bg-opacity-75 text-light position-absolute bottom-0 end-0 m-2 px-2 py-1 small rounded-pill" title="Tap food to view live preparation animation">
+            <i class="bi bi-play-fill text-warning me-1"></i>Animation
+          </span>
         </div>
         <div class="p-3 flex-grow-1 d-flex flex-column">
           <div class="d-flex justify-content-between align-items-center mb-1">
@@ -245,12 +285,17 @@
   <div class="row g-4" id="menu-grid">
     {% for f in foods %}
     <div class="col-sm-6 col-lg-4" data-menu-item data-category="{{ f.category|lower }}" data-counter-id="{{ f.counter_id or 1 }}" data-name="{{ f.name|lower }}" data-desc="{{ (f.description or '')|lower }}" data-special="{{ f.is_special }}">
-      <article class="card-3d h-100 d-flex flex-column">
-        <div class="food-media">
+      <article class="card-3d h-100 d-flex flex-column food-interactive-card" 
+               style="cursor:pointer;" 
+               onclick="openFoodModal({{ f.id }}, '{{ f.name|escape }}', {{ f.price }}, '{{ f.image or '/static/images/foods/veg_meals.jpg' }}', {{ f.stock }}, '{{ (f.description or '')|escape }}', {{ f.prep_minutes or 5 }}, '{{ f.category|escape }}', {{ f.calories or 280 }}, {{ f.counter_id or 1 }})">
+        <div class="food-media position-relative">
           <img src="{{ f.image or '/static/images/foods/veg_meals.jpg' }}" alt="{{ f.name }}" loading="lazy">
           {% if f.is_special %}
           <span class="food-badge-special">Today's Special</span>
           {% endif %}
+          <span class="badge bg-dark bg-opacity-75 text-light position-absolute bottom-0 end-0 m-2 px-2 py-1 small rounded-pill" title="Tap food to view live preparation animation">
+            <i class="bi bi-play-fill text-warning me-1"></i>Animation
+          </span>
         </div>
         <div class="p-3 d-flex flex-column flex-grow-1">
           <div class="d-flex justify-content-between align-items-center mb-1">
@@ -274,6 +319,14 @@
               <span class="status-pill status-cancelled">Sold Out</span>
               {% endif %}
             </div>
+          </div>
+          <div class="mt-3 pt-2 border-top d-flex gap-2" style="border-color:var(--border-glass) !important;" onclick="event.stopPropagation();">
+            <button type="button" class="btn btn-brand btn-sm flex-grow-1" onclick="openFoodModal({{ f.id }}, '{{ f.name|escape }}', {{ f.price }}, '{{ f.image or '/static/images/foods/veg_meals.jpg' }}', {{ f.stock }}, '{{ (f.description or '')|escape }}', {{ f.prep_minutes or 5 }}, '{{ f.category|escape }}', {{ f.calories or 280 }}, {{ f.counter_id or 1 }})">
+              <i class="bi bi-play-circle me-1"></i>View Prep &amp; Order
+            </button>
+            <a href="{{ url_for('dashboard' if current_user else 'login') }}" class="btn btn-glass btn-sm" title="Order on dashboard">
+              <i class="bi bi-cart-plus"></i>
+            </a>
           </div>
         </div>
       </article>
@@ -345,6 +398,8 @@
     </div>
   </div>
 </section>
+
+{% include "_food_modal.html" %}
 {% endblock %}
 
 {% block extra_scripts %}

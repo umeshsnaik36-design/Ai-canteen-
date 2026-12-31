@@ -1,0 +1,258 @@
+<!-- ============================================================ -->
+<!-- Interactive Food Details & Live Preparation Animation Modal -->
+<!-- ============================================================ -->
+<div class="modal fade" id="foodDetailModal" tabindex="-1" aria-labelledby="foodDetailModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content glass-panel border-0 p-3 p-md-4" style="background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(20px);">
+      <div class="modal-header border-0 pb-0">
+        <div>
+          <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 mb-1" id="modalFoodCategory">Category</span>
+          <span class="badge rounded-pill bg-light text-dark border px-2 py-1 mb-1 ms-1" id="modalFoodCounter">Counter</span>
+          <h4 class="modal-title fw-bold" id="foodDetailModalLabel">Food Name</h4>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body">
+        <!-- SVG Preparation Animation Stage -->
+        <div class="prep-stage-container p-3 rounded-3 mb-3 text-center" style="background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%); min-height: 240px; position:relative; overflow:hidden;">
+          <div class="d-flex justify-content-between align-items-center mb-2" style="position:relative; z-index:10;">
+            <span class="badge bg-dark border border-secondary text-light small">
+              <i class="bi bi-activity text-warning me-1"></i><span id="animStatusText">Live Kitchen Prep Animation</span>
+            </span>
+            <button type="button" class="btn btn-sm btn-outline-light py-0 px-2" id="replayPrepAnimBtn" title="Replay Animation">
+              <i class="bi bi-arrow-repeat me-1"></i>Replay
+            </button>
+          </div>
+
+          <!-- Dynamic SVG Animation Scenes -->
+          <div id="animationViewport" style="width:100%; height:180px; display:flex; align-items:center; justify-content:center;">
+            
+            <!-- 1. DOSA SCENE (Tawa, batter spreading, sizzling bubbles, golden fold) -->
+            <svg id="sceneDosa" class="prep-svg d-none" viewBox="0 0 320 180" width="100%" height="180">
+              <defs>
+                <radialGradient id="tawaGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#334155"/>
+                  <stop offset="90%" stop-color="#0f172a"/>
+                </radialGradient>
+                <radialGradient id="dosaBatter" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#fef08a"/>
+                  <stop offset="80%" stop-color="#d97706"/>
+                </radialGradient>
+              </defs>
+              <!-- Cast Iron Tawa -->
+              <ellipse cx="160" cy="120" rx="110" ry="32" fill="url(#tawaGrad)" stroke="#64748b" stroke-width="3"/>
+              <!-- Tawa Handle -->
+              <path d="M 50 120 L 15 130" stroke="#475569" stroke-width="7" stroke-linecap="round"/>
+              <!-- Sizzle Steam Particles -->
+              <circle cx="130" cy="90" r="4" fill="#93c5fd" opacity="0.6" class="anim-steam"/>
+              <circle cx="160" cy="80" r="5" fill="#93c5fd" opacity="0.7" class="anim-steam-delay"/>
+              <circle cx="190" cy="85" r="4" fill="#93c5fd" opacity="0.6" class="anim-steam"/>
+              <!-- Batter Spreading on Tawa -->
+              <g class="anim-fold">
+                <ellipse cx="160" cy="118" rx="75" ry="22" fill="url(#dosaBatter)" stroke="#b45309" stroke-width="1.5" class="anim-sizzle"/>
+                <!-- Golden roasted spots -->
+                <ellipse cx="145" cy="116" rx="8" ry="3" fill="#92400e" opacity="0.7"/>
+                <ellipse cx="175" cy="120" rx="10" ry="4" fill="#92400e" opacity="0.7"/>
+              </g>
+              <!-- Chef spatula -->
+              <path d="M 230 70 L 190 115" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+              <rect x="180" y="112" width="22" height="10" rx="2" fill="#cbd5e1" transform="rotate(-15 190 115)"/>
+            </svg>
+
+            <!-- 2. IDLI SCENE (Steamer pot, steam vents, soft fluffy idlis) -->
+            <svg id="sceneIdli" class="prep-svg d-none" viewBox="0 0 320 180" width="100%" height="180">
+              <!-- Steamer Body -->
+              <path d="M 100 135 L 110 85 L 210 85 L 220 135 Z" fill="#64748b" stroke="#94a3b8" stroke-width="2"/>
+              <!-- Steamer Tray -->
+              <ellipse cx="160" cy="95" rx="50" ry="12" fill="#475569"/>
+              <!-- Fluffy Idlis on Tray -->
+              <ellipse cx="135" cy="95" rx="14" ry="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+              <ellipse cx="160" cy="93" rx="14" ry="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+              <ellipse cx="185" cy="95" rx="14" ry="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+              <!-- Steamer Lid with Puffing Animation -->
+              <g class="anim-steamer-lid">
+                <path d="M 105 85 Q 160 45 215 85 Z" fill="#94a3b8" stroke="#cbd5e1" stroke-width="2"/>
+                <circle cx="160" cy="53" r="6" fill="#334155"/>
+              </g>
+              <!-- Steam Vapors -->
+              <path d="M 120 70 Q 115 50 125 30" stroke="#bae6fd" stroke-width="3" fill="none" opacity="0.7" class="anim-steam" stroke-linecap="round"/>
+              <path d="M 160 50 Q 165 30 155 15" stroke="#bae6fd" stroke-width="4" fill="none" opacity="0.8" class="anim-steam-delay" stroke-linecap="round"/>
+              <path d="M 200 70 Q 205 50 195 30" stroke="#bae6fd" stroke-width="3" fill="none" opacity="0.7" class="anim-steam" stroke-linecap="round"/>
+            </svg>
+
+            <!-- 3. SAMOSA SCENE (Bubbling oil cauldron, golden samosas frying) -->
+            <svg id="sceneSamosa" class="prep-svg d-none" viewBox="0 0 320 180" width="100%" height="180">
+              <defs>
+                <linearGradient id="oilGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.85"/>
+                  <stop offset="100%" stop-color="#b45309" stop-opacity="0.95"/>
+                </linearGradient>
+              </defs>
+              <!-- Deep Fryer Kadhai -->
+              <path d="M 70 110 Q 160 165 250 110 Z" fill="#334155" stroke="#64748b" stroke-width="3"/>
+              <!-- Sizzling Hot Oil -->
+              <ellipse cx="160" cy="110" rx="85" ry="18" fill="url(#oilGrad)"/>
+              <!-- Oil Bubbles -->
+              <circle cx="130" cy="112" r="4" fill="#fef08a" class="anim-bubble"/>
+              <circle cx="170" cy="108" r="5" fill="#fef08a" class="anim-bubble"/>
+              <circle cx="200" cy="114" r="3.5" fill="#fef08a" class="anim-bubble"/>
+              <!-- Golden Samosas Bobbing & Frying -->
+              <g class="anim-fry-bob">
+                <polygon points="120,115 145,100 140,122" fill="#d97706" stroke="#92400e" stroke-width="2"/>
+                <polygon points="170,118 195,102 190,124" fill="#f59e0b" stroke="#b45309" stroke-width="2"/>
+              </g>
+              <!-- Fry Steam -->
+              <path d="M 140 95 Q 135 75 145 60" stroke="#fde68a" stroke-width="3" fill="none" opacity="0.6" class="anim-steam" stroke-linecap="round"/>
+              <path d="M 180 95 Q 185 75 175 60" stroke="#fde68a" stroke-width="3" fill="none" opacity="0.6" class="anim-steam-delay" stroke-linecap="round"/>
+            </svg>
+
+            <!-- 4. BURGER SCENE (Layer-by-layer assembling ingredients) -->
+            <svg id="sceneBurger" class="prep-svg d-none" viewBox="0 0 320 180" width="100%" height="180">
+              <!-- Plate -->
+              <ellipse cx="160" cy="150" rx="85" ry="16" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="2"/>
+              <!-- Layer 1: Bottom Bun -->
+              <g class="anim-layer-1">
+                <path d="M 115 140 Q 160 145 205 140 L 200 148 Q 160 152 120 148 Z" fill="#d97706" stroke="#b45309" stroke-width="1.5"/>
+              </g>
+              <!-- Layer 2: Crispy Veg Patty -->
+              <g class="anim-layer-2">
+                <rect x="112" y="130" width="96" height="10" rx="4" fill="#78350f" stroke="#451a03" stroke-width="1.5"/>
+              </g>
+              <!-- Layer 3: Melted Cheese -->
+              <g class="anim-layer-3">
+                <polygon points="110,129 210,129 205,134 160,136 115,134" fill="#facc15"/>
+              </g>
+              <!-- Layer 4: Tomato Slices -->
+              <g class="anim-layer-4">
+                <rect x="118" y="121" width="38" height="7" rx="3" fill="#ef4444"/>
+                <rect x="162" y="121" width="40" height="7" rx="3" fill="#ef4444"/>
+              </g>
+              <!-- Layer 5: Fresh Curly Lettuce -->
+              <g class="anim-layer-5">
+                <path d="M 110 118 Q 130 114 150 118 Q 170 114 190 118 Q 205 114 212 118" stroke="#22c55e" stroke-width="5" fill="none" stroke-linecap="round"/>
+              </g>
+              <!-- Layer 6: Top Sesame Bun Dropping -->
+              <g class="anim-layer-6">
+                <path d="M 112 114 Q 160 70 208 114 Z" fill="#f59e0b" stroke="#b45309" stroke-width="2"/>
+                <!-- Sesame seeds -->
+                <circle cx="140" cy="98" r="1.5" fill="#fef3c7"/>
+                <circle cx="160" cy="90" r="1.5" fill="#fef3c7"/>
+                <circle cx="180" cy="96" r="1.5" fill="#fef3c7"/>
+              </g>
+            </svg>
+
+            <!-- 5. FRENCH FRIES SCENE (Fry basket sizzling and shaking crispy fries) -->
+            <svg id="sceneFries" class="prep-svg d-none" viewBox="0 0 320 180" width="100%" height="180">
+              <!-- Oil Basin -->
+              <rect x="80" y="100" width="160" height="50" rx="6" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+              <ellipse cx="160" cy="110" rx="70" ry="12" fill="#d97706" opacity="0.85"/>
+              <!-- Fry Basket dipping & shaking -->
+              <g class="anim-basket">
+                <rect x="120" y="70" width="80" height="50" rx="4" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 2"/>
+                <path d="M 200 80 L 250 65" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+                <!-- Golden crispy fries -->
+                <line x1="135" y1="90" x2="135" y2="60" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+                <line x1="145" y1="95" x2="148" y2="58" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>
+                <line x1="155" y1="92" x2="153" y2="56" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+                <line x1="165" y1="94" x2="168" y2="59" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>
+                <line x1="175" y1="90" x2="173" y2="62" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+                <line x1="185" y1="92" x2="187" y2="64" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>
+              </g>
+              <!-- Sizzle Steam -->
+              <circle cx="140" cy="65" r="3" fill="#fef08a" class="anim-steam"/>
+              <circle cx="170" cy="60" r="4" fill="#fef08a" class="anim-steam-delay"/>
+            </svg>
+
+            <!-- 6. MOMOS SCENE (Bamboo steamer, pleated dumplings, steam clouds) -->
+            <svg id="sceneMomos" class="prep-svg d-none" viewBox="0 0 320 180" width="100%" height="180">
+              <!-- Bamboo Steamer Basket -->
+              <rect x="90" y="90" width="140" height="50" rx="6" fill="#d97706" stroke="#92400e" stroke-width="2"/>
+              <line x1="90" y1="115" x2="230" y2="115" stroke="#b45309" stroke-width="2"/>
+              <!-- Steamer base interior -->
+              <ellipse cx="160" cy="92" rx="65" ry="15" fill="#fde68a" stroke="#d97706" stroke-width="1.5"/>
+              <!-- Pleated Fresh Momos -->
+              <g class="anim-sizzle">
+                <!-- Momo 1 -->
+                <path d="M 120 94 Q 130 80 140 94 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+                <circle cx="130" cy="85" r="2" fill="#e2e8f0"/>
+                <!-- Momo 2 -->
+                <path d="M 150 92 Q 160 76 170 92 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+                <circle cx="160" cy="83" r="2" fill="#e2e8f0"/>
+                <!-- Momo 3 -->
+                <path d="M 180 94 Q 190 80 200 94 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+                <circle cx="190" cy="85" r="2" fill="#e2e8f0"/>
+              </g>
+              <!-- Fragrant Steam Clouds -->
+              <path d="M 130 75 Q 120 50 135 30" stroke="#e0f2fe" stroke-width="3" fill="none" opacity="0.8" class="anim-steam" stroke-linecap="round"/>
+              <path d="M 160 65 Q 170 45 160 20" stroke="#e0f2fe" stroke-width="4" fill="none" opacity="0.8" class="anim-steam-delay" stroke-linecap="round"/>
+              <path d="M 190 75 Q 200 50 185 30" stroke="#e0f2fe" stroke-width="3" fill="none" opacity="0.8" class="anim-steam" stroke-linecap="round"/>
+            </svg>
+
+            <!-- 7. BIRYANI SCENE (Dum clay handi, sealed rim, rich aromatic saffron steam) -->
+            <svg id="sceneBiryani" class="prep-svg d-none" viewBox="0 0 320 180" width="100%" height="180">
+              <!-- Clay Handi Body -->
+              <path d="M 110 95 C 100 135 120 155 160 155 C 200 155 220 135 210 95 Z" fill="#b45309" stroke="#78350f" stroke-width="3"/>
+              <!-- Handi Rim & Dough Seal (Dum) -->
+              <ellipse cx="160" cy="95" rx="52" ry="12" fill="#fde68a" stroke="#d97706" stroke-width="2"/>
+              <!-- Saffron Rice Surface -->
+              <ellipse cx="160" cy="93" rx="46" ry="9" fill="#f59e0b"/>
+              <circle cx="150" cy="93" r="2" fill="#ef4444"/>
+              <circle cx="168" cy="92" r="2" fill="#15803d"/>
+              <circle cx="160" cy="94" r="2" fill="#78350f"/>
+              <!-- Dum Handi Lid -->
+              <path d="M 120 92 Q 160 68 200 92 Z" fill="#92400e" stroke="#78350f" stroke-width="2"/>
+              <circle cx="160" cy="74" r="5" fill="#fde68a"/>
+              <!-- Rich Saffron Aromatic Dum Steam -->
+              <path d="M 145 68 Q 130 40 150 15" stroke="#fed7aa" stroke-width="4" fill="none" opacity="0.8" class="anim-dum-smoke" stroke-linecap="round"/>
+              <path d="M 175 68 Q 190 40 170 15" stroke="#fed7aa" stroke-width="4" fill="none" opacity="0.8" class="anim-dum-smoke" stroke-linecap="round"/>
+            </svg>
+
+            <!-- 8. GENERIC SCENE (Chef wok sizzle & aroma) -->
+            <svg id="sceneGeneric" class="prep-svg d-none" viewBox="0 0 320 180" width="100%" height="180">
+              <!-- Chef Wok Pan -->
+              <path d="M 90 120 Q 160 160 230 120 Z" fill="#334155" stroke="#64748b" stroke-width="3"/>
+              <path d="M 225 125 L 265 140" stroke="#475569" stroke-width="6" stroke-linecap="round"/>
+              <!-- Sizzling food inside wok -->
+              <ellipse cx="160" cy="122" rx="55" ry="12" fill="#f59e0b" class="anim-sizzle"/>
+              <!-- Sizzle steam -->
+              <circle cx="145" cy="90" r="4" fill="#93c5fd" class="anim-steam"/>
+              <circle cx="165" cy="85" r="5" fill="#fef08a" class="anim-steam-delay"/>
+              <circle cx="185" cy="95" r="4" fill="#93c5fd" class="anim-steam"/>
+            </svg>
+
+          </div>
+        </div>
+
+        <!-- Food Details & Ordering Action Row -->
+        <div class="row g-3 align-items-center">
+          <div class="col-md-7">
+            <p class="text-muted small mb-2" id="modalFoodDesc">Fresh, delicious campus food prepared with authentic spices and hygienic ingredients.</p>
+            <div class="d-flex flex-wrap gap-3 small text-muted">
+              <span><i class="bi bi-clock me-1 text-primary"></i><span id="modalFoodPrep">5</span> min prep</span>
+              <span><i class="bi bi-fire me-1 text-danger"></i><span id="modalFoodCalories">280</span> kcal</span>
+              <span><i class="bi bi-box-seam me-1 text-success"></i><span id="modalFoodStock">In Stock</span></span>
+            </div>
+          </div>
+          <div class="col-md-5 text-md-end">
+            <div class="fs-4 fw-bold mono mb-2" style="color:var(--brand-primary);" id="modalFoodPrice">₹0.00</div>
+            <div class="d-flex align-items-center justify-content-md-end gap-2">
+              <div class="qty-stepper">
+                <button type="button" class="qty-btn" id="modalQtyMinus">−</button>
+                <input type="number" id="modalQtyVal" class="qty-val" min="1" max="10" value="1" readonly>
+                <button type="button" class="qty-btn" id="modalQtyPlus">+</button>
+              </div>
+              <button type="button" class="btn btn-brand btn-sm px-3" id="modalAddToCartBtn">
+                <i class="bi bi-cart-plus me-1"></i><span id="modalAddBtnText">Add to Cart</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-glass btn-sm" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>

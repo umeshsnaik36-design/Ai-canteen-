@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   {% block extra_head %}{% endblock %}
 </head>
-<body>
+<body data-logged-in="{{ 'true' if current_user else 'false' }}">
   <!-- Animated Gradient Ambient Orbs -->
   <div class="bg-mesh" aria-hidden="true">
     <div class="bg-orb bg-orb-1"></div>
