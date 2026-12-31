@@ -628,5 +628,28 @@ def test_unique_food_photos_speed_gauge_and_clean_profile(client):
     assert "Change Password" in prof
 
 
+def test_food_modal_opens_instantly_without_heavy_blur(client):
+    _login(client, "student@canteen.local", "Student@123")
+    dash = client.get("/dashboard").get_data(as_text=True)
 
+    # Modal uses instant pop class instead of slow Bootstrap fade + heavy blur
+    assert 'class="modal food-modal-instant" id="foodDetailModal"' in dash
+    assert "food-modal-surface" in dash
+    assert "backdrop-filter: blur(20px)" not in dash
+    # Static CSS and JS are cache-busted so browsers load updates immediately
+    assert "style.css?v=fast1" in dash
+    assert "app.js?v=fast1" in dash
+
+    # Verify JS and CSS use lightweight class-toggle animation restart instead of cloneNode
+    with open("static/app.js", encoding="utf-8") as f:
+        js = f.read()
+    assert "restartPrepAnimation" in js
+    assert "cloneNode(true)" not in js
+    assert "prep-active" in js
+
+    with open("static/style.css", encoding="utf-8") as f:
+        css = f.read()
+    assert ".food-modal-instant.show .modal-dialog" in css
+    assert "touch-action: manipulation;" in css
+    assert ".prep-svg:not(.prep-active) *" in css
 

@@ -475,43 +475,88 @@
 
   // 12. Interactive Food Details & Live Preparation Animation Modal Controller
   let activeModalFood = null;
+  let foodModalInstance = null;
+  const foodModalRefs = {
+    el: document.getElementById("foodDetailModal"),
+    title: document.getElementById("foodDetailModalLabel"),
+    category: document.getElementById("modalFoodCategory"),
+    counter: document.getElementById("modalFoodCounter"),
+    desc: document.getElementById("modalFoodDesc"),
+    prep: document.getElementById("modalFoodPrep"),
+    calories: document.getElementById("modalFoodCalories"),
+    stock: document.getElementById("modalFoodStock"),
+    price: document.getElementById("modalFoodPrice"),
+    qty: document.getElementById("modalQtyVal"),
+    animStatus: document.getElementById("animStatusText"),
+    addBtnText: document.getElementById("modalAddBtnText"),
+    svgs: Array.from(document.querySelectorAll(".prep-svg")),
+  };
+  const COUNTER_LABELS = {
+    1: "Counter A – Tiffin",
+    2: "Counter B – Snacks",
+    3: "Counter C – Lunch",
+  };
+  let activePrepSvg = null;
+
+  function restartPrepAnimation(svgEl) {
+    if (!svgEl) return;
+    svgEl.classList.remove("prep-active");
+    void svgEl.getBoundingClientRect();
+    svgEl.classList.add("prep-active");
+  }
+
+  function showFoodScene(targetSceneId) {
+    if (activePrepSvg && activePrepSvg.id !== targetSceneId) {
+      activePrepSvg.classList.remove("prep-active");
+      activePrepSvg.classList.add("d-none");
+    } else if (!activePrepSvg) {
+      foodModalRefs.svgs.forEach((svg) => {
+        if (svg.id !== targetSceneId) {
+          svg.classList.remove("prep-active");
+          svg.classList.add("d-none");
+        }
+      });
+    }
+    const targetSvg = document.getElementById(targetSceneId);
+    if (targetSvg) {
+      targetSvg.classList.remove("d-none");
+      restartPrepAnimation(targetSvg);
+      activePrepSvg = targetSvg;
+    }
+  }
+
+  if (foodModalRefs.el) {
+    foodModalRefs.el.addEventListener("hidden.bs.modal", () => {
+      if (activePrepSvg) {
+        activePrepSvg.classList.remove("prep-active");
+      }
+    });
+  }
 
   window.openFoodModal = function (id, name, price, image, stock, desc, prep, category, calories, counterId) {
     activeModalFood = { id: id, name: name, price: price, stock: stock, counterId: counterId };
 
-    const modalTitle = document.getElementById("foodDetailModalLabel");
-    const modalCategory = document.getElementById("modalFoodCategory");
-    const modalCounter = document.getElementById("modalFoodCounter");
-    const modalDesc = document.getElementById("modalFoodDesc");
-    const modalPrep = document.getElementById("modalFoodPrep");
-    const modalCalories = document.getElementById("modalFoodCalories");
-    const modalStock = document.getElementById("modalFoodStock");
-    const modalPrice = document.getElementById("modalFoodPrice");
-    const modalQty = document.getElementById("modalQtyVal");
-    const animStatus = document.getElementById("animStatusText");
-
-    if (modalTitle) modalTitle.textContent = name;
-    if (modalCategory) modalCategory.textContent = category || "Special";
-    if (modalCounter) {
-      modalCounter.textContent = counterId == 1 ? "Counter A – Tiffin" : (counterId == 2 ? "Counter B – Snacks" : (counterId == 3 ? "Counter C – Lunch" : "Canteen"));
+    if (foodModalRefs.title) foodModalRefs.title.textContent = name;
+    if (foodModalRefs.category) foodModalRefs.category.textContent = category || "Special";
+    if (foodModalRefs.counter) {
+      foodModalRefs.counter.textContent = COUNTER_LABELS[Number(counterId)] || "Canteen";
     }
-    if (modalDesc) modalDesc.textContent = desc || "Fresh and hygienically prepared campus canteen specialty.";
-    if (modalPrep) modalPrep.textContent = prep || 5;
-    if (modalCalories) modalCalories.textContent = calories || 280;
-    if (modalStock) {
-      modalStock.textContent = stock > 0 ? `${stock} available` : "Out of stock";
-      modalStock.className = stock > 0 ? "text-success fw-bold" : "text-danger fw-bold";
+    if (foodModalRefs.desc) foodModalRefs.desc.textContent = desc || "Fresh and hygienically prepared campus canteen specialty.";
+    if (foodModalRefs.prep) foodModalRefs.prep.textContent = prep || 5;
+    if (foodModalRefs.calories) foodModalRefs.calories.textContent = calories || 280;
+    if (foodModalRefs.stock) {
+      foodModalRefs.stock.textContent = stock > 0 ? `${stock} available` : "Out of stock";
+      foodModalRefs.stock.className = stock > 0 ? "text-success fw-bold" : "text-danger fw-bold";
     }
-    if (modalPrice) modalPrice.textContent = `₹${parseFloat(price).toFixed(2)}`;
-    if (modalQty) modalQty.value = 1;
+    if (foodModalRefs.price) foodModalRefs.price.textContent = `₹${parseFloat(price).toFixed(2)}`;
+    if (foodModalRefs.qty) foodModalRefs.qty.value = 1;
 
-    const modalAddBtnText = document.getElementById("modalAddBtnText");
-    if (modalAddBtnText) {
+    if (foodModalRefs.addBtnText) {
       const targetInput = document.querySelector(`input[name="food_id"][value="${id}"]`);
-      modalAddBtnText.textContent = targetInput ? "Add to Cart" : "Order / Add to Cart";
+      foodModalRefs.addBtnText.textContent = targetInput ? "Add to Cart" : "Order / Add to Cart";
     }
 
-    // Trigger SVG animation scene according to dish name
+    // Select SVG animation scene according to dish name
     const n = (name || "").toLowerCase();
     let targetSceneId = "sceneGeneric";
     let statusMsg = "Preparing & sizzling on the counter...";
@@ -539,35 +584,25 @@
       statusMsg = "Sealing dum handi with aromatic saffron steam and spices...";
     }
 
-    if (animStatus) animStatus.textContent = statusMsg;
+    if (foodModalRefs.animStatus) foodModalRefs.animStatus.textContent = statusMsg;
 
-    // Hide all scenes then show target scene
-    document.querySelectorAll(".prep-svg").forEach((svg) => {
-      svg.classList.add("d-none");
-    });
-    const targetSvg = document.getElementById(targetSceneId);
-    if (targetSvg) {
-      targetSvg.classList.remove("d-none");
-      const clone = targetSvg.cloneNode(true);
-      targetSvg.parentNode.replaceChild(clone, targetSvg);
-    }
-
-    const modalEl = document.getElementById("foodDetailModal");
+    // Open modal synchronously first for instant visual response, then trigger scene playback immediately
+    const modalEl = foodModalRefs.el || document.getElementById("foodDetailModal");
     if (modalEl && typeof bootstrap !== "undefined" && bootstrap.Modal) {
-      const modalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
-      modalInstance.show();
+      if (!foodModalInstance) {
+        foodModalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
+      }
+      foodModalInstance.show();
     }
+    showFoodScene(targetSceneId);
   };
 
   // Replay animation button
   const replayBtn = document.getElementById("replayPrepAnimBtn");
   if (replayBtn) {
     replayBtn.addEventListener("click", () => {
-      const visibleSvg = document.querySelector(".prep-svg:not(.d-none)");
-      if (visibleSvg) {
-        const clone = visibleSvg.cloneNode(true);
-        visibleSvg.parentNode.replaceChild(clone, visibleSvg);
-      }
+      const visibleSvg = activePrepSvg || document.querySelector(".prep-svg:not(.d-none)");
+      restartPrepAnimation(visibleSvg);
     });
   }
 

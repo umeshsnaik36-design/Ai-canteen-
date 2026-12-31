@@ -587,7 +587,7 @@
   ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
     addEventListener(ev, function () {
       if (pending) { var t = pending; pending = null; speak(t); }
-    }, { capture: true });
+    }, { capture: true, passive: true });
   });
 
   function speak(text) {

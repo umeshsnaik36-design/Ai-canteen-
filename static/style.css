@@ -317,7 +317,6 @@ body {
   transform-style: preserve-3d;
   transition: transform 0.22s ease, box-shadow 0.25s ease, border-color 0.25s ease;
   overflow: hidden;
-  will-change: transform;
 }
 
 .card-3d::after {
@@ -345,6 +344,7 @@ body {
 .card-3d:hover {
   box-shadow: var(--shadow-lg), inset 0 1px 0 var(--border-highlight);
   border-color: rgba(16, 185, 129, 0.32);
+  will-change: transform;
 }
 
 .card-3d:hover::after {
@@ -434,11 +434,18 @@ body {
 
 .food-interactive-card {
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .food-interactive-card:hover {
   border-color: rgba(16, 185, 129, 0.45) !important;
   box-shadow: 0 12px 28px -6px rgba(16, 185, 129, 0.18), inset 0 1px 0 var(--border-highlight) !important;
+}
+
+.food-interactive-card:active {
+  transform: scale(0.985) !important;
+  transition-duration: 0.06s !important;
 }
 
 .food-badge-special {
@@ -1016,6 +1023,15 @@ body {
   .chat-fab { bottom: 18px; right: 16px; width: 52px; height: 52px; }
   .chat-drawer { bottom: 80px; right: 16px; }
   .locker-unit { height: 155px; }
+  .card-3d, .glass-panel {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--surface-solid);
+  }
+  .bg-orb {
+    filter: blur(48px);
+    animation: none;
+  }
 }
 
 /* ==========================================================================
@@ -1070,8 +1086,54 @@ body {
 }
 
 /* ==========================================================================
-   Food Details Modal & CSS/SVG Preparation Animations
+   Food Details Modal & CSS/SVG Preparation Animations (Instant Open)
    ========================================================================== */
+.food-modal-surface {
+  background: var(--surface-solid);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  color: var(--text-primary);
+}
+
+@keyframes modalInstantPop {
+  from {
+    opacity: 0.72;
+    transform: translate3d(0, 8px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.food-modal-instant.show .modal-dialog {
+  animation: modalInstantPop 0.13s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.prep-svg:not(.prep-active) * {
+  animation: none !important;
+}
+
+.prep-svg .anim-steam,
+.prep-svg .anim-steam-delay,
+.prep-svg .anim-sizzle,
+.prep-svg .anim-fold,
+.prep-svg .anim-steamer-lid,
+.prep-svg .anim-fry-bob,
+.prep-svg .anim-bubble,
+.prep-svg .anim-basket,
+.prep-svg .anim-dum-smoke,
+.prep-svg .anim-layer-1,
+.prep-svg .anim-layer-2,
+.prep-svg .anim-layer-3,
+.prep-svg .anim-layer-4,
+.prep-svg .anim-layer-5,
+.prep-svg .anim-layer-6 {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 .prep-anim-stage {
   width: 100%;
   height: 220px;
@@ -1098,108 +1160,108 @@ body {
   justify-content: center;
 }
 
-/* Common Keyframes */
+/* Common Keyframes (tuned for instant visible motion) */
 @keyframes steamDrift {
-  0% { transform: translateY(0) scaleX(1); opacity: 0; }
-  30% { opacity: 0.8; }
-  100% { transform: translateY(-42px) scaleX(1.35); opacity: 0; }
+  0% { transform: translateY(0) scaleX(1); opacity: 0.45; }
+  35% { opacity: 0.9; }
+  100% { transform: translateY(-40px) scaleX(1.3); opacity: 0; }
 }
 
 @keyframes panSizzle {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-1.5px); }
+  50% { transform: translateY(-2px); }
 }
 
 @keyframes batterSpread {
-  0% { r: 0; opacity: 0.95; }
-  50% { r: 42; opacity: 1; }
-  85% { r: 52; opacity: 0.95; }
-  100% { r: 52; opacity: 1; }
+  0% { transform: scale(0.35); opacity: 0.95; }
+  55% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
 }
 
 @keyframes foldDosa {
-  0%, 60% { transform: scaleX(1); }
-  80% { transform: scaleX(0.7) skewY(4deg); }
-  100% { transform: scaleX(0.55) skewY(0deg); }
+  0% { transform: scaleX(0.88); }
+  28% { transform: scaleX(1); }
+  65% { transform: scaleX(0.72) skewY(4deg); }
+  100% { transform: scaleX(0.58) skewY(0deg); }
 }
 
 @keyframes steamerPuff {
-  0%, 100% { transform: translateY(0); }
+  0%, 100% { transform: translateY(0) rotate(0deg); }
   35% { transform: translateY(-16px) rotate(-3deg); }
-  70% { transform: translateY(-16px) rotate(3deg); }
+  70% { transform: translateY(-14px) rotate(3deg); }
 }
 
 @keyframes fryBob {
   0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-8px) rotate(4deg); }
+  50% { transform: translateY(-9px) rotate(4deg); }
 }
 
 @keyframes oilBubbleGlow {
-  0%, 100% { opacity: 0.3; transform: scale(0.9); }
-  50% { opacity: 0.9; transform: scale(1.15); }
+  0%, 100% { opacity: 0.4; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.22); }
 }
 
 @keyframes dropLayer {
-  0% { transform: translateY(-90px); opacity: 0; }
-  70% { transform: translateY(4px); opacity: 1; }
+  0% { transform: translateY(-72px); opacity: 0; }
+  72% { transform: translateY(3px); opacity: 1; }
   100% { transform: translateY(0); opacity: 1; }
 }
 
 @keyframes fryBasketSizzle {
-  0% { transform: translateY(-30px); }
-  35% { transform: translateY(12px); }
-  75% { transform: translateY(12px); }
+  0% { transform: translateY(-22px); }
+  35% { transform: translateY(10px); }
+  70% { transform: translateY(10px); }
   100% { transform: translateY(-10px); }
 }
 
 @keyframes dumHandiSmoke {
-  0% { transform: translateY(0) scale(0.9); opacity: 0; }
-  40% { opacity: 0.85; }
-  100% { transform: translateY(-50px) scale(1.6); opacity: 0; }
+  0% { transform: translateY(0) scale(0.92); opacity: 0.4; }
+  45% { opacity: 0.9; }
+  100% { transform: translateY(-48px) scale(1.55); opacity: 0; }
 }
 
-/* Animation class triggers */
-.anim-steam {
-  animation: steamDrift 2.2s infinite ease-out;
+/* Animation class triggers (active only on visible scene) */
+.prep-svg.prep-active .anim-steam {
+  animation: steamDrift 1.25s infinite ease-out;
   transform-origin: center bottom;
 }
-.anim-steam-delay {
-  animation: steamDrift 2.2s infinite ease-out 0.9s;
+.prep-svg.prep-active .anim-steam-delay {
+  animation: steamDrift 1.25s infinite ease-out 0.25s;
   transform-origin: center bottom;
 }
-.anim-sizzle {
-  animation: panSizzle 0.12s infinite;
+.prep-svg.prep-active .anim-sizzle {
+  animation: panSizzle 0.1s infinite;
 }
-.anim-batter {
-  animation: batterSpread 2.6s forwards cubic-bezier(0.2, 0.8, 0.3, 1);
+.prep-svg.prep-active .anim-batter {
+  animation: batterSpread 1.1s forwards cubic-bezier(0.2, 0.8, 0.3, 1);
 }
-.anim-fold {
-  animation: foldDosa 3.2s forwards ease-in-out;
+.prep-svg.prep-active .anim-fold {
+  animation: foldDosa 1.5s forwards ease-in-out;
 }
-.anim-steamer-lid {
-  animation: steamerPuff 3.5s infinite ease-in-out;
+.prep-svg.prep-active .anim-steamer-lid {
+  animation: steamerPuff 1.6s infinite ease-in-out;
   transform-origin: center top;
 }
-.anim-fry-bob {
-  animation: fryBob 1.6s infinite ease-in-out;
+.prep-svg.prep-active .anim-fry-bob {
+  animation: fryBob 0.9s infinite ease-in-out;
 }
-.anim-bubble {
-  animation: oilBubbleGlow 1.2s infinite ease-in-out;
+.prep-svg.prep-active .anim-bubble {
+  animation: oilBubbleGlow 0.65s infinite ease-in-out;
 }
-.anim-basket {
-  animation: fryBasketSizzle 3.2s infinite cubic-bezier(0.2, 0.8, 0.2, 1);
+.prep-svg.prep-active .anim-basket {
+  animation: fryBasketSizzle 1.5s infinite cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.anim-dum-smoke {
-  animation: dumHandiSmoke 2.5s infinite ease-out;
+.prep-svg.prep-active .anim-dum-smoke {
+  animation: dumHandiSmoke 1.4s infinite ease-out;
 }
 
-/* Layered Burger Animation */
-.anim-layer-1 { animation: dropLayer 0.6s forwards cubic-bezier(0.18, 0.89, 0.32, 1.28) 0.1s; }
-.anim-layer-2 { animation: dropLayer 0.6s forwards cubic-bezier(0.18, 0.89, 0.32, 1.28) 0.5s; opacity: 0; }
-.anim-layer-3 { animation: dropLayer 0.6s forwards cubic-bezier(0.18, 0.89, 0.32, 1.28) 0.9s; opacity: 0; }
-.anim-layer-4 { animation: dropLayer 0.6s forwards cubic-bezier(0.18, 0.89, 0.32, 1.28) 1.3s; opacity: 0; }
-.anim-layer-5 { animation: dropLayer 0.6s forwards cubic-bezier(0.18, 0.89, 0.32, 1.28) 1.7s; opacity: 0; }
-.anim-layer-6 { animation: dropLayer 0.6s forwards cubic-bezier(0.18, 0.89, 0.32, 1.28) 2.1s; opacity: 0; }
+/* Layered Burger Animation (snappy 0.78s assembly) */
+.prep-svg.prep-active .anim-layer-1 { animation: dropLayer 0.28s forwards cubic-bezier(0.18, 0.89, 0.32, 1.28) 0s; opacity: 0; }
+.prep-svg.prep-active .anim-layer-2 { animation: dropLayer 0.28s forwards cubic-bezier(0.18, 0.89, 0.32, 1.28) 0.1s; opacity: 0; }
+.prep-svg.prep-active .anim-layer-3 { animation: dropLayer 0.28s forwards cubic-bezier(0.18, 0.89, 0.32, 1.28) 0.2s; opacity: 0; }
+.prep-svg.prep-active .anim-layer-4 { animation: dropLayer 0.28s forwards cubic-bezier(0.18, 0.89, 0.32, 1.28) 0.3s; opacity: 0; }
+.prep-svg.prep-active .anim-layer-5 { animation: dropLayer 0.28s forwards cubic-bezier(0.18, 0.89, 0.32, 1.28) 0.4s; opacity: 0; }
+.prep-svg.prep-active .anim-layer-6 { animation: dropLayer 0.28s forwards cubic-bezier(0.18, 0.89, 0.32, 1.28) 0.5s; opacity: 0; }
 
 /* 30-Minute Pickup Countdown Timer */
 .pickup-countdown-box {
