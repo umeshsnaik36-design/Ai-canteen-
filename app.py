@@ -748,6 +748,8 @@ def _order_items_map(db, order_ids):
 # ---------------------------------------------------------------------------
 # Public & Auth Routes
 # ---------------------------------------------------------------------------
+@app.route("/index")
+@app.route("/home")
 @app.route("/")
 def index():
     db = get_db()

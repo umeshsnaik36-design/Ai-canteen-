@@ -574,17 +574,10 @@
   }
 
   if (foodModalRefs.el) {
-    foodModalRefs.el.addEventListener("shown.bs.modal", () => {
-      if (pendingSceneId) {
-        const targetSvg = document.getElementById(pendingSceneId);
-        if (targetSvg) {
-          targetSvg.classList.remove("d-none");
-          restartPrepAnimation(targetSvg);
-        }
-      }
-    });
-
     foodModalRefs.el.addEventListener("hidden.bs.modal", () => {
+      if (typeof window.stopFoodPrepVideo === "function") {
+        window.stopFoodPrepVideo();
+      }
       if (activePrepSvg) {
         activePrepSvg.classList.remove("prep-active");
       }
@@ -650,36 +643,6 @@
       foodModalRefs.addBtnText.textContent = targetInput ? "Add to Cart" : "Order / Add to Cart";
     }
 
-    // Select SVG animation scene according to dish name
-    const n = (name || "").toLowerCase();
-    let targetSceneId = "sceneGeneric";
-    let statusMsg = "Preparing & sizzling on the counter...";
-
-    if (n.includes("dosa") || n.includes("uttapam")) {
-      targetSceneId = "sceneDosa";
-      statusMsg = "Spreading fermented batter on hot cast iron tawa & golden crisp fold...";
-    } else if (n.includes("idli") || n.includes("pongal") || n.includes("upma")) {
-      targetSceneId = "sceneIdli";
-      statusMsg = "Steaming fluffy idlis under pressurized steam canopy...";
-    } else if (n.includes("samosa") || n.includes("bajji") || n.includes("vada") || n.includes("cutlet") || n.includes("puff")) {
-      targetSceneId = "sceneSamosa";
-      statusMsg = "Deep frying crisp golden crust in bubbling spice-infused oil...";
-    } else if (n.includes("burger") || n.includes("sandwich")) {
-      targetSceneId = "sceneBurger";
-      statusMsg = "Stacking freshly toasted buns, crispy veg patty & crisp veggies...";
-    } else if (n.includes("fries")) {
-      targetSceneId = "sceneFries";
-      statusMsg = "Dipping wire fry basket into sizzling oil for extra crispiness...";
-    } else if (n.includes("momo")) {
-      targetSceneId = "sceneMomos";
-      statusMsg = "Steaming tender handcrafted dumplings in bamboo steamer basket...";
-    } else if (n.includes("biryani") || n.includes("pulao") || n.includes("rice") || n.includes("meals") || n.includes("thali") || n.includes("chapati")) {
-      targetSceneId = "sceneBiryani";
-      statusMsg = "Sealing dum handi with aromatic saffron steam and spices...";
-    }
-
-    if (foodModalRefs.animStatus) foodModalRefs.animStatus.textContent = statusMsg;
-
     const modalEl = foodModalRefs.el || document.getElementById("foodDetailModal");
     if (!modalEl) return;
     if (modalEl.parentNode !== document.body) {
@@ -715,15 +678,24 @@
       document.body.classList.add("modal-open");
     }
 
-    showFoodScene(targetSceneId);
+    // Play the crisp 1.0-second part-by-part cooking video for every dish
+    if (typeof window.playFoodPrepVideo === "function") {
+      window.playFoodPrepVideo(name, price);
+    } else {
+      showFoodScene("sceneGeneric");
+    }
   };
 
   // Replay animation button
   const replayBtn = document.getElementById("replayPrepAnimBtn");
   if (replayBtn) {
     replayBtn.addEventListener("click", () => {
-      const visibleSvg = activePrepSvg || document.querySelector(".prep-svg:not(.d-none)");
-      restartPrepAnimation(visibleSvg);
+      if (typeof window.replayFoodPrepVideo === "function") {
+        window.replayFoodPrepVideo();
+      } else {
+        const visibleSvg = activePrepSvg || document.querySelector(".prep-svg:not(.d-none)");
+        restartPrepAnimation(visibleSvg);
+      }
     });
   }
 

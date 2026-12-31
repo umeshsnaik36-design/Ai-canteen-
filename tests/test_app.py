@@ -637,8 +637,9 @@ def test_food_modal_opens_instantly_without_heavy_blur(client):
     assert "food-modal-surface" in dash
     assert "backdrop-filter: blur(20px)" not in dash
     # Static CSS and JS are cache-busted so browsers load updates immediately
-    assert "style.css?v=fast3" in dash
-    assert "app.js?v=fast3" in dash
+    assert "style.css?v=fast4" in dash
+    assert "food_prep_video.js?v=fast4" in dash
+    assert "app.js?v=fast4" in dash
 
     # Verify modal is placed outside <main class="page-shell"> so backdrop never traps it
     pos_main_open = dash.find("<main ")
@@ -646,33 +647,48 @@ def test_food_modal_opens_instantly_without_heavy_blur(client):
     pos_modal = dash.find('id="foodDetailModal"')
     assert pos_modal > pos_main_close and pos_modal > pos_main_open
 
+    # Verify 1.0s part-by-part video stage elements exist in modal
+    assert 'id="foodPrepVideoSvg"' in dash
+    assert 'id="prepVideoProgressFill"' in dash
+    assert 'id="prepStepChips"' in dash
+    assert 'id="prepVideoTimer"' in dash
+    assert 'id="prepVideoDishTag"' in dash
+
     # Verify JS and CSS use lightweight class-toggle animation restart instead of cloneNode
     with open("static/app.js", encoding="utf-8") as f:
         js = f.read()
     assert "restartPrepAnimation" in js
     assert "cloneNode(true)" not in js
     assert "prep-active" in js
+    assert "playFoodPrepVideo" in js
 
     with open("static/style.css", encoding="utf-8") as f:
         css = f.read()
     assert ".food-modal-instant.show .modal-dialog" in css
     assert "touch-action: manipulation;" in css
     assert ".prep-svg:not(.prep-active) *" in css
+    assert "vpBarRun 1s linear forwards" in css
+    assert "0.72s forwards" in css  # Part 5 finishes inside 1.0s (0.72 + 0.24 = 0.96s)
 
 
 def test_home_first_speed_comparison_and_animated_gauges(client):
-    # 1. Opening website root (/) displays Home page directly (HTTP 200, NOT redirect to /login)
-    home_resp = client.get("/", follow_redirects=False)
-    assert home_resp.status_code == 200
-    home = home_resp.get_data(as_text=True)
-    assert "Three Canteen Counters Status" in home
-    assert "Student Login" in home
-    assert "data-speed-gauge" in home
-    assert "data-target-score=" in home
-    assert "speed-gauge-arc" in home
-    assert "speed-gauge-needle" not in home  # Clock stick/needle removed
-    assert "data-replay-gauges" in home
-    assert ">0%</div>" in home  # Starts at 0% before video-style sweep
+    # 1. Opening website root (/), /home, or /index displays Home page directly (HTTP 200, NOT redirect to /login)
+    for path in ("/", "/home", "/index"):
+        home_resp = client.get(path, follow_redirects=False)
+        assert home_resp.status_code == 200
+        home = home_resp.get_data(as_text=True)
+        assert "Three Canteen Counters Status" in home
+        assert "Student Login" in home
+        assert "data-speed-gauge" in home
+        assert "data-target-score=" in home
+        assert "speed-gauge-arc" in home
+        assert "speed-gauge-needle" not in home  # Clock stick/needle removed
+        assert "data-replay-gauges" in home
+        assert ">0%</div>" in home  # Starts at 0% before video-style sweep
+
+    # Login page has a clear 1-tap Home link
+    login_html = client.get("/login").get_data(as_text=True)
+    assert 'href="/"' in login_html
 
     # 2. Clicking AI Queue / Compare Counters from Home page does NOT redirect guests to login
     rec_resp = client.get("/recommend", follow_redirects=False)
@@ -699,12 +715,23 @@ def test_home_first_speed_comparison_and_animated_gauges(client):
     with open("static/app.js", encoding="utf-8") as f:
         js = f.read()
     assert "clearStuckBackdrops" in js
-    assert "shown.bs.modal" in js
     assert "fallback-open" in js
     assert "animateGaugeWidget" in js
     assert "animateSpeedBar" in js
     assert "speed-gauge-needle" not in js
     assert "pageshow" in js
+
+    # 5. Verify all 30 official dishes have custom 1-second 5-part cooking video recipes
+    with open("static/food_prep_video.js", encoding="utf-8") as f:
+        video_js = f.read()
+    req_30_lower = [
+        "idli", "masala dosa", "plain dosa", "set dosa", "rava dosa", "vada", "poori", "upma", "pongal", "uttapam",
+        "samosa", "onion bajji", "mirchi bajji", "veg sandwich", "veg burger", "french fries", "veg puff", "cutlet", "momos", "pani puri",
+        "south indian meals", "north indian meals", "veg thali", "sambar rice", "curd rice", "lemon rice", "tomato rice", "veg pulao", "veg biryani", "chapati with curry",
+    ]
+    for dish in req_30_lower:
+        assert f'"{dish}": makeRecipe(' in video_js, f"Missing 1s video recipe for {dish}"
+
 
 
 
