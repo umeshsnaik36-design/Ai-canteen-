@@ -261,6 +261,14 @@ def init_db(seed_demo_history=True):
           comment TEXT,
           created_at TEXT
         );
+        CREATE TABLE IF NOT EXISTS complaints(
+          id INTEGER PRIMARY KEY,
+          user_id INTEGER NOT NULL,
+          message TEXT NOT NULL,
+          reply TEXT,
+          created_at TEXT,
+          replied_at TEXT
+        );
         CREATE TABLE IF NOT EXISTS favorites(
           id INTEGER PRIMARY KEY,
           user_id INTEGER NOT NULL,
@@ -806,8 +814,12 @@ def dashboard():
     coupons = db.execute("SELECT * FROM coupons WHERE active=1 ORDER BY discount_percent DESC").fetchall()
     reviewed_orders = {r[0] for r in db.execute("SELECT order_id FROM feedback WHERE user_id=? AND order_id IS NOT NULL", (uid,)).fetchall()}
     lockers = get_lockers(db)
+    complaints = db.execute(
+        "SELECT * FROM complaints WHERE user_id=? ORDER BY id DESC LIMIT 5", (uid,)
+    ).fetchall()
     return render_template(
         "student.html",
+        complaints=complaints,
         orders=orders,
         items_map=items_map,
         foods=foods,
@@ -1005,6 +1017,50 @@ def submit_feedback():
     db.commit()
     flash("Thank you for your feedback and rating!", "success")
     return redirect(url_for("dashboard"))
+
+
+@app.route("/api/my-orders")
+@login_required
+def api_my_orders():
+    """Status of the logged-in student's orders; the dashboard polls this for live updates and voice alerts."""
+    rows = get_db().execute("SELECT id, status FROM orders WHERE user_id=?", (session["user_id"],)).fetchall()
+    resp = jsonify({str(r["id"]): r["status"] for r in rows})
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.route("/complaint", methods=["POST"])
+@login_required
+def submit_complaint():
+    message = request.form.get("message", "").strip()[:500]
+    if not message:
+        flash("Please type your complaint or feedback.", "error")
+        return redirect(url_for("dashboard"))
+    db = get_db()
+    db.execute(
+        "INSERT INTO complaints(user_id, message, created_at) VALUES(?,?,?)",
+        (session["user_id"], message, datetime.now().isoformat(timespec="seconds")),
+    )
+    db.commit()
+    flash("Your message was sent to the admin.", "success")
+    return redirect(url_for("dashboard"))
+
+
+@app.route("/admin/complaint/<int:complaint_id>/reply", methods=["POST"])
+@role_required("admin")
+def admin_complaint_reply(complaint_id):
+    reply = request.form.get("reply", "").strip()[:500]
+    db = get_db()
+    row = db.execute("SELECT user_id FROM complaints WHERE id=?", (complaint_id,)).fetchone()
+    if not row or not reply:
+        flash("Complaint not found or reply is empty.", "error")
+        return redirect(url_for("admin"))
+    now_iso = datetime.now().isoformat(timespec="seconds")
+    db.execute("UPDATE complaints SET reply=?, replied_at=? WHERE id=?", (reply, now_iso, complaint_id))
+    log_notification(db, row["user_id"], "in_app", f"Admin replied to your complaint: {reply}", "delivered_in_app", "complaint_reply")
+    db.commit()
+    flash("Reply sent.", "success")
+    return redirect(url_for("admin"))
 
 
 @app.route("/notifications/read", methods=["POST"])
@@ -1207,6 +1263,9 @@ def admin():
     coupons = db.execute("SELECT * FROM coupons ORDER BY code").fetchall()
     locker_events = db.execute("SELECT * FROM locker_events ORDER BY id DESC LIMIT 15").fetchall()
     audit_logs = db.execute("SELECT * FROM audit_logs ORDER BY id DESC LIMIT 15").fetchall()
+    complaints = db.execute(
+        "SELECT c.*, u.name AS student FROM complaints c JOIN users u ON u.id = c.user_id ORDER BY c.id DESC LIMIT 50"
+    ).fetchall()
 
     # Chart payloads for admin dashboard
     daily_rows = db.execute(
@@ -1232,6 +1291,7 @@ def admin():
         coupons=coupons,
         locker_events=locker_events,
         audit_logs=audit_logs,
+        complaints=complaints,
         daily_chart={"labels": [r["day"] for r in daily_rows], "orders": [r["orders"] for r in daily_rows], "revenue": [round(r["revenue"], 2) for r in daily_rows]},
         status_chart={"labels": [r["status"] for r in status_rows], "values": [r["n"] for r in status_rows]},
     )

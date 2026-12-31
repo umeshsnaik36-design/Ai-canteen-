@@ -64,6 +64,7 @@
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#adm-payments" type="button"><i class="bi bi-credit-card me-1"></i>Payments</button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#adm-students" type="button"><i class="bi bi-person-lines-fill me-1"></i>Users</button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#adm-notifs" type="button"><i class="bi bi-bell me-1"></i>Notifications</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#adm-complaints" type="button"><i class="bi bi-chat-left-text me-1"></i>Complaints ({{ complaints|length }})</button></li>
 </ul>
 
 <div class="tab-content">
@@ -506,6 +507,30 @@
           {% endfor %}
         </tbody>
       </table>
+    </div>
+  </div>
+
+  <!-- TAB 8: Complaints and feedback from students -->
+  <div class="tab-pane fade" id="adm-complaints">
+    <div class="card-3d p-4">
+      <h2 class="h5 fw-bold mb-3">Complaints and feedback</h2>
+      {% for c in complaints %}
+      <div class="glass-soft p-3 mb-3">
+        <div class="small"><strong>{{ c.student }}</strong> <span class="text-muted">· {{ c.created_at }}</span></div>
+        <div class="mb-2">{{ c.message }}</div>
+        {% if c.reply %}
+        <div class="small" style="color:var(--brand-primary)"><strong>Your reply:</strong> {{ c.reply }}</div>
+        {% else %}
+        <form method="post" action="{{ url_for('admin_complaint_reply', complaint_id=c.id) }}" class="d-flex gap-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input name="reply" class="form-control form-control-sm" maxlength="500" placeholder="Your reply" required>
+          <button type="submit" class="btn btn-brand btn-sm text-nowrap">Send reply</button>
+        </form>
+        {% endif %}
+      </div>
+      {% else %}
+      <p class="text-muted small mb-0">No complaints yet.</p>
+      {% endfor %}
     </div>
   </div>
 </div>

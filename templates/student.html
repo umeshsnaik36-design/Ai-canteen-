@@ -30,6 +30,19 @@
 </div>
 {% endif %}
 
+<!-- Order-ready banner and voice alert settings -->
+<div id="readyBanner" class="alert alert-success fw-semibold d-none" role="alert"></div>
+<div class="glass-panel p-3 mb-4 d-flex flex-column flex-md-row align-items-md-center gap-2 gap-md-3">
+  <div class="fw-bold"><i class="bi bi-megaphone me-1" style="color:var(--brand-primary)"></i>Voice alert when food is ready</div>
+  <select id="voiceLang" class="form-select form-select-sm w-auto">
+    <option value="both">Kannada and English</option>
+    <option value="kn">Kannada</option>
+    <option value="en">English</option>
+  </select>
+  <button type="button" id="voiceEnable" class="btn btn-brand btn-sm">Enable voice alerts</button>
+  <span class="small text-muted">Tap once so the browser allows sound. Without a Kannada voice on the device, English is used.</span>
+</div>
+
 <!-- Dashboard Section Tabs -->
 <ul class="nav nav-tabs nav-tabs-glass mb-4" id="studentTabs" role="tablist">
   <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-menu" type="button"><i class="bi bi-grid me-1"></i>Order Food</button></li>
@@ -195,11 +208,11 @@
               <span class="mono fw-bold fs-5">Order #{{ o.id }}</span>
               <div class="small text-muted">{{ o.created_at }} · {{ o.counter_name or 'Auto Counter' }}</div>
             </div>
-            <span class="status-pill status-{{ st|lower }}">{{ st }}</span>
+            <span class="status-pill status-{{ st|lower }}" data-live-status="{{ o.id }}">{{ st }}</span>
           </div>
 
           {% if st != 'Cancelled' %}
-          <div class="order-timeline my-3">
+          <div class="order-timeline my-3" data-live-steps="{{ o.id }}">
             {% for lbl in ['Placed', 'Preparing', 'Ready', 'Collected'] %}
             <div class="timeline-step {% if loop.index0 <= step_idx %}done{% endif %}">
               <span class="timeline-dot">{% if loop.index0 <= step_idx %}<i class="bi bi-check"></i>{% else %}{{ loop.index }}{% endif %}</span>
@@ -231,7 +244,7 @@
               <span class="status-pill status-preparing"><i class="bi bi-safe2"></i> Locker {{ o.locker_id }}</span>
               {% endif %}
               {% if st == 'Placed' %}
-              <form method="post" action="{{ url_for('cancel_order', order_id=o.id) }}" onsubmit="return confirm('Cancel Order #{{ o.id }} and restore stock?');">
+              <form method="post" data-live-cancel="{{ o.id }}" action="{{ url_for('cancel_order', order_id=o.id) }}" onsubmit="return confirm('Cancel Order #{{ o.id }} and restore stock?');">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill">Cancel</button>
               </form>
@@ -300,6 +313,23 @@
       You haven't placed any orders yet. Switch to the <strong>Order Food</strong> tab to grab a meal!
     </div>
     {% endif %}
+
+    <!-- Complaint or feedback box -->
+    <div class="glass-panel p-4 mt-4">
+      <h3 class="h5 fw-bold mb-3"><i class="bi bi-chat-left-text me-2" style="color:var(--brand-primary)"></i>Complaint or feedback</h3>
+      <form method="post" action="{{ url_for('submit_complaint') }}" class="d-grid gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <textarea name="message" class="form-control" rows="3" maxlength="500" placeholder="Tell the canteen admin about a problem or idea" required></textarea>
+        <button type="submit" class="btn btn-brand btn-sm justify-self-start">Send to admin</button>
+      </form>
+      {% for c in complaints %}
+      <div class="glass-soft p-3 mt-3 small">
+        <div><strong>You:</strong> {{ c.message }} <span class="text-muted">· {{ c.created_at }}</span></div>
+        {% if c.reply %}<div class="mt-1" style="color:var(--brand-primary)"><strong>Admin reply:</strong> {{ c.reply }}</div>
+        {% else %}<div class="mt-1 text-muted">Waiting for a reply</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
   </div>
 
   <!-- TAB 3: Notifications -->
@@ -332,4 +362,95 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% raw %}
+<script>
+(function () {
+  var STEPS = ["Placed", "Preparing", "Ready", "Collected"];
+  var EN = function (id) { return "Your order " + id + " is ready. Please collect it from the locker using your PIN."; };
+  var KN = function (id) { return "ನಿಮ್ಮ ಆರ್ಡರ್ " + id + " ಸಿದ್ಧವಾಗಿದೆ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪಿನ್ ಬಳಸಿ ಲಾಕರ್‌ನಿಂದ ತೆಗೆದುಕೊಳ್ಳಿ."; };
+  var lang = document.getElementById("voiceLang");
+  var btn = document.getElementById("voiceEnable");
+  var banner = document.getElementById("readyBanner");
+  var synth = window.speechSynthesis;
+  function store(k, v) {
+    try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {}
+    return null;
+  }
+  var enabled = store("voiceEnabled") === "1", activated = false, last = {};
+  lang.value = store("voiceLang") || "both";
+  lang.addEventListener("change", function () { store("voiceLang", lang.value); });
+  if (enabled) btn.textContent = "Voice alerts on";
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+    addEventListener(ev, function () { activated = true; }, { once: true, capture: true });
+  });
+  function hasKn() {
+    return !!synth && synth.getVoices().some(function (v) { return v.lang.toLowerCase().indexOf("kn") === 0; });
+  }
+  function say(text, l) {
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = l;
+    var v = synth.getVoices().find(function (x) { return x.lang.toLowerCase().indexOf(l.slice(0, 2)) === 0; });
+    if (v) u.voice = v;
+    synth.speak(u);
+  }
+  function speak(id) {
+    if (!synth) return;
+    var kn = lang.value !== "en", en = lang.value !== "kn", noKn = kn && !hasKn();
+    synth.cancel();
+    if (en || noKn) say(EN(id), "en-IN");
+    if (kn && !noKn) say(KN(id), "kn-IN");
+  }
+  function announce(id) {
+    banner.classList.remove("d-none");
+    banner.textContent = "Order #" + id + " is ready! / ನಿಮ್ಮ ಆರ್ಡರ್ #" + id + " ಸಿದ್ಧವಾಗಿದೆ! ";
+    var go = document.createElement("a");
+    go.href = "/collect"; go.className = "btn btn-brand btn-sm ms-2"; go.textContent = "Enter PIN";
+    var play = document.createElement("button");
+    play.type = "button"; play.id = "voicePlay"; play.className = "btn btn-glass btn-sm ms-2"; play.textContent = "Play voice";
+    play.addEventListener("click", function () { activated = true; speak(id); });
+    banner.appendChild(go); banner.appendChild(play);
+    if (enabled && activated) speak(id);
+  }
+  btn.addEventListener("click", function () {
+    enabled = true; activated = true; store("voiceEnabled", "1"); btn.textContent = "Voice alerts on";
+    if (synth) {
+      synth.cancel();
+      var kn = lang.value === "kn" && hasKn();
+      say(kn ? "ಧ್ವನಿ ಎಚ್ಚರಿಕೆ ಆನ್ ಆಗಿದೆ" : "Voice alerts are on", kn ? "kn-IN" : "en-IN");
+    }
+  });
+  function poll() {
+    fetch("/api/my-orders", { cache: "no-store", credentials: "same-origin" }).then(function (r) {
+      if (!r.ok) return null; return r.json();
+    }).then(function (d) {
+      if (!d) return;
+      var reload = false;
+      Object.keys(d).forEach(function (id) {
+        var st = d[id], prev = last[id], idx = STEPS.indexOf(st);
+        document.querySelectorAll('[data-live-status="' + id + '"]').forEach(function (e) {
+          e.textContent = st; e.className = "status-pill status-" + st.toLowerCase();
+        });
+        document.querySelectorAll('[data-live-steps="' + id + '"] .timeline-step').forEach(function (e, i) {
+          var done = i <= idx;
+          e.classList.toggle("done", done);
+          var dot = e.querySelector(".timeline-dot");
+          if (dot) dot.innerHTML = done ? '<i class="bi bi-check"></i>' : String(i + 1);
+        });
+        document.querySelectorAll('[data-live-cancel="' + id + '"]').forEach(function (e) { e.hidden = st !== "Placed"; });
+        if (st === "Ready" && (prev !== undefined ? prev !== st : !store("said-" + id))) {
+          store("said-" + id, "1"); announce(id);
+        }
+        if (prev !== undefined && prev !== st && (st === "Collected" || st === "Cancelled")) reload = true;
+        last[id] = st;
+      });
+      if (reload) setTimeout(function () { location.reload(); }, 5000);
+    }).catch(function () {});
+  }
+  poll(); setInterval(poll, 4000);
+})();
+</script>
+{% endraw %}
 {% endblock %}

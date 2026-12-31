@@ -226,3 +226,48 @@ def test_forgot_password_by_sms(client, monkeypatch):
     assert b"Password changed" in post("/reset-password", code=code, **new).data
     assert b"Wrong or expired" in post("/reset-password", code=code, **new).data
     assert b"Incorrect email or password" not in post("/login", email="asha@example.com", password="newpass123").data
+
+
+def test_my_orders_api_requires_login_and_shows_live_status(client):
+    assert client.get("/api/my-orders").status_code in (302, 401, 403)
+    _login(client, "student@canteen.local", "Student@123")
+    tok = _extract_csrf(client.get("/dashboard"))
+    client.post("/order", data={"csrf_token": tok, "food_id": ["1"], "quantity": ["1"], "payment_method": "cash"})
+    r = client.get("/api/my-orders")
+    assert r.status_code == 200 and r.json == {"1": "Placed"}
+    page = client.get("/dashboard").get_data(as_text=True)
+    assert 'data-live-steps="1"' in page and 'id="voiceEnable"' in page
+    client.get("/logout")
+    _login(client, "kitchen@canteen.local", "Kitchen@123")
+    ktok = _extract_csrf(client.get("/kitchen"))
+    client.post("/kitchen/status/1", data={"csrf_token": ktok, "status": "Preparing"})
+    client.get("/logout")
+    _login(client, "student@canteen.local", "Student@123")
+    assert client.get("/api/my-orders").json == {"1": "Preparing"}
+
+
+def test_complaint_box_student_to_admin_reply_and_role_guards(client):
+    _login(client, "student@canteen.local", "Student@123")
+    tok = _extract_csrf(client.get("/dashboard"))
+    assert client.post("/complaint", data={"csrf_token": tok, "message": "   "}, follow_redirects=True).status_code == 200
+    r = client.post("/complaint", data={"csrf_token": tok, "message": "Dosa was cold"}, follow_redirects=True)
+    assert b"sent to the admin" in r.data and b"Waiting for a reply" in r.data
+    client.get("/logout")
+
+    _login(client, "kitchen@canteen.local", "Kitchen@123")
+    ktok = _extract_csrf(client.get("/kitchen"))
+    assert client.post("/admin/complaint/1/reply", data={"csrf_token": ktok, "reply": "x"}).status_code in (302, 403)
+    assert b"Dosa was cold" not in client.get("/kitchen").data
+    client.get("/logout")
+
+    _login(client, "admin@canteen.local", "Admin@123")
+    page = client.get("/admin")
+    assert b"Dosa was cold" in page.data
+    atok = _extract_csrf(page)
+    r = client.post("/admin/complaint/1/reply", data={"csrf_token": atok, "reply": "We will fix it"}, follow_redirects=True)
+    assert b"Reply sent" in r.data
+    client.get("/logout")
+
+    _login(client, "student@canteen.local", "Student@123")
+    dash = client.get("/dashboard").get_data(as_text=True)
+    assert "We will fix it" in dash and "Admin reply" in dash

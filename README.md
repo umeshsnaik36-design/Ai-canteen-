@@ -88,3 +88,9 @@ python -m pytest -v
 ```
 
 Tests verify utility scoring, custom weights, CSRF enforcement, registration/login/role guards, full order → kitchen → locker PIN → collection flow, stock restoration on cancellation, CSV exports, database backup, and honest unconfigured Razorpay rejection.
+
+## Live order tracking, voice alert and complaint box
+
+- **Live progress bar:** the student's order timeline (Placed → Preparing → Ready → Collected) updates by itself every few seconds.
+- **Voice alert:** a student taps *Enable voice alerts* once and chooses Kannada, English or both. When the kitchen marks an order Ready, a banner appears and the browser speaks the message. Kannada needs a Kannada voice on the device; otherwise English is spoken. A *Play voice* button covers browsers that block automatic sound. This is a browser alert, not a phone call.
+- **Complaint box:** students send a message from the Orders tab; the admin replies from the *Complaints* tab and the student sees the reply and an in-app notification.
