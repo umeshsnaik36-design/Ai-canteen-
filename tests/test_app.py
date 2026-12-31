@@ -293,13 +293,25 @@ def test_student_usn_registration_and_profile(client):
     assert r.status_code == 200
     assert b"Registration successful" in r.data
 
-    # Login and verify USN in session & profile
+    # Login and verify student profile details (Name, Phone, Email displayed; USN and branch hidden per request)
     _login(client, "rohan.g@college.edu", "StrongPass123!")
     dash = client.get("/dashboard").get_data(as_text=True)
-    assert "1MS24CS088" in dash
+    assert "Rohan Gupta" in dash
+    assert "+919811223344" in dash
 
     prof = client.get("/profile").get_data(as_text=True)
-    assert "1MS24CS088" in prof
+    assert "Rohan Gupta" in prof
+    assert "+919811223344" in prof
+    assert "rohan.g@college.edu" in prof
+    assert prof.count("USN") == 0
+    assert "Branch" not in prof
+    assert "Department" not in prof
+
+    # Verify database still stores the optional registered USN
+    with app.app_context():
+        db = get_db()
+        u = db.execute("SELECT usn FROM users WHERE email='rohan.g@college.edu'").fetchone()
+        assert u and u["usn"] == "1MS24CS088"
 
 
 def test_three_counters_seeded_and_menu_separation(client):
@@ -556,6 +568,65 @@ def test_food_tap_opens_animation_on_student_dashboard_and_legacy_foods_deactiva
         assert cnt_a >= 10
         assert cnt_b >= 10
         assert cnt_c >= 10
+
+
+def test_unique_food_photos_speed_gauge_and_clean_profile(client):
+    # 1. Verify all 30 food items in the database have distinct image files on disk
+    with app.app_context():
+        db = get_db()
+        foods = db.execute("SELECT id, name, counter_id, image FROM foods WHERE active=1 ORDER BY id").fetchall()
+        req_30_names = [
+            # Counter A
+            "Idli", "Masala Dosa", "Plain Dosa", "Set Dosa", "Rava Dosa", "Vada", "Poori", "Upma", "Pongal", "Uttapam",
+            # Counter B
+            "Samosa", "Onion Bajji", "Mirchi Bajji", "Veg Sandwich", "Veg Burger", "French Fries", "Veg Puff", "Cutlet", "Momos", "Pani Puri",
+            # Counter C
+            "South Indian Meals", "North Indian Meals", "Veg Thali", "Sambar Rice", "Curd Rice", "Lemon Rice", "Tomato Rice", "Veg Pulao", "Veg Biryani", "Chapati with Curry"
+        ]
+        
+        found_foods = [f for f in foods if f["name"] in req_30_names]
+        assert len(found_foods) >= 30, f"Expected at least 30 required foods, found {len(found_foods)}"
+        
+        images_set = set()
+        for f in found_foods:
+            img = f["image"]
+            assert img, f"Food {f['name']} is missing image path"
+            local_path = img.lstrip("/")
+            assert os.path.exists(local_path), f"Image file {local_path} for {f['name']} does not exist on disk"
+            images_set.add(img)
+            
+        assert len(images_set) == 30, f"Expected 30 unique images for the 30 required foods, got {len(images_set)}"
+
+    # 2. Verify homepage displays counter photos, speed gauges, and fastest queue badge
+    home = client.get("/").get_data(as_text=True)
+    assert "counter_tiffin.jpg" in home
+    assert "counter_snacks.jpg" in home
+    assert "counter_lunch.jpg" in home
+    assert "speed-gauge-svg" in home
+    assert "FASTEST QUEUE" in home
+    assert "AI BEST CHOICE" in home
+
+    # 3. Verify student dashboard displays counter photos, speed gauges, and default recommended counter
+    _login(client, "student@canteen.local", "Student@123")
+    dash = client.get("/dashboard").get_data(as_text=True)
+    assert "counter_tiffin.jpg" in dash
+    assert "counter_snacks.jpg" in dash
+    assert "counter_lunch.jpg" in dash
+    assert "speed-gauge-svg" in dash
+    assert "FASTEST QUEUE" in dash
+    assert "data-default-counter=" in dash
+    assert "counter-tabs-bar" in dash
+
+    # 4. Verify student profile does NOT contain USN or Branch/Department
+    prof = client.get("/profile").get_data(as_text=True)
+    assert prof.count("USN") == 0
+    assert "Branch" not in prof
+    assert "Department" not in prof
+    assert "Full Name" in prof
+    assert "Mobile Number" in prof
+    assert "Email Address" in prof
+    assert "Change Password" in prof
+
 
 
 

@@ -17,10 +17,8 @@
         <i class="bi bi-person-fill"></i>
       </div>
       <h2 class="h4 fw-bold mb-1">{{ user.name }}</h2>
-      <p class="small text-muted mb-1">{{ user.email }}</p>
-      {% if user.usn %}
-      <div class="small mono fw-bold mb-2" style="color:var(--brand-primary)"><i class="bi bi-card-heading me-1"></i>USN: {{ user.usn }}</div>
-      {% endif %}
+      <p class="small text-muted mb-1"><i class="bi bi-envelope me-1"></i>{{ user.email }}</p>
+      <p class="small text-muted mb-2"><i class="bi bi-telephone me-1"></i>{{ user.phone }}</p>
       <span class="badge rounded-pill text-bg-success text-capitalize mb-3">{{ user.role }}</span>
       <div class="row g-2 pt-3 border-top" style="border-color:var(--border-glass) !important;">
         <div class="col-6">
@@ -66,16 +64,13 @@
             <input name="name" class="form-control" value="{{ user.name }}" required>
           </div>
           <div class="col-sm-6">
-            <label class="form-label small fw-semibold">University Seat Number (USN)</label>
-            <input name="usn" class="form-control text-uppercase mono" value="{{ user.usn or '' }}" placeholder="e.g. 1MS21CS001">
+            <label class="form-label small fw-semibold">Mobile Number</label>
+            <input name="phone" class="form-control" value="{{ user.phone or '' }}" placeholder="+919876543210" required>
           </div>
-          <div class="col-sm-6">
-            <label class="form-label small fw-semibold">Phone Number</label>
-            <input name="phone" class="form-control" value="{{ user.phone or '' }}" placeholder="+919876543210">
-          </div>
-          <div class="col-sm-6">
-            <label class="form-label small fw-semibold">Department</label>
-            <input name="department" class="form-control" value="{{ user.department or 'Computer Science' }}">
+          <div class="col-12">
+            <label class="form-label small fw-semibold">Email Address</label>
+            <input class="form-control" value="{{ user.email }}" readonly style="background:var(--surface-soft); opacity:0.9;">
+            <div class="form-text small">Email address associated with your student account.</div>
           </div>
           <div class="col-12">
             <label class="form-label small fw-semibold">Preferred Counter (AI Queue Agent)</label>

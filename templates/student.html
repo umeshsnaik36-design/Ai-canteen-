@@ -13,16 +13,11 @@
         <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-shield-check me-1"></i>Verified Student</span>
       </div>
       <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
-        {% if user.usn and user.usn != 'Not set' %}
-        <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 fw-semibold">
-          <i class="bi bi-person-badge me-1"></i>USN: {{ user.usn }}
-        </span>
-        {% endif %}
-        <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle px-3 py-1">
-          <i class="bi bi-building me-1"></i>{{ user.department or 'General Campus' }}
-        </span>
         <span class="badge rounded-pill bg-info-subtle text-info border border-info-subtle px-3 py-1">
           <i class="bi bi-telephone me-1"></i>{{ user.phone }}
+        </span>
+        <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle px-3 py-1">
+          <i class="bi bi-envelope me-1"></i>{{ user.email }}
         </span>
         <span class="badge rounded-pill bg-warning-subtle text-warning border border-warning-subtle px-3 py-1">
           <i class="bi bi-bag-check me-1"></i>{{ active_orders|length }} active order{% if active_orders|length != 1 %}s{% endif %}
@@ -78,49 +73,79 @@
     {% for c in counters %}
     {% set is_best = rec and rec.counter_id == c.id %}
     <div class="col-md-4">
-      <div class="card-3d p-3 h-100 d-flex flex-column justify-content-between {% if is_best %}border-primary shadow-sm{% endif %}" style="position:relative; overflow:hidden;">
-        {% if is_best %}
-        <div style="position:absolute; top:0; right:0; background:var(--brand-primary); color:#fff; font-size:0.68rem; font-weight:700; padding:2px 10px; border-bottom-left-radius:8px; text-transform:uppercase; letter-spacing:0.04em;">
-          <i class="bi bi-star-fill me-1"></i>Recommended
-        </div>
-        {% endif %}
-
-        <div>
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <span class="fs-4">
-              {% if loop.index == 1 %}☕{% elif loop.index == 2 %}🥪{% else %}🍛{% endif %}
+      <div class="card-3d h-100 d-flex flex-column justify-content-between {% if is_best %}border-primary shadow-sm{% endif %}" style="position:relative; overflow:hidden; padding:0;">
+        <!-- Counter Header Photograph -->
+        <div class="position-relative" style="height:140px; overflow:hidden;">
+          <img src="{{ c.image }}" alt="{{ c.name }}" style="width:100%; height:100%; object-fit:cover;" class="counter-card-img">
+          <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.6) 100%);"></div>
+          
+          <!-- Badges on Counter Photo -->
+          <div class="position-absolute top-0 start-0 m-2 d-flex flex-column gap-1">
+            {% if c.is_fastest %}
+            <span class="badge bg-warning text-dark fw-bold px-2 py-1 shadow-sm" style="font-size:0.7rem; letter-spacing:0.04em;">
+              <i class="bi bi-lightning-charge-fill me-1"></i>FASTEST QUEUE
             </span>
-            <div>
-              <h3 class="h6 fw-bold mb-0">{{ c.name }}</h3>
-              <span class="small text-muted">{{ c.specialty or 'Fresh Food' }}</span>
-            </div>
+            {% endif %}
           </div>
-
-          <div class="row g-2 text-center my-2 py-2 rounded-3" style="background:var(--surface-soft);">
-            <div class="col-6 border-end">
-              <div class="fs-4 fw-bold mono" style="color:var(--text-strong);">{{ c.queue_length }}</div>
-              <div class="small text-muted" style="font-size:0.75rem;">Waiting in Line</div>
-            </div>
-            <div class="col-6">
-              <div class="fs-4 fw-bold mono" style="color:var(--brand-primary);">~{{ c.wait_minutes }}m</div>
-              <div class="small text-muted" style="font-size:0.75rem;">Est. Wait Time</div>
-            </div>
+          {% if is_best %}
+          <div class="position-absolute top-0 end-0 m-2">
+            <span class="badge bg-success text-white fw-bold px-2 py-1 shadow-sm" style="font-size:0.7rem; letter-spacing:0.04em;">
+              <i class="bi bi-stars me-1"></i>AI BEST CHOICE
+            </span>
           </div>
+          {% endif %}
 
-          <div class="d-flex justify-content-between align-items-center my-2 small">
-            <span class="text-muted">Queue Status:</span>
-            <span class="badge-queue-status badge-queue-{{ (c.queue_status or 'short')|lower }}">{{ c.queue_status or 'Short' }}</span>
-          </div>
-
-          <div class="d-flex justify-content-between align-items-center small mb-3">
-            <span class="text-muted">Food Availability:</span>
-            <span class="badge bg-success-subtle text-success"><i class="bi bi-check2-circle me-1"></i>{{ c.food_status or 'In Stock' }}</span>
+          <div class="position-absolute bottom-0 start-0 m-2 text-white">
+            <h3 class="h6 fw-bold mb-0 text-white">{{ c.name }}</h3>
+            <span class="small text-white-50" style="font-size:0.75rem;">{{ c.specialty or 'Fresh Food' }}</span>
           </div>
         </div>
 
-        <button type="button" class="btn btn-glass btn-sm w-100 counter-select-btn" data-counter-id="{{ c.id }}">
-          <i class="bi bi-filter me-1"></i>View {{ c.name.split('–')[0]|trim }} Items
-        </button>
+        <div class="p-3 d-flex flex-column flex-grow-1 justify-content-between">
+          <div>
+            <!-- Semi-Circular Speed & Efficiency Gauge Meter -->
+            <div class="counter-gauge-box text-center my-2 p-2 rounded-3" style="background:var(--surface-soft);">
+              <svg viewBox="0 0 100 55" class="speed-gauge-svg" style="width:110px; max-height:58px; overflow:visible;">
+                <path d="M 12 48 A 38 38 0 0 1 88 48" fill="none" stroke="rgba(0,0,0,0.08)" stroke-width="10" stroke-linecap="round"/>
+                <path d="M 12 48 A 38 38 0 0 1 88 48" fill="none" stroke="{% if c.speed_score >= 80 %}#10b981{% elif c.speed_score >= 60 %}#f59e0b{% else %}#ef4444{% endif %}" stroke-width="10" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="{{ '%.1f'|format(119.4 * (1 - c.speed_score / 100)) }}"/>
+              </svg>
+              <div class="gauge-center-stat" style="margin-top:-28px;">
+                <div class="h4 fw-bold mono mb-0" style="color:var(--text-strong);">{{ c.speed_score }}%</div>
+                <div class="small fw-semibold text-muted" style="font-size:0.7rem;">
+                  {% if c.is_fastest %}<span class="text-success"><i class="bi bi-lightning-fill"></i> Fastest Service</span>{% else %}Speed Rating{% endif %}
+                </div>
+              </div>
+            </div>
+
+            <!-- Queue Wait & Food Stats -->
+            <div class="row g-2 text-center my-2 py-2 rounded-3" style="background:var(--surface-soft);">
+              <div class="col-6 border-end">
+                <div class="fs-4 fw-bold mono" style="color:var(--text-strong);">{{ c.queue_length }}</div>
+                <div class="small text-muted" style="font-size:0.75rem;">Waiting in Line</div>
+              </div>
+              <div class="col-6">
+                <div class="fs-4 fw-bold mono" style="color:var(--brand-primary);">~{{ c.wait_minutes }}m</div>
+                <div class="small text-muted" style="font-size:0.75rem;">Est. Wait Time</div>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center my-2 small">
+              <span class="text-muted">Queue Status:</span>
+              <span class="badge-queue-status badge-queue-{{ (c.queue_status or 'short')|lower }}">{{ c.queue_status or 'Short' }}</span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center small mb-3">
+              <span class="text-muted">Food Availability:</span>
+              <span class="badge bg-success-subtle text-success"><i class="bi bi-check2-circle me-1"></i>{{ c.food_status or 'In Stock' }}</span>
+            </div>
+          </div>
+
+          <div class="mt-2 pt-2 border-top" style="border-color:var(--border-glass) !important;">
+            <button type="button" class="btn {% if is_best %}btn-brand{% else %}btn-glass{% endif %} btn-sm w-100 counter-select-btn" data-counter-id="{{ c.id }}">
+              <i class="bi bi-shop me-1"></i>View {{ c.name.split('–')[0]|trim }} Items
+            </button>
+          </div>
+        </div>
       </div>
     </div>
     {% endfor %}
@@ -165,19 +190,22 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
       <!-- Counter Filter Pills Bar -->
+      {% set default_counter_id = (request.args.get('counter') or (rec.counter_id|string if rec and rec.counter_id else '1')) %}
       <div class="glass-panel p-3 mb-3">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-          <div class="d-flex flex-wrap align-items-center gap-2" id="counter-tabs-bar">
+          <div class="d-flex flex-wrap align-items-center gap-2" id="counter-tabs-bar" data-default-counter="{{ default_counter_id }}">
             <span class="small fw-bold text-muted text-uppercase me-1"><i class="bi bi-shop me-1"></i>Counter:</span>
-            <button type="button" class="cat-chip counter-tab-btn active" data-counter-tab="all">All Counters</button>
-            <button type="button" class="cat-chip counter-tab-btn" data-counter-tab="1">
+            <button type="button" class="cat-chip counter-tab-btn {% if default_counter_id == '1' %}active{% endif %}" data-counter-tab="1">
               <i class="bi bi-cup-hot text-warning me-1"></i>Counter A – Tiffin
             </button>
-            <button type="button" class="cat-chip counter-tab-btn" data-counter-tab="2">
+            <button type="button" class="cat-chip counter-tab-btn {% if default_counter_id == '2' %}active{% endif %}" data-counter-tab="2">
               <i class="bi bi-egg-fried text-info me-1"></i>Counter B – Snacks
             </button>
-            <button type="button" class="cat-chip counter-tab-btn" data-counter-tab="3">
+            <button type="button" class="cat-chip counter-tab-btn {% if default_counter_id == '3' %}active{% endif %}" data-counter-tab="3">
               <i class="bi bi-fire text-danger me-1"></i>Counter C – Lunch
+            </button>
+            <button type="button" class="cat-chip counter-tab-btn {% if default_counter_id == 'all' %}active{% endif %}" data-counter-tab="all">
+              All Counters
             </button>
           </div>
           <span class="badge bg-light text-muted border small" id="counter-item-count-badge">Showing {{ foods|length }} items</span>

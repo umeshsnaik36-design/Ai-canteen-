@@ -443,40 +443,40 @@ def init_db(seed_demo_history=True):
     # 30 Required Menu Items (10 in Counter A, 10 in Counter B, 10 in Counter C)
     required_30_foods = [
         # Counter A – Tiffin (id=1)
-        ("Idli", "Tiffin", "Fluffy steamed rice cakes served with aromatic sambar and dual coconut chutneys.", 30.0, 40, "/static/images/foods/idli_vada.jpg", 4, 0, 1, 220, 4.8, 1),
+        ("Idli", "Tiffin", "Fluffy steamed rice cakes served with aromatic sambar and dual coconut chutneys.", 30.0, 40, "/static/images/foods/idli.jpg", 4, 0, 1, 220, 4.8, 1),
         ("Masala Dosa", "Tiffin", "Crispy golden crepe filled with fragrant spiced potato masala, served with sambar & chutney.", 45.0, 35, "/static/images/foods/masala_dosa.jpg", 7, 1, 1, 320, 4.9, 1),
-        ("Plain Dosa", "Tiffin", "Crisp and golden savory crepe cooked on a hot cast iron tawa with fresh churned butter.", 35.0, 30, "/static/images/foods/masala_dosa.jpg", 5, 0, 1, 260, 4.6, 1),
-        ("Set Dosa", "Tiffin", "Stack of three soft and spongy dosas served with creamy vegetable sagu and coconut chutney.", 40.0, 30, "/static/images/foods/masala_dosa.jpg", 6, 0, 1, 290, 4.7, 1),
-        ("Rava Dosa", "Tiffin", "Crispy semolina dosa laced with crushed black pepper, cumin seeds, and fresh green chillies.", 50.0, 25, "/static/images/foods/masala_dosa.jpg", 8, 1, 1, 310, 4.8, 1),
-        ("Vada", "Tiffin", "Golden-fried crispy lentil doughnut fritters with a fluffy interior and crisp outer crust.", 25.0, 45, "/static/images/foods/idli_vada.jpg", 4, 0, 1, 240, 4.7, 1),
-        ("Poori", "Tiffin", "Golden puffed whole wheat pooris served with spiced potato sagu and tangy onion pickle.", 40.0, 35, "/static/images/foods/masala_dosa.jpg", 6, 0, 1, 360, 4.7, 1),
-        ("Upma", "Tiffin", "Warm spiced semolina porridge tempered with roasted mustard seeds, curry leaves and cashews.", 30.0, 25, "/static/images/foods/lemon_rice.jpg", 5, 0, 1, 210, 4.5, 1),
-        ("Pongal", "Tiffin", "Wholesome melted ghee rice and moong dal tempered with black pepper, ginger and crunchy cashews.", 35.0, 25, "/static/images/foods/lemon_rice.jpg", 5, 0, 1, 280, 4.7, 1),
-        ("Uttapam", "Tiffin", "Thick savory rice pancake topped with finely chopped onions, fresh tomatoes and green coriander.", 45.0, 30, "/static/images/foods/masala_dosa.jpg", 7, 0, 1, 290, 4.7, 1),
+        ("Plain Dosa", "Tiffin", "Crisp and golden savory crepe cooked on a hot cast iron tawa with fresh churned butter.", 35.0, 30, "/static/images/foods/plain_dosa.jpg", 5, 0, 1, 260, 4.6, 1),
+        ("Set Dosa", "Tiffin", "Stack of three soft and spongy dosas served with creamy vegetable sagu and coconut chutney.", 40.0, 30, "/static/images/foods/set_dosa.jpg", 6, 0, 1, 290, 4.7, 1),
+        ("Rava Dosa", "Tiffin", "Crispy semolina dosa laced with crushed black pepper, cumin seeds, and fresh green chillies.", 50.0, 25, "/static/images/foods/rava_dosa.jpg", 8, 1, 1, 310, 4.8, 1),
+        ("Vada", "Tiffin", "Golden-fried crispy lentil doughnut fritters with a fluffy interior and crisp outer crust.", 25.0, 45, "/static/images/foods/vada.jpg", 4, 0, 1, 240, 4.7, 1),
+        ("Poori", "Tiffin", "Golden puffed whole wheat pooris served with spiced potato sagu and tangy onion pickle.", 40.0, 35, "/static/images/foods/poori.jpg", 6, 0, 1, 360, 4.7, 1),
+        ("Upma", "Tiffin", "Warm spiced semolina porridge tempered with roasted mustard seeds, curry leaves and cashews.", 30.0, 25, "/static/images/foods/upma.jpg", 5, 0, 1, 210, 4.5, 1),
+        ("Pongal", "Tiffin", "Wholesome melted ghee rice and moong dal tempered with black pepper, ginger and crunchy cashews.", 35.0, 25, "/static/images/foods/pongal.jpg", 5, 0, 1, 280, 4.7, 1),
+        ("Uttapam", "Tiffin", "Thick savory rice pancake topped with finely chopped onions, fresh tomatoes and green coriander.", 45.0, 30, "/static/images/foods/uttapam.jpg", 7, 0, 1, 290, 4.7, 1),
 
         # Counter B – Snacks (id=2)
         ("Samosa", "Snacks", "Flaky pyramid pastries filled with spiced cumin potatoes and green peas, with tamarind dip.", 25.0, 50, "/static/images/foods/samosa_snacks.jpg", 3, 0, 1, 280, 4.7, 2),
-        ("Onion Bajji", "Snacks", "Thin sliced sweet onion rings dipped in spiced gram flour batter and fried until crisp golden.", 30.0, 40, "/static/images/foods/samosa_snacks.jpg", 5, 0, 1, 250, 4.6, 2),
-        ("Mirchi Bajji", "Snacks", "Fresh mild green bhavnagri chillies stuffed with tangy spices, batter-fried and dusted with chaat.", 30.0, 35, "/static/images/foods/samosa_snacks.jpg", 5, 0, 1, 240, 4.6, 2),
-        ("Veg Sandwich", "Snacks", "Toasted double-deck sandwich layered with mint chutney, crisp cucumber, tomatoes and cheese.", 45.0, 30, "/static/images/foods/paneer_roll.jpg", 6, 0, 1, 260, 4.6, 2),
-        ("Veg Burger", "Snacks", "Flame-toasted sesame bun with a spiced vegetable patty, crisp lettuce, cheese, and herb mayo.", 60.0, 30, "/static/images/foods/paneer_roll.jpg", 7, 1, 1, 380, 4.8, 2),
-        ("French Fries", "Snacks", "Crisp golden potato batons tossed in Himalayan rock salt and peri-peri spice with ketchup.", 50.0, 40, "/static/images/foods/samosa_snacks.jpg", 5, 0, 1, 310, 4.7, 2),
-        ("Veg Puff", "Snacks", "Multilayered flaky puff pastry envelope stuffed with savory curried vegetables.", 25.0, 40, "/static/images/foods/samosa_snacks.jpg", 3, 0, 1, 270, 4.5, 2),
-        ("Cutlet", "Snacks", "Crispy crumb-coated spiced vegetable patties seared on the griddle, served with sweet dip.", 35.0, 30, "/static/images/foods/samosa_snacks.jpg", 5, 0, 1, 240, 4.6, 2),
-        ("Momos", "Snacks", "Steamed Tibetan dumplings stuffed with minced cabbage, carrots and ginger, served with chilli dip.", 60.0, 35, "/static/images/foods/idli_vada.jpg", 8, 1, 1, 220, 4.9, 2),
-        ("Pani Puri", "Snacks", "Crisp hollow puris filled with spiced potato-chickpea mash, sweet dates dip, and chilled zesty mint pani.", 35.0, 50, "/static/images/foods/samosa_snacks.jpg", 3, 1, 1, 180, 4.9, 2),
+        ("Onion Bajji", "Snacks", "Thin sliced sweet onion rings dipped in spiced gram flour batter and fried until crisp golden.", 30.0, 40, "/static/images/foods/onion_bajji.jpg", 5, 0, 1, 250, 4.6, 2),
+        ("Mirchi Bajji", "Snacks", "Fresh mild green bhavnagri chillies stuffed with tangy spices, batter-fried and dusted with chaat.", 30.0, 35, "/static/images/foods/mirchi_bajji.jpg", 5, 0, 1, 240, 4.6, 2),
+        ("Veg Sandwich", "Snacks", "Toasted double-deck sandwich layered with mint chutney, crisp cucumber, tomatoes and cheese.", 45.0, 30, "/static/images/foods/veg_sandwich.jpg", 6, 0, 1, 260, 4.6, 2),
+        ("Veg Burger", "Snacks", "Flame-toasted sesame bun with a spiced vegetable patty, crisp lettuce, cheese, and herb mayo.", 60.0, 30, "/static/images/foods/veg_burger.jpg", 7, 1, 1, 380, 4.8, 2),
+        ("French Fries", "Snacks", "Crisp golden potato batons tossed in Himalayan rock salt and peri-peri spice with ketchup.", 50.0, 40, "/static/images/foods/french_fries.jpg", 5, 0, 1, 310, 4.7, 2),
+        ("Veg Puff", "Snacks", "Multilayered flaky puff pastry envelope stuffed with savory curried vegetables.", 25.0, 40, "/static/images/foods/veg_puff.jpg", 3, 0, 1, 270, 4.5, 2),
+        ("Cutlet", "Snacks", "Crispy crumb-coated spiced vegetable patties seared on the griddle, served with sweet dip.", 35.0, 30, "/static/images/foods/veg_cutlet.jpg", 5, 0, 1, 240, 4.6, 2),
+        ("Momos", "Snacks", "Steamed Tibetan dumplings stuffed with minced cabbage, carrots and ginger, served with chilli dip.", 60.0, 35, "/static/images/foods/momos.jpg", 8, 1, 1, 220, 4.9, 2),
+        ("Pani Puri", "Snacks", "Crisp hollow puris filled with spiced potato-chickpea mash, sweet dates dip, and chilled zesty mint pani.", 35.0, 50, "/static/images/foods/pani_puri.jpg", 3, 1, 1, 180, 4.9, 2),
 
         # Counter C – Lunch (id=3)
         ("South Indian Meals", "Lunch", "Traditional banana-leaf style feast with steamed rice, sambar, rasam, kootu, papad & payasam.", 75.0, 30, "/static/images/foods/veg_meals.jpg", 8, 1, 1, 580, 4.9, 3),
-        ("North Indian Meals", "Lunch", "Rich thali with 2 butter chapatis, paneer butter masala, dal makhani, jeera rice & gulab jamun.", 85.0, 25, "/static/images/foods/paneer_butter_masala.jpg", 10, 1, 1, 640, 4.9, 3),
-        ("Veg Thali", "Lunch", "Balanced daily campus thali with steamed rice, dal tadka, seasonal dry sabji, phulkas and curd.", 80.0, 30, "/static/images/foods/veg_meals.jpg", 8, 1, 1, 600, 4.8, 3),
-        ("Sambar Rice", "Lunch", "Slow-simmered tangy sambar rice infused with pure ghee, drumsticks, shallots and curry leaves.", 45.0, 35, "/static/images/foods/lemon_rice.jpg", 5, 0, 1, 360, 4.7, 3),
-        ("Curd Rice", "Lunch", "Cooling tempered curd rice garnished with roasted mustard seeds, ginger, green chillies & pomegranate.", 40.0, 35, "/static/images/foods/lemon_rice.jpg", 4, 0, 1, 290, 4.8, 3),
+        ("North Indian Meals", "Lunch", "Rich thali with 2 butter chapatis, paneer butter masala, dal makhani, jeera rice & gulab jamun.", 85.0, 25, "/static/images/foods/north_indian_meals.jpg", 10, 1, 1, 640, 4.9, 3),
+        ("Veg Thali", "Lunch", "Balanced daily campus thali with steamed rice, dal tadka, seasonal dry sabji, phulkas and curd.", 80.0, 30, "/static/images/foods/veg_thali.jpg", 8, 1, 1, 600, 4.8, 3),
+        ("Sambar Rice", "Lunch", "Slow-simmered tangy sambar rice infused with pure ghee, drumsticks, shallots and curry leaves.", 45.0, 35, "/static/images/foods/sambar_rice.jpg", 5, 0, 1, 360, 4.7, 3),
+        ("Curd Rice", "Lunch", "Cooling tempered curd rice garnished with roasted mustard seeds, ginger, green chillies & pomegranate.", 40.0, 35, "/static/images/foods/curd_rice.jpg", 4, 0, 1, 290, 4.8, 3),
         ("Lemon Rice", "Lunch", "Fragrant turmeric rice tossed with freshly squeezed lemon juice, crunchy peanuts and curry leaves.", 40.0, 30, "/static/images/foods/lemon_rice.jpg", 5, 0, 1, 340, 4.6, 3),
-        ("Tomato Rice", "Lunch", "Spiced South Indian tomato bath cooked with ripe country tomatoes, whole spices and mint.", 45.0, 30, "/static/images/foods/veg_fried_rice.jpg", 5, 0, 1, 350, 4.6, 3),
+        ("Tomato Rice", "Lunch", "Spiced South Indian tomato bath cooked with ripe country tomatoes, whole spices and mint.", 45.0, 30, "/static/images/foods/tomato_rice.jpg", 5, 0, 1, 350, 4.6, 3),
         ("Veg Pulao", "Lunch", "Long-grain basmati rice cooked with garden green peas, carrots, French beans and whole aromatic spices.", 65.0, 30, "/static/images/foods/veg_fried_rice.jpg", 8, 0, 1, 420, 4.7, 3),
-        ("Veg Biryani", "Lunch", "Dum-cooked royal basmati biryani layered with marinated vegetables, saffron milk, fried onions & raita.", 85.0, 25, "/static/images/foods/veg_fried_rice.jpg", 10, 1, 1, 490, 4.9, 3),
-        ("Chapati with Curry", "Lunch", "Three soft hand-rolled whole wheat chapatis served with flavorful vegetable mixed curry & salad.", 50.0, 35, "/static/images/foods/paneer_butter_masala.jpg", 7, 0, 1, 360, 4.7, 3),
+        ("Veg Biryani", "Lunch", "Dum-cooked royal basmati biryani layered with marinated vegetables, saffron milk, fried onions & raita.", 85.0, 25, "/static/images/foods/veg_biryani.jpg", 10, 1, 1, 490, 4.9, 3),
+        ("Chapati with Curry", "Lunch", "Three soft hand-rolled whole wheat chapatis served with flavorful vegetable mixed curry & salad.", 50.0, 35, "/static/images/foods/chapati_curry.jpg", 7, 0, 1, 360, 4.7, 3),
     ]
 
     for fname, fcat, fdesc, fprice, fstock, fimg, fprep, fspec, fveg, fcal, frat, fcid in required_30_foods:
@@ -690,7 +690,13 @@ def _counters_with_load(db):
         ORDER BY c.id
         """
     ).fetchall()
+    counter_images = {
+        1: "/static/images/counters/counter_tiffin.jpg",
+        2: "/static/images/counters/counter_snacks.jpg",
+        3: "/static/images/counters/counter_lunch.jpg",
+    }
     counters = []
+    min_wait = 999.0
     for r in rows:
         c = dict(r)
         q = max(0, int(c.get("queue_length", 0) or 0))
@@ -706,7 +712,16 @@ def _counters_with_load(db):
         tot_cnt = int(c.get("total_foods_count", 0) or 0)
         c["food_available"] = avail_cnt > 0
         c["food_status"] = f"Available ({avail_cnt}/{tot_cnt} items)" if avail_cnt > 0 else "Out of Stock"
+        c["image"] = counter_images.get(c["id"], "/static/images/counters/counter_tiffin.jpg")
+        # Speed & queue efficiency rating (0-100%) for gauge meter visualization
+        speed = max(20, min(99, int(round(100 - (c["wait_minutes"] * 3.2) - (q * 1.5)))))
+        c["speed_score"] = speed
+        if c["food_available"] and c["wait_minutes"] < min_wait:
+            min_wait = c["wait_minutes"]
         counters.append(c)
+
+    for c in counters:
+        c["is_fastest"] = (c["food_available"] and c["wait_minutes"] == min_wait)
     return counters
 
 

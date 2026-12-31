@@ -89,6 +89,11 @@
       else if (cParam.toLowerCase() === "b") activeCounter = "2";
       else if (cParam.toLowerCase() === "c") activeCounter = "3";
       else activeCounter = cParam;
+    } else {
+      const tabsBar = document.getElementById("counter-tabs-bar");
+      if (tabsBar && tabsBar.dataset && tabsBar.dataset.defaultCounter) {
+        activeCounter = tabsBar.dataset.defaultCounter;
+      }
     }
   } catch (e) {}
 
