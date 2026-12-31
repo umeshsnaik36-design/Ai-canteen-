@@ -637,8 +637,14 @@ def test_food_modal_opens_instantly_without_heavy_blur(client):
     assert "food-modal-surface" in dash
     assert "backdrop-filter: blur(20px)" not in dash
     # Static CSS and JS are cache-busted so browsers load updates immediately
-    assert "style.css?v=fast1" in dash
-    assert "app.js?v=fast1" in dash
+    assert "style.css?v=fast2" in dash
+    assert "app.js?v=fast2" in dash
+
+    # Verify modal is placed outside <main class="page-shell"> so backdrop never traps it
+    pos_main_open = dash.find("<main ")
+    pos_main_close = dash.find("</main>")
+    pos_modal = dash.find('id="foodDetailModal"')
+    assert pos_modal > pos_main_close and pos_modal > pos_main_open
 
     # Verify JS and CSS use lightweight class-toggle animation restart instead of cloneNode
     with open("static/app.js", encoding="utf-8") as f:
@@ -652,4 +658,48 @@ def test_food_modal_opens_instantly_without_heavy_blur(client):
     assert ".food-modal-instant.show .modal-dialog" in css
     assert "touch-action: manipulation;" in css
     assert ".prep-svg:not(.prep-active) *" in css
+
+
+def test_home_first_speed_comparison_and_animated_gauges(client):
+    # 1. Opening website root (/) displays Home page directly (HTTP 200, NOT redirect to /login)
+    home_resp = client.get("/", follow_redirects=False)
+    assert home_resp.status_code == 200
+    home = home_resp.get_data(as_text=True)
+    assert "Three Canteen Counters Status" in home
+    assert "Student Login" in home
+    assert "data-speed-gauge" in home
+    assert "data-target-score=" in home
+    assert "speed-gauge-needle" in home
+    assert "data-replay-gauges" in home
+    assert ">0%</div>" in home  # Starts at 0% before video-style sweep
+
+    # 2. Clicking AI Queue / Compare Counters from Home page does NOT redirect guests to login
+    rec_resp = client.get("/recommend", follow_redirects=False)
+    assert rec_resp.status_code == 200
+    rec_html = rec_resp.get_data(as_text=True)
+    assert "AI Queue Speed Rating Comparison" in rec_html
+    assert "data-speed-gauge" in rec_html
+    assert "data-speed-bar=" in rec_html
+    assert "speed-gauge-needle" in rec_html
+    assert "FASTEST" in rec_html
+
+    # 3. Utility API is accessible and exposes speed rating fields
+    api_rec = client.get("/api/recommend")
+    assert api_rec.status_code == 200
+    data = api_rec.get_json()
+    assert data["ranked"]
+    for item in data["ranked"]:
+        assert "speed_score" in item
+        assert "speed_label" in item
+        assert "is_fastest" in item
+
+    # 4. Verify food modal repeat-open safety (body append, backdrop cleanup, fallback close, WAAPI reset)
+    with open("static/app.js", encoding="utf-8") as f:
+        js = f.read()
+    assert "clearStuckBackdrops" in js
+    assert "shown.bs.modal" in js
+    assert "fallback-open" in js
+    assert "animateGaugeWidget" in js
+    assert "animateSpeedBar" in js
+
 

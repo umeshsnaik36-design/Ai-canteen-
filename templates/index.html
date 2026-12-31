@@ -116,12 +116,18 @@
   {% endif %}
 
   <!-- Three Separate Canteen Counters Overview Cards -->
-  <div class="d-flex justify-content-between align-items-center mb-3">
+  {% from "_speed_gauge.html" import speed_gauge %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
-      <h2 class="h4 fw-bold mb-0"><i class="bi bi-shop me-2" style="color:var(--brand-primary);"></i>Three Canteen Counters Status</h2>
-      <p class="text-muted small mb-0">Live queue length, estimated waiting times &amp; food availability across all campus counters.</p>
+      <h2 class="h4 fw-bold mb-0"><i class="bi bi-speedometer2 me-2" style="color:var(--brand-primary);"></i>Three Canteen Counters Status</h2>
+      <p class="text-muted small mb-0">Live queue length, animated speed ratings &amp; food availability across all campus counters.</p>
     </div>
-    <span class="badge bg-light text-dark border"><i class="bi bi-broadcast text-danger me-1"></i>Live Counters</span>
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="btn btn-glass btn-sm" data-replay-gauges title="Replay 0 to rating speed animation">
+        <i class="bi bi-play-circle me-1 text-success"></i>Replay Speed
+      </button>
+      <span class="badge bg-light text-dark border"><i class="bi bi-broadcast text-danger me-1"></i>Live Counters</span>
+    </div>
   </div>
 
   <div class="row g-3">
@@ -158,19 +164,8 @@
 
         <div class="p-3 d-flex flex-column flex-grow-1 justify-content-between">
           <div>
-            <!-- Semi-Circular Speed & Efficiency Gauge Meter -->
-            <div class="counter-gauge-box text-center my-2 p-2 rounded-3" style="background:var(--surface-soft);">
-              <svg viewBox="0 0 100 55" class="speed-gauge-svg" style="width:110px; max-height:58px; overflow:visible;">
-                <path d="M 12 48 A 38 38 0 0 1 88 48" fill="none" stroke="rgba(0,0,0,0.08)" stroke-width="10" stroke-linecap="round"/>
-                <path d="M 12 48 A 38 38 0 0 1 88 48" fill="none" stroke="{% if c.speed_score >= 80 %}#10b981{% elif c.speed_score >= 60 %}#f59e0b{% else %}#ef4444{% endif %}" stroke-width="10" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="{{ '%.1f'|format(119.4 * (1 - c.speed_score / 100)) }}"/>
-              </svg>
-              <div class="gauge-center-stat" style="margin-top:-28px;">
-                <div class="h4 fw-bold mono mb-0" style="color:var(--text-strong);">{{ c.speed_score }}%</div>
-                <div class="small fw-semibold text-muted" style="font-size:0.7rem;">
-                  {% if c.is_fastest %}<span class="text-success"><i class="bi bi-lightning-fill"></i> Fastest Service</span>{% else %}Speed Rating{% endif %}
-                </div>
-              </div>
-            </div>
+            <!-- Animated Semi-Circular Speed Rating Gauge Meter (0 -> Rating) -->
+            {{ speed_gauge(c.speed_score, c.is_fastest, c.speed_label, 'md') }}
 
             <!-- Queue Wait & Food Stats -->
             <div class="row g-2 text-center my-2 py-2 rounded-3" style="background:var(--surface-soft);">

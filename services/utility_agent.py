@@ -105,10 +105,21 @@ def recommend_counter(counters, food_available=True, student_preference=None, we
                 + w["preference"] * preference_score
             )
 
+        speed_score = 0 if not c_food_avail else max(20, min(99, int(round(100 - (wait * 3.2) - (q * 1.5)))))
+        if not c_food_avail:
+            speed_label = "Unavailable"
+        elif speed_score >= 80:
+            speed_label = "Fast"
+        elif speed_score >= 60:
+            speed_label = "Moderate"
+        else:
+            speed_label = "Busy"
+
         entry = {
             "id": c["id"],
             "name": c.get("name", f"Counter {c['id']}"),
             "specialty": specialty or "All",
+            "image": c.get("image", ""),
             "queue_length": q,
             "avg_service_minutes": round(service, 2),
             "max_capacity": max_cap,
@@ -116,6 +127,9 @@ def recommend_counter(counters, food_available=True, student_preference=None, we
             "workload_level": _workload_label(effective_load, max_cap),
             "food_available": bool(c_food_avail),
             "queue_status": "Short" if q <= 5 else ("Medium" if q <= 15 else "Long"),
+            "speed_score": speed_score,
+            "speed_label": speed_label,
+            "is_fastest": False,
             "wait_score": round(wait_score, 1),
             "queue_score": round(queue_score, 1),
             "food_score": round(food_score, 1),
@@ -129,6 +143,11 @@ def recommend_counter(counters, food_available=True, student_preference=None, we
     scored.sort(key=lambda item: (item["food_available"], item["utility"], -item["wait_minutes"]), reverse=True)
     best = scored[0]
     best["recommended"] = True
+    available_waits = [item["wait_minutes"] for item in scored if item["food_available"]]
+    if available_waits:
+        min_wait = min(available_waits)
+        for item in scored:
+            item["is_fastest"] = bool(item["food_available"] and item["wait_minutes"] == min_wait)
 
     wait_display = int(round(best["wait_minutes"])) if round(best["wait_minutes"], 1).is_integer() else best["wait_minutes"]
     display_message = f"Best Counter for You: {best['name']}. Estimated Waiting Time: {wait_display} Minutes."

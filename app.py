@@ -1355,11 +1355,12 @@ def profile():
 # AI Utility-Based Queue Recommendation
 # ---------------------------------------------------------------------------
 @app.route("/recommend", methods=["GET", "POST"])
-@login_required
 def recommend():
     db = get_db()
     counters = _counters_with_load(db)
-    user = db.execute("SELECT preferred_counter_id FROM users WHERE id=?", (session["user_id"],)).fetchone()
+    user = None
+    if session.get("user_id"):
+        user = db.execute("SELECT preferred_counter_id FROM users WHERE id=?", (session["user_id"],)).fetchone()
     pref = request.values.get("preferred_counter_id")
     if pref is None:
         pref = user["preferred_counter_id"] if user else None
@@ -1394,7 +1395,6 @@ def recommend():
 
 
 @app.route("/api/recommend")
-@login_required
 def api_recommend():
     counters = _counters_with_load(get_db())
     pref = request.args.get("preferred_counter_id") or None

@@ -497,41 +497,135 @@
     3: "Counter C – Lunch",
   };
   let activePrepSvg = null;
+  let pendingSceneId = null;
+
+  // Ensure modal always sits directly on <body> so no parent transform can trap it behind a backdrop
+  if (foodModalRefs.el && foodModalRefs.el.parentNode !== document.body) {
+    document.body.appendChild(foodModalRefs.el);
+  }
+
+  function clearStuckBackdrops() {
+    document.querySelectorAll(".modal-backdrop").forEach((bd) => bd.remove());
+    document.body.classList.remove("modal-open");
+    document.body.style.removeProperty("overflow");
+    document.body.style.removeProperty("padding-right");
+  }
+
+  function hideFoodModal() {
+    const modalEl = foodModalRefs.el || document.getElementById("foodDetailModal");
+    if (!modalEl) return;
+    if (typeof bootstrap !== "undefined" && bootstrap.Modal) {
+      const inst = bootstrap.Modal.getInstance(modalEl) || foodModalInstance;
+      if (inst) {
+        try {
+          inst.hide();
+        } catch (e) {}
+      }
+    }
+    // Always ensure fallback state & stuck backdrop cannot linger
+    setTimeout(() => {
+      if (!modalEl.classList.contains("show")) {
+        modalEl.classList.remove("fallback-open");
+        modalEl.style.display = "none";
+        modalEl.setAttribute("aria-hidden", "true");
+        modalEl.removeAttribute("aria-modal");
+        clearStuckBackdrops();
+        if (activePrepSvg) activePrepSvg.classList.remove("prep-active");
+      }
+    }, 60);
+  }
 
   function restartPrepAnimation(svgEl) {
     if (!svgEl) return;
     svgEl.classList.remove("prep-active");
-    void svgEl.getBoundingClientRect();
-    svgEl.classList.add("prep-active");
+    // Reset Web Animations API instances if supported so replays always start at frame 0
+    if (typeof svgEl.getAnimations === "function") {
+      try {
+        svgEl.getAnimations({ subtree: true }).forEach((anim) => {
+          try {
+            anim.cancel();
+          } catch (e) {}
+        });
+      } catch (e) {}
+    }
+    // Force clean reflow and re-enable animation on next frame so repeated opens always play
+    void svgEl.offsetWidth;
+    requestAnimationFrame(() => {
+      if (!svgEl.classList.contains("d-none")) {
+        svgEl.classList.add("prep-active");
+      }
+    });
   }
 
   function showFoodScene(targetSceneId) {
-    if (activePrepSvg && activePrepSvg.id !== targetSceneId) {
-      activePrepSvg.classList.remove("prep-active");
-      activePrepSvg.classList.add("d-none");
-    } else if (!activePrepSvg) {
-      foodModalRefs.svgs.forEach((svg) => {
-        if (svg.id !== targetSceneId) {
-          svg.classList.remove("prep-active");
-          svg.classList.add("d-none");
-        }
-      });
-    }
+    pendingSceneId = targetSceneId;
+    foodModalRefs.svgs.forEach((svg) => {
+      if (svg.id !== targetSceneId) {
+        svg.classList.remove("prep-active");
+        svg.classList.add("d-none");
+      }
+    });
     const targetSvg = document.getElementById(targetSceneId);
     if (targetSvg) {
       targetSvg.classList.remove("d-none");
-      restartPrepAnimation(targetSvg);
       activePrepSvg = targetSvg;
+      restartPrepAnimation(targetSvg);
     }
   }
 
   if (foodModalRefs.el) {
+    foodModalRefs.el.addEventListener("shown.bs.modal", () => {
+      if (pendingSceneId) {
+        const targetSvg = document.getElementById(pendingSceneId);
+        if (targetSvg) {
+          targetSvg.classList.remove("d-none");
+          restartPrepAnimation(targetSvg);
+        }
+      }
+    });
+
     foodModalRefs.el.addEventListener("hidden.bs.modal", () => {
       if (activePrepSvg) {
         activePrepSvg.classList.remove("prep-active");
       }
+      foodModalRefs.el.classList.remove("fallback-open");
+      if (!document.querySelector(".modal.show")) {
+        clearStuckBackdrops();
+      }
+    });
+
+    // Guarantee dismiss buttons and backdrop clicks always close cleanly on repeat opens
+    foodModalRefs.el.querySelectorAll('[data-bs-dismiss="modal"]').forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        if (typeof bootstrap === "undefined" || !bootstrap.Modal) {
+          e.preventDefault();
+        }
+        hideFoodModal();
+      });
+    });
+
+    foodModalRefs.el.addEventListener("click", (e) => {
+      if (e.target === foodModalRefs.el && (typeof bootstrap === "undefined" || !bootstrap.Modal || foodModalRefs.el.classList.contains("fallback-open"))) {
+        hideFoodModal();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && foodModalRefs.el.classList.contains("fallback-open")) {
+        hideFoodModal();
+      }
     });
   }
+
+  // Keyboard support for accessible food card tapping
+  document.querySelectorAll(".food-interactive-card").forEach((card) => {
+    card.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        card.click();
+      }
+    });
+  });
 
   window.openFoodModal = function (id, name, price, image, stock, desc, prep, category, calories, counterId) {
     activeModalFood = { id: id, name: name, price: price, stock: stock, counterId: counterId };
@@ -586,14 +680,41 @@
 
     if (foodModalRefs.animStatus) foodModalRefs.animStatus.textContent = statusMsg;
 
-    // Open modal synchronously first for instant visual response, then trigger scene playback immediately
     const modalEl = foodModalRefs.el || document.getElementById("foodDetailModal");
-    if (modalEl && typeof bootstrap !== "undefined" && bootstrap.Modal) {
-      if (!foodModalInstance) {
-        foodModalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
-      }
-      foodModalInstance.show();
+    if (!modalEl) return;
+    if (modalEl.parentNode !== document.body) {
+      document.body.appendChild(modalEl);
     }
+
+    // Remove any orphaned backdrops before opening again
+    if (!modalEl.classList.contains("show")) {
+      clearStuckBackdrops();
+    }
+
+    if (typeof bootstrap !== "undefined" && bootstrap.Modal) {
+      try {
+        foodModalInstance = bootstrap.Modal.getOrCreateInstance(modalEl, { backdrop: true, keyboard: true });
+        if (foodModalInstance._isTransitioning) {
+          foodModalInstance._isTransitioning = false;
+        }
+        modalEl.style.display = "block";
+        foodModalInstance.show();
+      } catch (err) {
+        modalEl.classList.add("show", "fallback-open");
+        modalEl.style.display = "block";
+        modalEl.setAttribute("aria-modal", "true");
+        modalEl.removeAttribute("aria-hidden");
+        document.body.classList.add("modal-open");
+      }
+    } else {
+      // Safe fallback when Bootstrap JS CDN is slow or offline
+      modalEl.classList.add("show", "fallback-open");
+      modalEl.style.display = "block";
+      modalEl.setAttribute("aria-modal", "true");
+      modalEl.removeAttribute("aria-hidden");
+      document.body.classList.add("modal-open");
+    }
+
     showFoodScene(targetSceneId);
   };
 
@@ -637,11 +758,7 @@
           qtyInp.value = Math.min(maxStock, currentVal + qtyToAdd);
           recalculateCart();
         }
-        const modalEl = document.getElementById("foodDetailModal");
-        if (modalEl && typeof bootstrap !== "undefined" && bootstrap.Modal) {
-          const inst = bootstrap.Modal.getInstance(modalEl);
-          if (inst) inst.hide();
-        }
+        hideFoodModal();
       } else {
         // From homepage: direct to dashboard or login
         const isUserLoggedIn = document.body.getAttribute("data-logged-in") === "true";
@@ -651,6 +768,123 @@
           window.location.href = `/login`;
         }
       }
+    });
+  }
+
+  // 13. Animated Video-Style Speedometer Gauges & Speed Comparison Bars (0 -> Target Rating)
+  const GAUGE_ARC_LENGTH = 144.5;
+
+  function speedColorForValue(v) {
+    if (v >= 75) return "#10b981";
+    if (v >= 45) return "#f59e0b";
+    return "#ef4444";
+  }
+
+  function renderGaugeFrame(widget, value) {
+    const clamped = Math.max(0, Math.min(100, value));
+    const arc = widget.querySelector(".speed-gauge-arc");
+    const needle = widget.querySelector(".speed-gauge-needle");
+    const needleShape = widget.querySelector(".speed-gauge-needle-shape");
+    const valEl = widget.querySelector(".speed-gauge-value");
+    const color = speedColorForValue(clamped);
+
+    if (arc) {
+      arc.style.strokeDashoffset = (GAUGE_ARC_LENGTH * (1 - clamped / 100)).toFixed(2);
+      arc.style.stroke = color;
+    }
+    if (needle) {
+      const deg = -90 + (clamped / 100) * 180;
+      needle.setAttribute("transform", `translate(60,58) rotate(${deg.toFixed(2)})`);
+    }
+    if (needleShape) {
+      needleShape.setAttribute("fill", color);
+    }
+    if (valEl) {
+      valEl.textContent = `${Math.round(clamped)}%`;
+    }
+  }
+
+  function animateGaugeWidget(widget, durationMs = 1350, delayMs = 0) {
+    const target = Math.max(0, Math.min(100, parseFloat(widget.getAttribute("data-target-score") || "0") || 0));
+    if (widget._speedRaf) cancelAnimationFrame(widget._speedRaf);
+    if (widget._speedTimer) clearTimeout(widget._speedTimer);
+
+    if (prefersReduced || target === 0) {
+      renderGaugeFrame(widget, target);
+      return;
+    }
+
+    renderGaugeFrame(widget, 0);
+    widget._speedTimer = setTimeout(() => {
+      const start = performance.now();
+      function easeOutBackSoft(t) {
+        // Silky speedometer sweep with gentle micro-overshoot then settle
+        const c1 = 0.85;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      }
+      function step(now) {
+        const progress = Math.min(1, (now - start) / durationMs);
+        const eased = Math.min(1.03, Math.max(0, easeOutBackSoft(progress)));
+        const current = progress >= 1 ? target : target * eased;
+        renderGaugeFrame(widget, current);
+        if (progress < 1) {
+          widget._speedRaf = requestAnimationFrame(step);
+        } else {
+          renderGaugeFrame(widget, target);
+        }
+      }
+      widget._speedRaf = requestAnimationFrame(step);
+    }, delayMs);
+  }
+
+  function animateSpeedBar(barEl, durationMs = 1250, delayMs = 0) {
+    const target = Math.max(0, Math.min(100, parseFloat(barEl.getAttribute("data-speed-bar") || "0") || 0));
+    const row = barEl.closest(".speed-compare-row");
+    const valEl = row ? row.querySelector("[data-speed-bar-val]") : null;
+    if (barEl._barRaf) cancelAnimationFrame(barEl._barRaf);
+    if (barEl._barTimer) clearTimeout(barEl._barTimer);
+
+    if (prefersReduced || target === 0) {
+      barEl.style.width = `${target}%`;
+      if (valEl) valEl.textContent = `${Math.round(target)}%`;
+      return;
+    }
+
+    barEl.style.width = "0%";
+    if (valEl) valEl.textContent = "0%";
+    barEl._barTimer = setTimeout(() => {
+      const start = performance.now();
+      function step(now) {
+        const progress = Math.min(1, (now - start) / durationMs);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = target * eased;
+        barEl.style.width = `${current.toFixed(1)}%`;
+        if (valEl) valEl.textContent = `${Math.round(current)}%`;
+        if (progress < 1) {
+          barEl._barRaf = requestAnimationFrame(step);
+        } else {
+          barEl.style.width = `${target}%`;
+          if (valEl) valEl.textContent = `${Math.round(target)}%`;
+        }
+      }
+      barEl._barRaf = requestAnimationFrame(step);
+    }, delayMs);
+  }
+
+  const speedGauges = Array.from(document.querySelectorAll("[data-speed-gauge]"));
+  const speedBars = Array.from(document.querySelectorAll("[data-speed-bar]"));
+
+  function runAllSpeedSweeps() {
+    speedGauges.forEach((g, idx) => animateGaugeWidget(g, 1350, idx * 140));
+    speedBars.forEach((b, idx) => animateSpeedBar(b, 1250, idx * 120));
+  }
+
+  if (speedGauges.length || speedBars.length) {
+    // Trigger immediately on page open so user sees 0 -> rating video sweep right away
+    requestAnimationFrame(() => runAllSpeedSweeps());
+    document.querySelectorAll("[data-replay-gauges]").forEach((btn) => {
+      btn.addEventListener("click", () => runAllSpeedSweeps());
     });
   }
 

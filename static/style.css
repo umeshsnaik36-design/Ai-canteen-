@@ -279,14 +279,14 @@ body {
   color: var(--brand-primary);
 }
 
-/* Main Page Transition */
+/* Main Page Transition (no persistent transform so modals always stack above backdrop) */
 .page-shell {
-  animation: pageReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pageReveal 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes pageReveal {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; }
 }
 
 /* Glassmorphism Surfaces */
@@ -1088,11 +1088,70 @@ body {
 /* ==========================================================================
    Food Details Modal & CSS/SVG Preparation Animations (Instant Open)
    ========================================================================== */
+.modal-backdrop {
+  z-index: 1050;
+}
+
+.modal,
+.food-modal-instant {
+  z-index: 1060;
+}
+
 .food-modal-surface {
   background: var(--surface-solid);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   color: var(--text-primary);
+}
+
+.food-modal-instant.show {
+  background: rgba(15, 23, 42, 0.56);
+}
+
+.food-modal-instant.fallback-open {
+  display: block !important;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: rgba(15, 23, 42, 0.56);
+}
+
+/* Speed Rating Gauge & Comparison Bar Styles */
+.speed-gauge-widget {
+  position: relative;
+  border: 1px solid var(--border-glass);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.speed-gauge-widget:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.speed-gauge-arc {
+  will-change: stroke-dashoffset;
+}
+
+.speed-gauge-needle {
+  will-change: transform;
+}
+
+.speed-track-bar {
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border-glass);
+  overflow: hidden;
+  position: relative;
+}
+
+.speed-track-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ef4444 0%, #f59e0b 52%, #10b981 100%);
+  background-size: 100% 100%;
+  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.28);
+  will-change: width;
 }
 
 @keyframes modalInstantPop {

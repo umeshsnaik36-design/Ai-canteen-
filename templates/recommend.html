@@ -1,38 +1,176 @@
 {% extends "base.html" %}
-{% block title %}AI Queue Recommendation{% endblock %}
+{% block title %}AI Queue Speed Comparison{% endblock %}
 
 {% block content %}
+{% from "_speed_gauge.html" import speed_gauge %}
+{% set best_entry = (result.ranked[0] if result and result.ranked else none) %}
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
   <div>
-    <h1 class="h2 fw-bold mb-1"><i class="bi bi-cpu-fill me-2" style="color:var(--brand-primary)"></i>Utility-Based AI Queue Agent</h1>
-    <p class="text-muted small mb-0">Transparent weighted scoring evaluates waiting time, queue length, food availability, workload, and your preference.</p>
+    <h1 class="h2 fw-bold mb-1"><i class="bi bi-speedometer2 me-2" style="color:var(--brand-primary)"></i>AI Queue Speed Rating Comparison</h1>
+    <p class="text-muted small mb-0">Live speedometer comparison across Counter A, B &amp; C — wait time, queue length, food availability, workload &amp; preference.</p>
   </div>
-  <a href="{{ url_for('dashboard') }}" class="btn btn-glass btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Menu</a>
+  <div class="d-flex gap-2">
+    <button type="button" class="btn btn-glass btn-sm" data-replay-gauges title="Replay 0 to rating speed animation">
+      <i class="bi bi-play-circle me-1 text-success"></i>Replay Speed
+    </button>
+    <a href="{{ url_for('dashboard') if current_user else url_for('index') }}" class="btn btn-glass btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>{{ 'Back to Menu' if current_user else 'Back to Home' }}
+    </a>
+  </div>
 </div>
 
-<!-- Top Recommendation Highlight Card -->
+<!-- Top Recommendation Highlight Card with Large Animated Speedometer -->
 {% if result and result.counter_name %}
-<div class="card-3d p-4 p-md-5 mb-4" style="background: linear-gradient(135deg, rgba(16,185,129,0.16), rgba(245,158,11,0.12));">
+<div class="card-3d p-4 p-md-5 mb-4" style="background: linear-gradient(135deg, rgba(16,185,129,0.14), rgba(245,158,11,0.10));">
   <div class="row align-items-center g-4">
-    <div class="col-lg-8">
-      <span class="status-pill status-ready mb-2"><i class="bi bi-trophy-fill"></i> Optimal Counter Selected</span>
+    <div class="col-lg-7">
+      <span class="status-pill status-ready mb-2"><i class="bi bi-lightning-charge-fill"></i> Fastest &amp; Optimal Counter Selected</span>
       <h2 class="display-6 fw-bold mb-2">{{ result.counter_name }}</h2>
       <p class="mb-3" style="color:var(--text-secondary)">{{ result.reason }}</p>
-      <div class="utility-meter mb-2" style="max-width:440px;">
-        <div class="utility-meter-fill" style="width: {{ result.utility }}%;"></div>
+      <div class="d-flex flex-wrap gap-3 align-items-center mb-3">
+        <div class="glass-soft px-3 py-2">
+          <span class="small text-muted d-block">Utility Score</span>
+          <strong class="mono fs-5" style="color:var(--brand-primary)">{{ '%.1f'|format(result.utility) }}/100</strong>
+        </div>
+        <div class="glass-soft px-3 py-2">
+          <span class="small text-muted d-block">Est. Wait</span>
+          <strong class="mono fs-5 text-warning">{{ result.wait_minutes }} min</strong>
+        </div>
+        {% if best_entry %}
+        <div class="glass-soft px-3 py-2">
+          <span class="small text-muted d-block">Speed Tier</span>
+          <strong class="fs-6 text-success"><i class="bi bi-speedometer2 me-1"></i>{{ best_entry.speed_label }}</strong>
+        </div>
+        {% endif %}
       </div>
       <div class="small text-muted">Formula: <code>U = {{ result.weights.wait }}·Wait + {{ result.weights.queue }}·Queue + {{ result.weights.food }}·Food + {{ result.weights.workload }}·Workload + {{ result.weights.preference }}·Pref</code></div>
     </div>
-    <div class="col-lg-4 text-lg-end">
-      <div class="glass-panel d-inline-block p-4 text-center">
-        <div class="small text-muted fw-bold text-uppercase">Utility Score</div>
-        <div class="mono display-5 fw-bold" style="color:var(--brand-primary)">{{ '%.1f'|format(result.utility) }}<span class="fs-5 text-muted">/100</span></div>
-        <div class="mt-2 fw-semibold"><i class="bi bi-clock-history text-warning me-1"></i>Est. Wait: <span class="mono">{{ result.wait_minutes }} min</span></div>
+    <div class="col-lg-5 text-center">
+      {% if best_entry %}
+      <div class="glass-panel d-inline-block p-3 px-4 text-center" style="min-width:230px;">
+        <div class="small text-muted fw-bold text-uppercase mb-1">Top Speed Rating</div>
+        {{ speed_gauge(best_entry.speed_score, best_entry.is_fastest, best_entry.speed_label, 'lg') }}
       </div>
+      {% endif %}
     </div>
   </div>
 </div>
 {% endif %}
+
+<!-- Live Speed Rating Leaderboard Bars (0 -> Target Rating) -->
+<div class="glass-panel p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h3 class="h6 fw-bold mb-0"><i class="bi bi-bar-chart-steps me-2" style="color:var(--brand-primary)"></i>Counter Speed Rating Comparison (0% – 100%)</h3>
+    <span class="small text-muted">Higher rating = shorter wait &amp; faster service</span>
+  </div>
+  <div class="d-grid gap-3">
+    {% for c in result.ranked %}
+    <div class="speed-compare-row">
+      <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-1">
+        <div class="d-flex align-items-center gap-2">
+          <span class="fw-bold">{{ c.name }}</span>
+          {% if c.is_fastest %}<span class="badge bg-warning text-dark" style="font-size:0.68rem;"><i class="bi bi-lightning-charge-fill me-1"></i>FASTEST</span>{% endif %}
+          {% if c.recommended %}<span class="badge bg-success text-white" style="font-size:0.68rem;"><i class="bi bi-stars me-1"></i>BEST</span>{% endif %}
+        </div>
+        <div class="small mono">
+          <span class="fw-bold speed-bar-value" data-speed-bar-val="{{ c.speed_score }}">0%</span>
+          <span class="text-muted ms-2">· {{ c.queue_length }} waiting · ~{{ c.wait_minutes }}m</span>
+        </div>
+      </div>
+      <div class="speed-track-bar">
+        <div class="speed-track-fill" data-speed-bar="{{ c.speed_score }}" style="width:0%;"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Counter Comparison 3D Speedometer Cards -->
+<div class="row g-4 mb-4">
+  {% for c in result.ranked %}
+  <div class="col-md-4">
+    <article class="card-3d h-100 d-flex flex-column justify-content-between {% if c.recommended %}border-success border-2{% endif %}" style="padding:0; overflow:hidden;">
+      {% if c.image %}
+      <div class="position-relative" style="height:125px; overflow:hidden;">
+        <img src="{{ c.image }}" alt="{{ c.name }}" style="width:100%; height:100%; object-fit:cover;">
+        <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.62) 100%);"></div>
+        <div class="position-absolute top-0 start-0 m-2">
+          {% if c.is_fastest %}
+          <span class="badge bg-warning text-dark fw-bold px-2 py-1" style="font-size:0.68rem;"><i class="bi bi-lightning-charge-fill me-1"></i>FASTEST QUEUE</span>
+          {% endif %}
+        </div>
+        {% if c.recommended %}
+        <div class="position-absolute top-0 end-0 m-2">
+          <span class="badge bg-success text-white fw-bold px-2 py-1" style="font-size:0.68rem;"><i class="bi bi-stars me-1"></i>AI BEST CHOICE</span>
+        </div>
+        {% endif %}
+        <div class="position-absolute bottom-0 start-0 m-2 text-white">
+          <h3 class="h6 fw-bold mb-0 text-white">{{ c.name }}</h3>
+          <span class="small text-white-50" style="font-size:0.75rem;">{{ c.specialty }}</span>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="p-3 p-md-4 d-flex flex-column flex-grow-1 justify-content-between">
+        <div>
+          {% if not c.image %}
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <h3 class="h5 fw-bold mb-0">{{ c.name }}</h3>
+              <div class="small text-muted">{{ c.specialty }}</div>
+            </div>
+            {% if c.recommended %}
+            <span class="status-pill status-ready"><i class="bi bi-check-circle-fill"></i> Best</span>
+            {% endif %}
+          </div>
+          {% endif %}
+
+          <!-- Animated Speed Rating Gauge (0 -> Target) -->
+          {{ speed_gauge(c.speed_score, c.is_fastest, c.speed_label, 'md') }}
+
+          <div class="row g-2 text-center my-2 py-2 rounded-3" style="background:var(--surface-soft);">
+            <div class="col-4 border-end">
+              <div class="fw-bold mono" style="color:var(--text-strong);">{{ c.queue_length }}</div>
+              <div class="small text-muted" style="font-size:0.68rem;">Waiting</div>
+            </div>
+            <div class="col-4 border-end">
+              <div class="fw-bold mono" style="color:var(--brand-primary);">~{{ c.wait_minutes }}m</div>
+              <div class="small text-muted" style="font-size:0.68rem;">Wait</div>
+            </div>
+            <div class="col-4">
+              <div class="fw-bold mono text-success">{{ '%.0f'|format(c.utility) }}</div>
+              <div class="small text-muted" style="font-size:0.68rem;">Utility</div>
+            </div>
+          </div>
+
+          <div class="small d-grid gap-1 text-muted mt-2">
+            <div class="d-flex justify-content-between"><span>Avg Service Time</span><strong class="mono">{{ c.avg_service_minutes }} min</strong></div>
+            <div class="d-flex justify-content-between"><span>Workload Level</span><strong>{{ c.workload_level }}</strong></div>
+            <hr class="my-1 opacity-25">
+            <div class="d-flex justify-content-between"><span>Wait Score</span><span class="mono">{{ c.wait_score }}</span></div>
+            <div class="d-flex justify-content-between"><span>Queue Score</span><span class="mono">{{ c.queue_score }}</span></div>
+            <div class="d-flex justify-content-between"><span>Food Score</span><span class="mono">{{ c.food_score }}</span></div>
+            <div class="d-flex justify-content-between"><span>Workload Score</span><span class="mono">{{ c.workload_score }}</span></div>
+            <div class="d-flex justify-content-between"><span>Preference Score</span><span class="mono">{{ c.preference_score }}</span></div>
+          </div>
+        </div>
+
+        <div class="mt-3 pt-2 border-top" style="border-color:var(--border-glass) !important;">
+          {% if current_user %}
+          <a href="{{ url_for('dashboard', counter=c.id) }}" class="btn {% if c.recommended %}btn-brand{% else %}btn-glass{% endif %} btn-sm w-100">
+            <i class="bi bi-shop me-1"></i>Open {{ c.name.split('–')[0]|trim }} Menu
+          </a>
+          {% else %}
+          <a href="{{ url_for('login', counter=c.id) }}" class="btn {% if c.recommended %}btn-brand{% else %}btn-glass{% endif %} btn-sm w-100">
+            <i class="bi bi-box-arrow-in-right me-1"></i>Login to Order {{ c.name.split('–')[0]|trim }}
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+  </div>
+  {% endfor %}
+</div>
 
 <!-- Interactive Preference & Weight Tuner -->
 <form method="get" action="{{ url_for('recommend') }}" class="glass-panel p-4 mb-4">
@@ -95,50 +233,6 @@
       <canvas id="utilityBreakdownChart" height="220"></canvas>
     </div>
   </div>
-</div>
-
-<!-- Counter Comparison 3D Cards -->
-<div class="row g-4 mb-4">
-  {% for c in result.ranked %}
-  <div class="col-md-4">
-    <article class="card-3d p-4 h-100 {% if c.recommended %}border-success border-2{% endif %}">
-      <div class="d-flex justify-content-between align-items-start mb-2">
-        <div>
-          <h3 class="h5 fw-bold mb-0">{{ c.name }}</h3>
-          <div class="small text-muted">{{ c.specialty }}</div>
-        </div>
-        {% if c.recommended %}
-        <span class="status-pill status-ready"><i class="bi bi-check-circle-fill"></i> Best</span>
-        {% endif %}
-      </div>
-
-      <div class="d-flex justify-content-between align-items-baseline my-3">
-        <div>
-          <div class="small text-muted">Utility</div>
-          <div class="mono h3 fw-bold mb-0" style="color:var(--brand-primary)">{{ '%.1f'|format(c.utility) }}</div>
-        </div>
-        <div class="text-end">
-          <div class="small text-muted">Est. Wait</div>
-          <div class="mono h5 fw-bold mb-0">{{ c.wait_minutes }} min</div>
-        </div>
-      </div>
-
-      <div class="utility-meter mb-3"><div class="utility-meter-fill" style="width:{{ c.utility }}%"></div></div>
-
-      <div class="small d-grid gap-1 text-muted">
-        <div class="d-flex justify-content-between"><span>Queue Length</span><strong class="mono">{{ c.queue_length }} people</strong></div>
-        <div class="d-flex justify-content-between"><span>Avg Service Time</span><strong class="mono">{{ c.avg_service_minutes }} min</strong></div>
-        <div class="d-flex justify-content-between"><span>Workload Level</span><strong>{{ c.workload_level }}</strong></div>
-        <hr class="my-1 opacity-25">
-        <div class="d-flex justify-content-between"><span>Wait Score</span><span class="mono">{{ c.wait_score }}</span></div>
-        <div class="d-flex justify-content-between"><span>Queue Score</span><span class="mono">{{ c.queue_score }}</span></div>
-        <div class="d-flex justify-content-between"><span>Food Score</span><span class="mono">{{ c.food_score }}</span></div>
-        <div class="d-flex justify-content-between"><span>Workload Score</span><span class="mono">{{ c.workload_score }}</span></div>
-        <div class="d-flex justify-content-between"><span>Preference Score</span><span class="mono">{{ c.preference_score }}</span></div>
-      </div>
-    </article>
-  </div>
-  {% endfor %}
 </div>
 
 <div class="notice-banner">
