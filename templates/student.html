@@ -35,7 +35,7 @@
 <div class="glass-panel p-3 mb-4 d-flex flex-column flex-md-row align-items-md-center gap-2 gap-md-3">
   <div class="fw-bold"><i class="bi bi-megaphone me-1" style="color:var(--brand-primary)"></i>Voice alert when food is ready</div>
   <button type="button" id="voiceEnable" class="btn btn-brand btn-sm">Enable voice alerts</button>
-  <span class="small text-muted">Tap once, then keep this page open. It speaks as soon as the kitchen assigns your locker.</span>
+  <span class="small text-muted">Tap once, then keep this page open. It speaks as soon as the kitchen assigns your locker; the code is sent to your mobile number.</span>
 </div>
 
 <!-- Dashboard Section Tabs -->
@@ -365,9 +365,8 @@
 (function () {
   var STEPS = ["Placed", "Preparing", "Ready", "Collected"];
   function MSG(id, locker) {
-    return "Your order " + id + " is ready. " +
-      (locker ? "It is in locker " + locker + ". " : "") +
-      "Please use your PIN to collect it.";
+    return "Your food is ready. Please collect it from " + (locker ? "locker " + locker : "your locker") +
+      ". The collection code will be sent to your mobile number.";
   }
   var btn = document.getElementById("voiceEnable");
   var banner = document.getElementById("readyBanner");
