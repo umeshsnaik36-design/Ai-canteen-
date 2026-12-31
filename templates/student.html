@@ -34,23 +34,26 @@
 
 <!-- Live AI Best Queue Recommendation Banner -->
 {% if rec and rec.counter_name %}
-<div class="glass-panel p-3 p-md-4 mb-4" style="border-left: 4px solid var(--brand-primary); background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(245, 158, 11, 0.05) 100%);">
+<div class="glass-panel p-3 p-md-4 mb-4" data-ai-rec-banner data-next-update-sec="{{ rec.next_update_in_sec or 600 }}" data-preferred-counter="{{ user.preferred_counter_id or '' }}" style="border-left: 4px solid var(--brand-primary); background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(245, 158, 11, 0.05) 100%);">
   <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
     <div class="d-flex align-items-center gap-3">
       <div class="kpi-icon" style="width:56px;height:56px;font-size:1.6rem; background:var(--brand-primary); color:#fff;"><i class="bi bi-stars"></i></div>
       <div>
-        <div class="d-flex align-items-center gap-2 mb-1">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
           <span class="badge rounded-pill bg-success text-white small px-2 py-1 text-uppercase" style="letter-spacing:.05em;">AI Smart Queue Choice</span>
-          <span class="mono small text-muted"><i class="bi bi-graph-up-arrow me-1"></i>{{ rec.utility }}/100 Utility Score</span>
+          <span class="mono small text-muted" data-ai-utility><i class="bi bi-graph-up-arrow me-1"></i>{{ rec.utility }}/100 Utility Score</span>
+          <span class="badge rounded-pill bg-light text-dark border small" data-ai-cycle-badge title="Combines live orders with a 10-minute simulated campus traffic cycle">
+            <i class="bi bi-clock-history text-primary me-1"></i>Updates every 10 min · Next in <span class="mono" data-ai-countdown>{{ rec.next_update_mmss or '10:00' }}</span>
+          </span>
         </div>
-        <div class="h5 fw-bold mb-1" style="color:var(--text-strong);">
+        <div class="h5 fw-bold mb-1" style="color:var(--text-strong);" data-ai-message>
           {{ rec.display_message or ('Best Counter for You: ' ~ rec.counter_name ~ '. Estimated Waiting Time: ' ~ rec.wait_minutes ~ ' Minutes.') }}
         </div>
-        <div class="small text-muted">{{ rec.reason }}</div>
+        <div class="small text-muted" data-ai-reason>{{ rec.reason }}</div>
       </div>
     </div>
     <div class="d-flex align-items-center gap-2">
-      <button type="button" class="btn btn-brand btn-sm text-nowrap select-rec-counter-btn" data-counter-id="{{ rec.counter_id }}">
+      <button type="button" class="btn btn-brand btn-sm text-nowrap select-rec-counter-btn" data-ai-cta data-counter-id="{{ rec.counter_id }}">
         <i class="bi bi-arrow-down-circle me-1"></i>Order from {{ rec.counter_name.split('–')[0]|trim }}
       </button>
       <a href="{{ url_for('recommend') }}" class="btn btn-glass btn-sm text-nowrap">Compare All <i class="bi bi-arrow-right ms-1"></i></a>
@@ -65,7 +68,7 @@
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
       <h2 class="h5 fw-bold mb-0"><i class="bi bi-speedometer2 me-2" style="color:var(--brand-primary);"></i>Canteen Counters Status</h2>
-      <p class="text-muted small mb-0">Independent queues &amp; animated speed ratings. Select a counter to browse its exclusive menu.</p>
+      <p class="text-muted small mb-0">Independent queues &amp; animated speed ratings. Auto-refreshes every 10 min with live orders + simulated traffic.</p>
     </div>
     <div class="d-flex align-items-center gap-2">
       <button type="button" class="btn btn-glass btn-sm" data-replay-gauges title="Replay 0 to rating speed animation">
@@ -79,27 +82,23 @@
     {% for c in counters %}
     {% set is_best = rec and rec.counter_id == c.id %}
     <div class="col-md-4">
-      <div class="card-3d h-100 d-flex flex-column justify-content-between {% if is_best %}border-primary shadow-sm{% endif %}" style="position:relative; overflow:hidden; padding:0;">
+      <div class="card-3d h-100 d-flex flex-column justify-content-between {% if is_best %}border-primary shadow-sm{% endif %}" data-counter-card="{{ c.id }}" style="position:relative; overflow:hidden; padding:0;">
         <!-- Counter Header Photograph -->
         <div class="position-relative" style="height:140px; overflow:hidden;">
           <img src="{{ c.image }}" alt="{{ c.name }}" style="width:100%; height:100%; object-fit:cover;" class="counter-card-img">
           <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.6) 100%);"></div>
           
           <!-- Badges on Counter Photo -->
-          <div class="position-absolute top-0 start-0 m-2 d-flex flex-column gap-1">
-            {% if c.is_fastest %}
-            <span class="badge bg-warning text-dark fw-bold px-2 py-1 shadow-sm" style="font-size:0.7rem; letter-spacing:0.04em;">
+          <div class="position-absolute top-0 start-0 m-2 d-flex flex-column gap-1" data-counter-fastest-wrap>
+            <span class="badge bg-warning text-dark fw-bold px-2 py-1 shadow-sm {% if not c.is_fastest %}d-none{% endif %}" data-counter-fastest style="font-size:0.7rem; letter-spacing:0.04em;">
               <i class="bi bi-lightning-charge-fill me-1"></i>FASTEST QUEUE
             </span>
-            {% endif %}
           </div>
-          {% if is_best %}
-          <div class="position-absolute top-0 end-0 m-2">
-            <span class="badge bg-success text-white fw-bold px-2 py-1 shadow-sm" style="font-size:0.7rem; letter-spacing:0.04em;">
+          <div class="position-absolute top-0 end-0 m-2" data-counter-best-wrap>
+            <span class="badge bg-success text-white fw-bold px-2 py-1 shadow-sm {% if not is_best %}d-none{% endif %}" data-counter-best style="font-size:0.7rem; letter-spacing:0.04em;">
               <i class="bi bi-stars me-1"></i>AI BEST CHOICE
             </span>
           </div>
-          {% endif %}
 
           <div class="position-absolute bottom-0 start-0 m-2 text-white">
             <h3 class="h6 fw-bold mb-0 text-white">{{ c.name }}</h3>
@@ -115,18 +114,18 @@
             <!-- Queue Wait & Food Stats -->
             <div class="row g-2 text-center my-2 py-2 rounded-3" style="background:var(--surface-soft);">
               <div class="col-6 border-end">
-                <div class="fs-4 fw-bold mono" style="color:var(--text-strong);">{{ c.queue_length }}</div>
+                <div class="fs-4 fw-bold mono" style="color:var(--text-strong);" data-counter-queue>{{ c.queue_length }}</div>
                 <div class="small text-muted" style="font-size:0.75rem;">Waiting in Line</div>
               </div>
               <div class="col-6">
-                <div class="fs-4 fw-bold mono" style="color:var(--brand-primary);">~{{ c.wait_minutes }}m</div>
+                <div class="fs-4 fw-bold mono" style="color:var(--brand-primary);" data-counter-wait>~{{ c.wait_minutes }}m</div>
                 <div class="small text-muted" style="font-size:0.75rem;">Est. Wait Time</div>
               </div>
             </div>
 
             <div class="d-flex justify-content-between align-items-center my-2 small">
               <span class="text-muted">Queue Status:</span>
-              <span class="badge-queue-status badge-queue-{{ (c.queue_status or 'short')|lower }}">{{ c.queue_status or 'Short' }}</span>
+              <span class="badge-queue-status badge-queue-{{ (c.queue_status or 'short')|lower }}" data-counter-status>{{ c.queue_status or 'Short' }}</span>
             </div>
 
             <div class="d-flex justify-content-between align-items-center small mb-3">
@@ -136,7 +135,7 @@
           </div>
 
           <div class="mt-2 pt-2 border-top" style="border-color:var(--border-glass) !important;">
-            <button type="button" class="btn {% if is_best %}btn-brand{% else %}btn-glass{% endif %} btn-sm w-100 counter-select-btn" data-counter-id="{{ c.id }}">
+            <button type="button" class="btn {% if is_best %}btn-brand{% else %}btn-glass{% endif %} btn-sm w-100 counter-select-btn" data-counter-btn data-counter-id="{{ c.id }}">
               <i class="bi bi-shop me-1"></i>View {{ c.name.split('–')[0]|trim }} Items
             </button>
           </div>

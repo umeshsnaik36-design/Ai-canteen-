@@ -1061,4 +1061,139 @@
   } catch (err) {
     // Ignore URL parameter reading errors
   }
+
+  // -------------------------------------------------------------------------
+  // Live 10-Minute AI Best Counter Recommendation Auto-Refresh Controller
+  // -------------------------------------------------------------------------
+  const aiRecBanner = document.querySelector("[data-ai-rec-banner]");
+  if (aiRecBanner) {
+    const countdownEl = aiRecBanner.querySelector("[data-ai-countdown]");
+    const utilityEl = aiRecBanner.querySelector("[data-ai-utility]");
+    const messageEl = aiRecBanner.querySelector("[data-ai-message]");
+    const reasonEl = aiRecBanner.querySelector("[data-ai-reason]");
+    const ctaEl = aiRecBanner.querySelector("[data-ai-cta]");
+    const prefCounter = aiRecBanner.getAttribute("data-preferred-counter") || "";
+    const ctaMode = aiRecBanner.getAttribute("data-cta-mode") || "";
+
+    let remainingSec = parseInt(aiRecBanner.getAttribute("data-next-update-sec") || "600", 10);
+    if (!Number.isFinite(remainingSec) || remainingSec <= 0) remainingSec = 600;
+    let fetchingRec = false;
+
+    function formatMmSs(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+    }
+
+    function applyLiveRecommendation(data) {
+      if (!data || !data.counter_name) return;
+      const shortName = data.counter_name.split("–")[0].trim();
+
+      if (utilityEl) {
+        utilityEl.innerHTML = `<i class="bi bi-graph-up-arrow me-1"></i>${data.utility}/100 Utility Score`;
+      }
+      if (messageEl && data.display_message) {
+        messageEl.textContent = data.display_message;
+      }
+      if (reasonEl && data.reason) {
+        reasonEl.textContent = data.reason;
+      }
+      if (ctaEl) {
+        if (ctaMode === "dashboard") {
+          ctaEl.setAttribute("href", `/dashboard?counter=${data.counter_id}`);
+          ctaEl.innerHTML = `<i class="bi bi-shop me-1"></i>Select ${shortName} Menu`;
+        } else if (ctaMode === "login") {
+          ctaEl.setAttribute("href", `/login?counter=${data.counter_id}`);
+          ctaEl.innerHTML = `<i class="bi bi-box-arrow-in-right me-1"></i>Login to Select ${shortName}`;
+        } else {
+          ctaEl.setAttribute("data-counter-id", String(data.counter_id));
+          ctaEl.innerHTML = `<i class="bi bi-arrow-down-circle me-1"></i>Order from ${shortName}`;
+        }
+      }
+
+      if (Array.isArray(data.ranked)) {
+        data.ranked.forEach((c) => {
+          const card = document.querySelector(`[data-counter-card="${c.id}"]`);
+          if (!card) return;
+          card.classList.toggle("border-primary", Boolean(c.recommended));
+          card.classList.toggle("shadow-sm", Boolean(c.recommended));
+
+          const fastestBadge = card.querySelector("[data-counter-fastest]");
+          if (fastestBadge) fastestBadge.classList.toggle("d-none", !c.is_fastest);
+
+          const bestBadge = card.querySelector("[data-counter-best]");
+          if (bestBadge) bestBadge.classList.toggle("d-none", !c.recommended);
+
+          const qEl = card.querySelector("[data-counter-queue]");
+          if (qEl) qEl.textContent = String(c.queue_length);
+
+          const wEl = card.querySelector("[data-counter-wait]");
+          if (wEl) wEl.textContent = `~${c.wait_minutes}m`;
+
+          const stEl = card.querySelector("[data-counter-status]");
+          if (stEl) {
+            stEl.textContent = c.queue_status || "Short";
+            stEl.className = `badge-queue-status badge-queue-${String(c.queue_status || "short").toLowerCase()}`;
+          }
+
+          const btn = card.querySelector("[data-counter-btn]");
+          if (btn) {
+            btn.classList.toggle("btn-brand", Boolean(c.recommended));
+            btn.classList.toggle("btn-glass", !c.recommended);
+          }
+
+          const gauge = card.querySelector("[data-speed-gauge]");
+          if (gauge) {
+            gauge.setAttribute("data-target-score", String(c.speed_score));
+            gauge.setAttribute("data-is-fastest", c.is_fastest ? "1" : "0");
+            gauge.setAttribute("data-speed-label", c.speed_label || "");
+            const cap = gauge.querySelector(".speed-gauge-caption");
+            if (cap) {
+              cap.innerHTML = c.is_fastest
+                ? '<span class="text-success"><i class="bi bi-lightning-charge-fill"></i> Fastest</span>'
+                : `${c.speed_label || ""} Speed`.trim();
+            }
+            animateGaugeWidget(gauge, 1100, 0);
+          }
+        });
+      }
+
+      const nextSec = parseInt(data.next_update_in_sec || "600", 10);
+      remainingSec = Number.isFinite(nextSec) && nextSec > 0 ? nextSec : 600;
+      if (countdownEl) countdownEl.textContent = formatMmSs(remainingSec);
+    }
+
+    function refreshAiRecommendation() {
+      if (fetchingRec) return;
+      fetchingRec = true;
+      const qs = prefCounter ? `?preferred_counter_id=${encodeURIComponent(prefCounter)}` : "";
+      fetch(`/api/recommend${qs}`, { cache: "no-store", credentials: "same-origin" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data) applyLiveRecommendation(data);
+        })
+        .catch(() => {
+          remainingSec = 60;
+        })
+        .finally(() => {
+          fetchingRec = false;
+        });
+    }
+
+    if (countdownEl) countdownEl.textContent = formatMmSs(remainingSec);
+    setInterval(() => {
+      remainingSec -= 1;
+      if (remainingSec <= 0) {
+        if (countdownEl) countdownEl.textContent = "00:00";
+        refreshAiRecommendation();
+      } else if (countdownEl) {
+        countdownEl.textContent = formatMmSs(remainingSec);
+      }
+    }, 1000);
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) refreshAiRecommendation();
+    });
+  }
 })();

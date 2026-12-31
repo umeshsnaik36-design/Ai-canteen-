@@ -44,7 +44,12 @@ from services.lockers import (
     reset_order_pin,
     verify_collection_pin,
 )
-from services.utility_agent import DEFAULT_WEIGHTS, recommend_counter
+from services.utility_agent import (
+    DEFAULT_WEIGHTS,
+    apply_ten_minute_ai_cycle,
+    get_cycle_meta,
+    recommend_counter,
+)
 
 load_dotenv()
 
@@ -679,7 +684,7 @@ def server_error(e):
 # ---------------------------------------------------------------------------
 # Helper queries
 # ---------------------------------------------------------------------------
-def _counters_with_load(db):
+def _counters_with_load(db, apply_cycle=True):
     rows = db.execute(
         """
         SELECT c.*,
@@ -691,6 +696,10 @@ def _counters_with_load(db):
         ORDER BY c.id
         """
     ).fetchall()
+    raw_counters = [dict(r) for r in rows]
+    if apply_cycle:
+        raw_counters = apply_ten_minute_ai_cycle(raw_counters)
+
     counter_images = {
         1: "/static/images/counters/counter_tiffin.jpg",
         2: "/static/images/counters/counter_snacks.jpg",
@@ -698,8 +707,7 @@ def _counters_with_load(db):
     }
     counters = []
     min_wait = 999.0
-    for r in rows:
-        c = dict(r)
+    for c in raw_counters:
         q = max(0, int(c.get("queue_length", 0) or 0))
         mins = max(0.5, float(c.get("avg_service_minutes", 2.0) or 2.0))
         c["wait_minutes"] = round(q * mins, 1)
@@ -761,6 +769,7 @@ def index():
     specials = [f for f in foods if f["is_special"]]
     counters = _counters_with_load(db)
     rec = recommend_counter(counters, food_available=True)
+    rec.update(get_cycle_meta())
     reviews = db.execute(
         """
         SELECT fb.rating, fb.comment, fb.created_at, u.name AS student_name, f.name AS food_name
@@ -1028,6 +1037,7 @@ def dashboard():
     user = db.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
     counters = _counters_with_load(db)
     rec = recommend_counter(counters, food_available=True, student_preference=user["preferred_counter_id"])
+    rec.update(get_cycle_meta())
     notifications = db.execute(
         "SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 12",
         (uid,),
@@ -1389,6 +1399,7 @@ def recommend():
         weights=weights,
         preferred_category=pref_cat,
     )
+    result.update(get_cycle_meta())
     return render_template(
         "recommend.html",
         counters=counters,
@@ -1409,7 +1420,9 @@ def api_recommend():
     for k in DEFAULT_WEIGHTS:
         if request.args.get(f"w_{k}") is not None:
             weights[k] = request.args.get(f"w_{k}")
-    return jsonify(recommend_counter(counters, food_available=food_avail, student_preference=pref, weights=weights or None))
+    result = recommend_counter(counters, food_available=food_avail, student_preference=pref, weights=weights or None)
+    result.update(get_cycle_meta())
+    return jsonify(result)
 
 
 # ---------------------------------------------------------------------------

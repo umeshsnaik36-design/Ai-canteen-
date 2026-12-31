@@ -639,7 +639,7 @@ def test_food_modal_opens_instantly_without_heavy_blur(client):
     # Static CSS and JS are cache-busted so browsers load updates immediately
     assert "style.css?v=fast8" in dash
     assert "food_prep_video.js?v=fast8" in dash
-    assert "app.js?v=fast10" in dash
+    assert "app.js?v=fast11" in dash
 
     # Verify modal is placed outside <main class="page-shell"> so backdrop never traps it
     pos_main_open = dash.find("<main ")
@@ -823,6 +823,59 @@ def test_all_30_mp4_videos_and_streaming_route(client):
     assert "Counter A" in k_html
     assert "Counter B" in k_html
     assert "Counter C" in k_html
+
+
+def test_ten_minute_ai_counter_rotation_and_live_meta(client):
+    from services.utility_agent import AI_CYCLE_INTERVAL_SEC, apply_ten_minute_ai_cycle, get_cycle_meta
+
+    base_counters = [
+        {"id": 1, "name": "Counter A – Tiffin", "queue_length": 4, "avg_service_minutes": 1.5, "max_capacity": 20, "active_orders": 0, "food_available": True},
+        {"id": 2, "name": "Counter B – Snacks", "queue_length": 5, "avg_service_minutes": 2.0, "max_capacity": 18, "active_orders": 0, "food_available": True},
+        {"id": 3, "name": "Counter C – Lunch", "queue_length": 3, "avg_service_minutes": 2.5, "max_capacity": 16, "active_orders": 0, "food_available": True},
+    ]
+
+    # Across three consecutive 10-minute slots, the AI recommendation rotates to all 3 counters
+    t0 = 1_800_000_000  # exact multiple of 600s
+    winners = []
+    for slot_offset in (0, 1, 2):
+        cycled = apply_ten_minute_ai_cycle(base_counters, now_ts=t0 + slot_offset * AI_CYCLE_INTERVAL_SEC)
+        rec = recommend_counter(cycled, food_available=True)
+        winners.append(rec["counter_id"])
+    assert set(winners) == {1, 2, 3}, f"Expected all 3 counters to rotate across 10-min slots, got {winners}"
+
+    # Heavy real active orders on the favored counter reroute AI away from it
+    loaded = [dict(c) for c in base_counters]
+    favored_id = winners[0]
+    for c in loaded:
+        if c["id"] == favored_id:
+            c["active_orders"] = 14
+    cycled_loaded = apply_ten_minute_ai_cycle(loaded, now_ts=t0)
+    rerouted = recommend_counter(cycled_loaded, food_available=True)
+    assert rerouted["counter_id"] != favored_id
+
+    # Metadata reports exact 10-minute cadence and MM:SS format
+    meta = get_cycle_meta(now_ts=t0 + 125)
+    assert meta["cycle_interval_sec"] == 600
+    assert meta["next_update_in_sec"] == 475
+    assert meta["next_update_mmss"] == "07:55"
+
+    # API, Home, and Student Dashboard expose live countdown metadata
+    api_data = client.get("/api/recommend").get_json()
+    assert api_data["cycle_interval_sec"] == 600
+    assert 1 <= api_data["next_update_in_sec"] <= 600
+    assert ":" in api_data["next_update_mmss"]
+
+    home_html = client.get("/").get_data(as_text=True)
+    assert "Updates every 10 min" in home_html
+    assert "data-ai-countdown" in home_html
+    assert "data-ai-rec-banner" in home_html
+
+    _login(client, "student@canteen.local", "Student@123")
+    dash_html = client.get("/dashboard").get_data(as_text=True)
+    assert "Updates every 10 min" in dash_html
+    assert "data-ai-countdown" in dash_html
+    assert "data-ai-rec-banner" in dash_html
+    assert "data-counter-card=" in dash_html
 
 
 

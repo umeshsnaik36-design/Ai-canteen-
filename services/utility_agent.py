@@ -10,6 +10,8 @@ Transparent weighted formula (default weights sum to 1.00):
 This is an explainable rule-based Utility-Based AI Agent, not a trained ML model.
 """
 
+import time
+
 DEFAULT_WEIGHTS = {
     "wait": 0.45,
     "queue": 0.25,
@@ -17,6 +19,58 @@ DEFAULT_WEIGHTS = {
     "workload": 0.10,
     "preference": 0.05,
 }
+
+# Rotate simulated campus rush every 10 minutes (600s) so the AI recommendation
+# adapts naturally across Counter A, Counter B, and Counter C even when queues are quiet.
+AI_CYCLE_INTERVAL_SEC = 600
+
+
+def get_cycle_meta(now_ts=None, interval_sec=AI_CYCLE_INTERVAL_SEC):
+    """Return timing metadata for the active 10-minute AI recommendation window."""
+    ts = float(time.time() if now_ts is None else now_ts)
+    interval = max(60, int(interval_sec))
+    slot = int(ts // interval)
+    elapsed = int(ts) % interval
+    remaining = max(1, interval - elapsed)
+    mins, secs = divmod(remaining, 60)
+    return {
+        "cycle_interval_sec": interval,
+        "cycle_slot": slot,
+        "next_update_in_sec": remaining,
+        "next_update_mmss": f"{mins:02d}:{secs:02d}",
+        "cycle_label": f"Updates every {interval // 60} min",
+    }
+
+
+def apply_ten_minute_ai_cycle(counters, now_ts=None, interval_sec=AI_CYCLE_INTERVAL_SEC):
+    """Return counter copies with a 10-minute rotating campus traffic wave + real active orders.
+
+    Real active_orders always add on top of the wave, so heavy real demand still reroutes
+    students away from busy counters automatically.
+    """
+    if not counters:
+        return []
+    meta = get_cycle_meta(now_ts=now_ts, interval_sec=interval_sec)
+    slot = meta["cycle_slot"]
+    ordered = [dict(c) for c in counters]
+    n = len(ordered)
+    favored_idx = slot % n
+    # Rotate calmly so each 10-minute window highlights a distinct optimal counter
+    # while factoring in real live order load from the database.
+    for idx, c in enumerate(ordered):
+        offset = (idx - favored_idx) % n
+        if offset == 0:
+            wave_q = 2
+        elif offset == 1:
+            wave_q = 6 + (slot % 2)
+        else:
+            wave_q = 8 + ((slot + idx) % 2)
+        real_active = max(0, int(c.get("active_orders", 0) or 0))
+        c["base_queue_length"] = max(0, int(c.get("queue_length", 0) or 0))
+        c["queue_length"] = real_active + wave_q
+        c["ai_cycle_slot"] = slot
+        c["ai_cycle_simulated"] = True
+    return ordered
 
 
 def _normalize_weights(weights):
