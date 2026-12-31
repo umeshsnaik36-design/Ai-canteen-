@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Smart Canteen AI — Cozy Anime Kitchen Reel Renderer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 640px;
+      height: 360px;
+      overflow: hidden;
+      background: #efe1c4;
+      font-family: "DejaVu Sans", system-ui, -apple-system, sans-serif;
+    }
+    #stage {
+      position: relative;
+      width: 640px;
+      height: 360px;
+      overflow: hidden;
+    }
+    svg, canvas {
+      position: absolute;
+      inset: 0;
+      width: 640px;
+      height: 360px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <svg id="svg" viewBox="0 0 960 540" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="paperGrain" x="0%" y="0%" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" seed="7" result="noise" />
+          <feColorMatrix type="matrix" values="
+            0.35 0 0 0 0.72
+            0 0.30 0 0 0.63
+            0 0 0.22 0 0.48
+            0 0 0 0.13 0" in="noise" />
+        </filter>
+        <filter id="softShadow" x="-25%" y="-25%" width="150%" height="160%">
+          <feGaussianBlur stdDeviation="6" result="blur" />
+          <feOffset dy="5" />
+          <feColorMatrix type="matrix" values="0 0 0 0 0.20 0 0 0 0 0.11 0 0 0 0 0.04 0 0 0 0.32 0" />
+          <feMerge><feMergeNode /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+
+        <!-- Wall & Daylight -->
+        <linearGradient id="wallGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#f8eed7" />
+          <stop offset="55%" stop-color="#ecd6ae" />
+          <stop offset="100%" stop-color="#d7b685" />
+        </linearGradient>
+        <radialGradient id="wallLightPatch" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fff9ec" stop-opacity="0.60" />
+          <stop offset="65%" stop-color="#f9f2e1" stop-opacity="0.20" />
+          <stop offset="100%" stop-color="#f9f2e1" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="wallHearthTint" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#f5c98e" stop-opacity="0" />
+          <stop offset="60%" stop-color="#d9873d" stop-opacity="0.24" />
+          <stop offset="100%" stop-color="#9e4d23" stop-opacity="0.34" />
+        </linearGradient>
+        <linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#a2d0c7" />
+          <stop offset="55%" stop-color="#dbeed6" />
+          <stop offset="100%" stop-color="#fbf0cd" />
+        </linearGradient>
+        <linearGradient id="freshSkyTint" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#b4e8d2" stop-opacity="0.18" />
+          <stop offset="100%" stop-color="#e2f7eb" stop-opacity="0.0" />
+        </linearGradient>
+        <linearGradient id="sunbeamGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fff8d6" stop-opacity="0.48" />
+          <stop offset="55%" stop-color="#ffefc1" stop-opacity="0.20" />
+          <stop offset="100%" stop-color="#ffefc1" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient id="curtainGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#fffcf2" stop-opacity="0.92" />
+          <stop offset="60%" stop-color="#f3ead2" stop-opacity="0.80" />
+          <stop offset="100%" stop-color="#dfd1b2" stop-opacity="0.68" />
+        </linearGradient>
+
+        <!-- Counter & Boards -->
+        <linearGradient id="counterGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#ca9560" />
+          <stop offset="18%" stop-color="#b67e4a" />
+          <stop offset="65%" stop-color="#945f34" />
+          <stop offset="100%" stop-color="#693e20" />
+        </linearGradient>
+        <linearGradient id="boardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#e5c190" />
+          <stop offset="52%" stop-color="#d2a36c" />
+          <stop offset="100%" stop-color="#b07d4b" />
+        </linearGradient>
+        <radialGradient id="boardShadowGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#452610" stop-opacity="0.40" />
+          <stop offset="72%" stop-color="#452610" stop-opacity="0.14" />
+          <stop offset="100%" stop-color="#452610" stop-opacity="0" />
+        </radialGradient>
+
+        <!-- Metals & Vessels -->
+        <linearGradient id="brassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fae08a" />
+          <stop offset="45%" stop-color="#d6a236" />
+          <stop offset="85%" stop-color="#9e6d1c" />
+          <stop offset="100%" stop-color="#6d470f" />
+        </linearGradient>
+        <linearGradient id="steelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#f5f7fa" />
+          <stop offset="42%" stop-color="#cfd6df" />
+          <stop offset="78%" stop-color="#98a2b0" />
+          <stop offset="100%" stop-color="#697382" />
+        </linearGradient>
+        <linearGradient id="ceramicGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fbf7ee" />
+          <stop offset="65%" stop-color="#e7decc" />
+          <stop offset="100%" stop-color="#c3b398" />
+        </linearGradient>
+        <linearGradient id="terracottaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#da845e" />
+          <stop offset="65%" stop-color="#b45a39" />
+          <stop offset="100%" stop-color="#7c361d" />
+        </linearGradient>
+        <linearGradient id="bambooGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#edd19a" />
+          <stop offset="50%" stop-color="#d8b06c" />
+          <stop offset="100%" stop-color="#ae8445" />
+        </linearGradient>
+        <radialGradient id="tawaGrad" cx="46%" cy="40%" r="58%">
+          <stop offset="0%" stop-color="#524e4b" />
+          <stop offset="65%" stop-color="#302c2b" />
+          <stop offset="100%" stop-color="#191616" />
+        </radialGradient>
+        <radialGradient id="oilGrad" cx="45%" cy="40%" r="58%">
+          <stop offset="0%" stop-color="#fff4ad" />
+          <stop offset="48%" stop-color="#f7c942" />
+          <stop offset="100%" stop-color="#c88214" />
+        </radialGradient>
+        <radialGradient id="flameGlowGrad" cx="50%" cy="55%" r="55%">
+          <stop offset="0%" stop-color="#ffaa3d" stop-opacity="0.72" />
+          <stop offset="48%" stop-color="#f06e1f" stop-opacity="0.26" />
+          <stop offset="100%" stop-color="#e0561b" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="friedGoldGrad" cx="40%" cy="35%" r="62%">
+          <stop offset="0%" stop-color="#fce08d" />
+          <stop offset="55%" stop-color="#e2962e" />
+          <stop offset="100%" stop-color="#a85a14" />
+        </radialGradient>
+        <radialGradient id="dosaGrad" cx="42%" cy="36%" r="60%">
+          <stop offset="0%" stop-color="#fbe4a2" />
+          <stop offset="55%" stop-color="#e09e3e" />
+          <stop offset="100%" stop-color="#9e5314" />
+        </radialGradient>
+        <linearGradient id="bananaLeafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#76b859" />
+          <stop offset="55%" stop-color="#559540" />
+          <stop offset="100%" stop-color="#3b6f2d" />
+        </linearGradient>
+        <linearGradient id="steamRibbonGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+          <stop offset="0%" stop-color="#fffdf5" stop-opacity="0" />
+          <stop offset="28%" stop-color="#fffdf5" stop-opacity="0.54" />
+          <stop offset="76%" stop-color="#fffcf0" stop-opacity="0.28" />
+          <stop offset="100%" stop-color="#fffcf0" stop-opacity="0" />
+        </linearGradient>
+        <radialGradient id="vignetteGrad" cx="50%" cy="46%" r="64%">
+          <stop offset="58%" stop-color="#2b1909" stop-opacity="0" />
+          <stop offset="100%" stop-color="#2b1909" stop-opacity="0.34" />
+        </radialGradient>
+        <linearGradient id="hudVeilGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#1e120a" stop-opacity="0" />
+          <stop offset="35%" stop-color="#1e120a" stop-opacity="0.36" />
+          <stop offset="100%" stop-color="#1a0f07" stop-opacity="0.86" />
+        </linearGradient>
+        <clipPath id="windowClip">
+          <rect x="64" y="34" width="276" height="202" rx="10" />
+        </clipPath>
+      </defs>
+
+      <!-- ============ PERSISTENT COZY COTTAGE KITCHEN BACKDROP ============ -->
+      <g id="backdrop">
+        <rect x="0" y="0" width="960" height="310" fill="url(#wallGrad)" />
+        <ellipse cx="640" cy="100" rx="290" ry="125" fill="url(#wallLightPatch)" />
+        <rect id="hearthTint" x="0" y="0" width="960" height="540" fill="url(#wallHearthTint)" opacity="0" />
+        <rect id="freshTint" x="0" y="0" width="960" height="540" fill="url(#freshSkyTint)" opacity="0" />
+
+        <!-- Open Sunlit Cottage Window -->
+        <g id="window">
+          <rect x="54" y="26" width="296" height="218" rx="14" fill="#9a7248" />
+          <g clip-path="url(#windowClip)">
+            <rect x="64" y="34" width="276" height="202" fill="url(#skyGrad)" />
+            <g id="clouds">
+              <path d="M90 92 Q108 72 132 82 Q152 66 176 84 Q194 86 192 100 Q140 106 90 100 Z" fill="#fffdf6" opacity="0.9" />
+              <path d="M222 72 Q240 56 266 66 Q286 54 306 70 Q316 74 314 84 Q266 90 222 84 Z" fill="#fffdf6" opacity="0.78" />
+            </g>
+            <path d="M54 185 Q138 140 226 172 Q296 132 356 170 L356 244 L54 244 Z" fill="#9cb88f" />
+            <path d="M54 202 Q148 164 252 196 Q312 174 356 194 L356 244 L54 244 Z" fill="#7c9f6e" />
+            <g id="branch">
+              <path d="M56 80 Q108 64 156 108 Q180 128 194 154" fill="none" stroke="#5b633c" stroke-width="4" stroke-linecap="round" />
+              <ellipse cx="106" cy="74" rx="17" ry="7.5" transform="rotate(-22 106 74)" fill="#6f9c54" />
+              <ellipse cx="132" cy="90" rx="19" ry="7.5" transform="rotate(24 132 90)" fill="#84b362" />
+              <ellipse cx="158" cy="108" rx="18" ry="7.5" transform="rotate(-12 158 108)" fill="#5f8b46" />
+              <ellipse cx="176" cy="132" rx="16" ry="6.5" transform="rotate(38 176 132)" fill="#7dab5d" />
+              <circle cx="146" cy="86" r="3.8" fill="#fff4d1" />
+              <circle cx="186" cy="144" r="3.2" fill="#ffeec2" />
+            </g>
+          </g>
+          <rect x="64" y="34" width="276" height="202" rx="10" fill="none" stroke="#6f4d2c" stroke-width="6" />
+          <line x1="202" y1="34" x2="202" y2="236" stroke="#6f4d2c" stroke-width="5.5" />
+          <line x1="64" y1="138" x2="340" y2="138" stroke="#6f4d2c" stroke-width="5" />
+          <rect x="44" y="234" width="316" height="14" rx="5" fill="#b88450" stroke="#6f4526" stroke-width="2" />
+          <!-- Herb pot -->
+          <g transform="translate(268, 194)">
+            <path d="M8 20 L36 20 L32 41 L12 41 Z" fill="url(#terracottaGrad)" stroke="#682c18" stroke-width="1.6" />
+            <rect x="5" y="16" width="34" height="6" rx="2" fill="#c96f4b" stroke="#682c18" stroke-width="1.4" />
+            <g id="herb">
+              <path d="M22 16 Q17 0 9 6 Q13 14 22 16" fill="#5e914d" />
+              <path d="M22 16 Q23 -5 32 1 Q30 10 22 16" fill="#77ad5c" />
+              <path d="M22 16 Q11 6 5 14 Q13 20 22 16" fill="#4f7c3f" />
+            </g>
+          </g>
+          <path id="curtain" d="M58 26 Q102 30 116 86 Q130 144 102 238 L52 238 Q62 134 58 26 Z" fill="url(#curtainGrad)" stroke="#d2c3a4" stroke-width="1.2" />
+        </g>
+
+        <!-- Cozy Wall Shelf -->
+        <g id="shelf">
+          <rect x="520" y="128" width="384" height="13" rx="4" fill="#9e6d3f" stroke="#5f3b1d" stroke-width="2" />
+          <path d="M558 141 L558 168 L580 141 Z" fill="#6f4725" />
+          <path d="M844 141 L844 168 L822 141 Z" fill="#6f4725" />
+          <g transform="translate(566, 68)">
+            <rect x="8" y="14" width="44" height="46" rx="11" fill="url(#ceramicGrad)" stroke="#7c664a" stroke-width="2" />
+            <ellipse cx="30" cy="14" rx="21" ry="5.5" fill="#f3ead5" stroke="#7c664a" stroke-width="1.8" />
+            <ellipse cx="30" cy="9" rx="13" ry="4.5" fill="#c79558" stroke="#6d4822" stroke-width="1.6" />
+          </g>
+          <g transform="translate(634, 88)">
+            <rect x="4" y="10" width="26" height="30" rx="6" fill="#e8ab32" stroke="#7d5318" stroke-width="1.8" />
+            <rect x="6" y="4" width="22" height="7" rx="2" fill="#8b5a2b" stroke="#543314" stroke-width="1.4" />
+          </g>
+          <g transform="translate(672, 92)">
+            <rect x="4" y="8" width="22" height="28" rx="6" fill="#c95b38" stroke="#6a2e1a" stroke-width="1.8" />
+            <rect x="6" y="3" width="18" height="6" rx="2" fill="#8b5a2b" stroke="#543314" stroke-width="1.4" />
+          </g>
+          <g transform="translate(738, 60)">
+            <ellipse cx="28" cy="46" rx="23" ry="21" fill="url(#brassGrad)" stroke="#684312" stroke-width="2" />
+            <rect x="19" y="17" width="18" height="13" rx="4" fill="url(#brassGrad)" stroke="#684312" stroke-width="1.8" />
+            <path d="M47 36 Q68 20 62 46 Q55 56 47 54" fill="none" stroke="#9e6d1c" stroke-width="4" stroke-linecap="round" />
+            <path d="M11 38 Q-6 24 -13 13" fill="none" stroke="#c9932e" stroke-width="5" stroke-linecap="round" />
+          </g>
+          <g transform="translate(818, 100)">
+            <path d="M0 10 Q26 34 52 10 Z" fill="url(#ceramicGrad)" stroke="#7c664a" stroke-width="1.8" />
+            <path d="M5 0 Q26 22 47 0 Z" fill="#f7f2e7" stroke="#7c664a" stroke-width="1.6" />
+          </g>
+          <!-- Hanging brass ladle (rect handle so objectBoundingBox never collapses!) -->
+          <line x1="594" y1="141" x2="594" y2="154" stroke="#4f3218" stroke-width="2" />
+          <g id="ladle" transform="translate(594, 152)">
+            <rect x="-2.5" y="0" width="5" height="60" rx="2.5" fill="#c9932e" stroke="#694511" stroke-width="1.2" />
+            <rect x="-1" y="2" width="1.6" height="54" rx="0.8" fill="#f8dc82" opacity="0.65" />
+            <ellipse cx="0" cy="65" rx="13" ry="8.5" fill="url(#brassGrad)" stroke="#694511" stroke-width="1.8" />
+          </g>
+          <line x1="782" y1="141" x2="782" y2="154" stroke="#4f3218" stroke-width="2" />
+          <g id="pan" transform="translate(782, 154)">
+            <rect x="-3" y="0" width="6" height="44" rx="2" fill="#5e3a1e" />
+            <ellipse cx="0" cy="64" rx="26" ry="24" fill="url(#brassGrad)" stroke="#694511" stroke-width="2" />
+            <ellipse cx="-6" cy="54" rx="9" ry="7" fill="#fff1b0" opacity="0.32" />
+          </g>
+        </g>
+
+        <!-- Sunbeams -->
+        <g style="mix-blend-mode: screen;">
+          <polygon points="75,34 210,34 560,540 290,540" fill="url(#sunbeamGrad)" />
+          <polygon points="222,34 338,34 745,540 580,540" fill="url(#sunbeamGrad)" opacity="0.6" />
+        </g>
+
+        <!-- Backsplash Tile Strip -->
+        <g opacity="0.6">
+          <rect x="0" y="268" width="960" height="28" fill="#efe0c2" />
+          <line x1="0" y1="268" x2="960" y2="268" stroke="#ba9366" stroke-width="2" />
+          <line x1="0" y1="282" x2="960" y2="282" stroke="#cba97d" stroke-width="1" />
+          <path d="M60 268v14M120 268v14M180 268v14M240 268v14M300 268v14M360 268v14M420 268v14M480 268v14M540 268v14M600 268v14M660 268v14M720 268v14M780 268v14M840 268v14M900 268v14M30 282v14M90 282v14M150 282v14M210 282v14M270 282v14M330 282v14M390 282v14M450 282v14M510 282v14M570 282v14M630 282v14M690 282v14M750 282v14M810 282v14M870 282v14M930 282v14" stroke="#c9a578" stroke-width="1" />
+        </g>
+
+        <!-- Wooden Countertop -->
+        <rect x="0" y="296" width="960" height="244" fill="url(#counterGrad)" />
+        <line x1="0" y1="296" x2="960" y2="296" stroke="#573216" stroke-width="3" />
+        <line x1="0" y1="301" x2="960" y2="301" stroke="#d9a570" stroke-width="1.4" opacity="0.42" />
+        <path d="M0 342 Q220 332 480 346 T960 338" fill="none" stroke="#663a19" stroke-width="2" opacity="0.22" />
+        <path d="M0 390 Q280 404 560 384 T960 398" fill="none" stroke="#542d12" stroke-width="2.5" opacity="0.2" />
+        <path d="M0 448 Q200 438 500 456 T960 442" fill="none" stroke="#47240d" stroke-width="3" opacity="0.22" />
+      </g>
+
+      <!-- ============ DYNAMIC DISH STAGE (POPULATED BY JS) ============ -->
+      <g id="dishStage"></g>
+
+      <!-- Soft Hand-Drawn Steam Layer -->
+      <g id="steamLayer" opacity="0.72" style="pointer-events:none;">
+        <path d="M405 322 Q388 282 414 244 Q432 214 408 178" fill="none" stroke="url(#steamRibbonGrad)" stroke-width="12" stroke-linecap="round" />
+        <path d="M480 310 Q502 268 474 224 Q456 190 484 156" fill="none" stroke="url(#steamRibbonGrad)" stroke-width="14" stroke-linecap="round" />
+        <path d="M554 324 Q572 288 548 250 Q532 222 554 188" fill="none" stroke="url(#steamRibbonGrad)" stroke-width="11" stroke-linecap="round" />
+      </g>
+
+      <!-- Paper Grain & Soft Film Vignette -->
+      <rect x="0" y="0" width="960" height="540" filter="url(#paperGrain)" style="mix-blend-mode:multiply;" />
+      <rect x="0" y="0" width="960" height="540" fill="url(#vignetteGrad)" />
+
+      <!-- Bottom Espresso Veil for Crisp Cohesive Reel Typography -->
+      <rect x="0" y="388" width="960" height="152" fill="url(#hudVeilGrad)" />
+    </svg>
+
+    <!-- Atmospheric Particle Canvas (dust motes, steam puffs, sizzle sparks, mint droplets) -->
+    <canvas id="fx" width="960" height="540"></canvas>
+
+    <!-- Crisp Cohesive Video HUD Overlay (SVG for razor-sharp DejaVu/System rendering) -->
+    <svg id="hudSvg" viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <script>
+    (() => {
+      const NS = "http://www.w3.org/2000/svg";
+      const dishStage = document.getElementById("dishStage");
+      const steamLayer = document.getElementById("steamLayer");
+      const hearthTint = document.getElementById("hearthTint");
+      const freshTint = document.getElementById("freshTint");
+      const clouds = document.getElementById("clouds");
+      const branch = document.getElementById("branch");
+      const herb = document.getElementById("herb");
+      const curtain = document.getElementById("curtain");
+      const ladle = document.getElementById("ladle");
+      const pan = document.getElementById("pan");
+      const hudSvg = document.getElementById("hudSvg");
+      const fx = document.getElementById("fx");
+      const ctx = fx.getContext("2d");
+
+      function el(tag, attrs = {}, parent = null) {
+        const n = document.createElementNS(NS, tag);
+        for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+        if (parent) parent.appendChild(n);
+        return n;
+      }
+
+      function easeOut(t) { t = Math.max(0, Math.min(1, t)); return 1 - Math.pow(1 - t, 3); }
+      function easeIO(t) { t = Math.max(0, Math.min(1, t)); return 0.5 - 0.5 * Math.cos(Math.PI * t); }
+      function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+
+      function seededRand(seed) {
+        let s = (seed * 9301 + 49297) % 233280;
+        return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+      }
+
+      // Reusable flames ring under stoves/kadais
+      function drawFlames(parent, cx, cy, rx, ry, count, t) {
+        const g = el("g", {}, parent);
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2;
+          const x = cx + Math.cos(a) * rx;
+          const y = cy + Math.sin(a) * ry;
+          const h = 15 + Math.sin(t * 24 + i * 0.9) * 6;
+          el("path", {
+            d: `M${(x - 10).toFixed(1)} ${y.toFixed(1)} Q${x.toFixed(1)} ${(y - h).toFixed(1)} ${(x + 10).toFixed(1)} ${y.toFixed(1)} Z`,
+            fill: i % 2 === 0 ? "#ff9f2e" : "#5695ff",
+            opacity: i % 2 === 0 ? "0.82" : "0.75"
+          }, g);
+        }
+        return g;
+      }
+
+      function drawStoveBase(parent, cx, cy) {
+        el("ellipse", { cx, cy: cy - 8, rx: 310, ry: 88, fill: "url(#flameGlowGrad)" }, parent);
+        el("rect", { x: cx - 220, y: cy + 8, width: 440, height: 34, rx: 8, fill: "#38312e", stroke: "#1c1816", "stroke-width": 2.4 }, parent);
+        el("ellipse", { cx, cy: cy + 8, rx: 162, ry: 18, fill: "#231f1e", stroke: "#141111", "stroke-width": 2 }, parent);
+      }
+
+      function drawChaklaOrBoard(parent, type = "round", cx = 480, cy = 368) {
+        el("ellipse", { cx, cy: cy + 28, rx: type === "wide" ? 290 : 250, ry: 44, fill: "url(#boardShadowGrad)" }, parent);
+        if (type === "wide") {
+          el("rect", { x: cx - 280, y: cy - 58, width: 560, height: 112, rx: 26, fill: "#8b5a2f", stroke: "#523217", "stroke-width": 2.5 }, parent);
+          el("rect", { x: cx - 280, y: cy - 68, width: 560, height: 112, rx: 26, fill: "url(#boardGrad)", stroke: "#6c421e", "stroke-width": 2.5 }, parent);
+        } else {
+          el("ellipse", { cx, cy: cy + 12, rx: 230, ry: 60, fill: "#8b5a2f", stroke: "#523217", "stroke-width": 2.5 }, parent);
+          el("ellipse", { cx, cy, rx: 230, ry: 60, fill: "url(#boardGrad)", stroke: "#6c421e", "stroke-width": 2.5 }, parent);
+          el("ellipse", { cx: cx - 24, cy: cy - 6, rx: 140, ry: 26, fill: "#fff3dc", opacity: 0.30 }, parent);
+        }
+      }
+
+      function drawSideBowl(parent, cx, cy, rx, ry, fillColor, rimColor, garnishFn) {
+        const g = el("g", { transform: `translate(${cx}, ${cy})`, filter: "url(#softShadow)" }, parent);
+        el("ellipse", { cx: 0, cy: ry + 24, rx: rx * 1.02, ry: ry * 0.9, fill: "#4b2910", opacity: 0.28 }, g);
+        el("path", { d: `M${-rx} 0 Q${-rx * 0.92} ${ry * 2.5} 0 ${ry * 2.6} Q${rx * 0.92} ${ry * 2.5} ${rx} 0 Z`, fill: rimColor, stroke: "#6b543a", "stroke-width": 2.2 }, g);
+        el("ellipse", { cx: 0, cy: 0, rx, ry, fill: "#dfd6c5", stroke: "#6b543a", "stroke-width": 2 }, g);
+        el("ellipse", { cx: 0, cy: 1.5, rx: rx * 0.87, ry: ry * 0.78, fill: fillColor }, g);
+        if (garnishFn) garnishFn(g, rx, ry);
+      }
+
+      function drawPlateHero(parent, cx, cy, rx = 188, ry = 52) {
+        const g = el("g", { transform: `translate(${cx}, ${cy})`, filter: "url(#softShadow)" }, parent);
+        el("ellipse", { cx: 0, cy: 18, rx: rx * 1.02, ry: ry * 0.95, fill: "#4d2a12", opacity: 0.32 }, g);
+        el("ellipse", { cx: 0, cy: 0, rx, ry, fill: "url(#ceramicGrad)", stroke: "#8c7a5f", "stroke-width": 2.6 }, g);
+        el("ellipse", { cx: 0, cy: -2, rx: rx * 0.82, ry: ry * 0.76, fill: "#fdfaf2", stroke: "#cfc2ab", "stroke-width": 1.6 }, g);
+        return g;
+      }
+
+      // ------------------------------------------------------------
+      // BESPOKE ANIMATED SCENE TEMPLATES (each has 4 smooth acts!)
+      // ------------------------------------------------------------
+      function renderTawaDosa(parent, t, step, u, cfg) {
+        if (step < 3) {
+          drawStoveBase(parent, 480, 404);
+          drawFlames(parent, 480, 412, 146, 16, 14, t);
+          const tg = el("g", { transform: "translate(480, 366)", filter: "url(#softShadow)" }, parent);
+          el("path", { d: "M212 -6 L372 -24 Q388 -26 390 -12 Q392 0 376 4 L216 14 Z", fill: "#2d2928", stroke: "#141111", "stroke-width": 2.4 }, tg);
+          el("ellipse", { cx: 0, cy: 14, rx: 238, ry: 50, fill: "#181515" }, tg);
+          el("ellipse", { cx: 0, cy: 0, rx: 238, ry: 50, fill: "url(#tawaGrad)", stroke: "#120f0f", "stroke-width": 2.8 }, tg);
+          const spread = step === 0 ? 0.16 + 0.18 * easeIO(u) : step === 1 ? 0.34 + 0.66 * easeOut(u) : 1.0;
+          const rx = 174 * spread, ry = 37 * spread;
+          if (step === 0) {
+            // Seasoning sheen + rising heat droplets
+            el("ellipse", { cx: 0, cy: 0, rx: 145, ry: 28, fill: "#f7c942", opacity: (0.14 + 0.14 * Math.sin(t * 14)).toFixed(2) }, tg);
+            for (let i = 0; i < 6; i++) {
+              el("circle", { cx: -90 + i * 36, cy: -6 + Math.sin(i * 2) * 14, r: 3.5 + 1.5 * Math.sin(t * 18 + i), fill: "#ffe28a", opacity: 0.7 }, tg);
+            }
+          } else {
+            el("ellipse", { cx: 0, cy: -1, rx, ry, fill: step === 2 ? "url(#dosaGrad)" : "#fcf2d8", stroke: step === 2 ? "#9a5314" : "#d4b782", "stroke-width": 2.4 }, tg);
+            for (let r = 1; r <= 4; r++) {
+              el("ellipse", { cx: 0, cy: -1, rx: rx * (r / 4.4), ry: ry * (r / 4.4), fill: "none", stroke: step === 2 ? "#b4651c" : "#e5cda0", "stroke-width": 2, opacity: 0.7 }, tg);
+            }
+            if (step === 1) {
+              // Swirling steel ladle
+              const ang = u * Math.PI * 4;
+              const lx = Math.cos(ang) * rx * 0.58, ly = Math.sin(ang) * ry * 0.52;
+              const ld = el("g", { transform: `translate(${lx.toFixed(1)}, ${ly.toFixed(1)})` }, tg);
+              el("path", { d: "M10 -4 L125 -95", stroke: "#475569", "stroke-width": 7, "stroke-linecap": "round" }, ld);
+              el("path", { d: "M10 -4 L125 -95", stroke: "#cbd5e1", "stroke-width": 4, "stroke-linecap": "round" }, ld);
+              el("ellipse", { cx: 0, cy: 0, rx: 22, ry: 9, fill: "url(#steelGrad)", stroke: "#475569", "stroke-width": 1.8 }, ld);
+              el("ellipse", { cx: 0, cy: -1, rx: 16, ry: 5, fill: "#fff7e2" }, ld);
+            } else {
+              // Golden ghee pool & roasted spots
+              el("ellipse", { cx: 0, cy: 0, rx: 166, ry: 34, fill: "none", stroke: "#f8cf4f", "stroke-width": 3, "stroke-dasharray": "16 10", "stroke-dashoffset": -(t * 120) }, tg);
+              [[-65, -8, 18], [45, -10, 22], [12, 11, 16], [-30, 12, 14], [85, 2, 15]].forEach(([bx, by, br]) => {
+                el("ellipse", { cx: bx, cy: by, rx: br, ry: br * 0.34, fill: "#8d430f", opacity: 0.4 + 0.45 * u }, tg);
+              });
+            }
+          }
+        } else {
+          // Plated golden rolled plain dosa on banana-leaf steel plate
+          const pl = el("g", { transform: "translate(465, 366)", filter: "url(#softShadow)" }, parent);
+          el("ellipse", { cx: 0, cy: 20, rx: 225, ry: 58, fill: "#4d2a12", opacity: 0.32 }, pl);
+          el("ellipse", { cx: 0, cy: 0, rx: 222, ry: 58, fill: "url(#steelGrad)", stroke: "#64748b", "stroke-width": 2.6 }, pl);
+          el("path", { d: "M-182 -14 Q0 -44 176 -8 Q152 38 0 42 Q-154 34 -182 -14 Z", fill: "url(#bananaLeafGrad)", stroke: "#2f5f22", "stroke-width": 2 }, pl);
+          // Crisp golden rolled dosa cylinder
+          const dy = -12 - Math.sin(u * Math.PI) * 5;
+          el("path", { d: `M-135 ${dy + 14} L102 ${dy - 26} Q126 ${dy - 22} 118 ${dy + 8} L-116 ${dy + 44} Q-146 ${dy + 34} -135 ${dy + 14} Z`, fill: "url(#dosaGrad)", stroke: "#8b4512", "stroke-width": 2.4 }, pl);
+          el("ellipse", { cx: -124, cy: dy + 28, rx: 14, ry: 20, transform: `rotate(-14 -124 ${dy + 28})`, fill: "#5a2707", stroke: "#8b4512", "stroke-width": 2 }, pl);
+          el("ellipse", { cx: -122, cy: dy + 28, rx: 9, ry: 13, transform: `rotate(-14 -122 ${dy + 28})`, fill: "#d99136" }, pl);
+          // Chutney & Sambar bowls
+          drawSideBowl(parent, 326, 294, 44, 11, "#fffcf0", "url(#steelGrad)", g => el("circle", { cx: 6, cy: 0, r: 4, fill: "#5a9a46" }, g));
+          drawSideBowl(parent, 636, 298, 48, 12, "#d95b26", "url(#steelGrad)", g => el("circle", { cx: -8, cy: 1, r: 4, fill: "#508a3d" }, g));
+          drawSideBowl(parent, 690, 344, 52, 13, "#d46c18", "url(#steelGrad)", g => el("ellipse", { cx: 0, cy: 1, rx: 18, ry: 4, fill: "#f7c244", opacity: 0.6 }, g));
+        }
+      }
+
+      function renderFryKadai(parent, t, step, u, cfg) {
+        const style = cfg.style; // vada | poori | samosa | onion-bajji | mirchi-bajji | french-fries
+        if (step < 3) {
+          drawStoveBase(parent, 480, 404);
+          drawFlames(parent, 480, 412, 138, 15, 14, t);
+          const kg = el("g", { transform: "translate(480, 358)", filter: "url(#softShadow)" }, parent);
+          // Kadai handles
+          el("path", { d: "M-206 -16 Q-242 -16 -236 6 Q-228 18 -196 14", fill: "none", stroke: "#3b3532", "stroke-width": 8, "stroke-linecap": "round" }, kg);
+          el("path", { d: "M206 -16 Q242 -16 236 6 Q228 18 196 14", fill: "none", stroke: "#3b3532", "stroke-width": 8, "stroke-linecap": "round" }, kg);
+          // Outer seasoned iron / brass kadai
+          el("path", { d: "M-198 -8 Q-176 76 0 78 Q176 76 198 -8 Z", fill: style === "vada" ? "url(#brassGrad)" : "#2f2a29", stroke: "#181414", "stroke-width": 2.8 }, kg);
+          el("ellipse", { cx: 0, cy: -8, rx: 198, ry: 44, fill: "#1b1716", stroke: "#181414", "stroke-width": 2.5 }, kg);
+          // Shimmering hot oil surface
+          el("ellipse", { cx: 0, cy: -4, rx: 182, ry: 37, fill: "url(#oilGrad)" }, kg);
+
+          // Frying bubbles
+          const rng = seededRand(cfg.seed);
+          for (let i = 0; i < 16; i++) {
+            const bx = (rng() - 0.5) * 280, by = (rng() - 0.5) * 44;
+            const br = 2.5 + 3.5 * Math.abs(Math.sin(t * 16 + i * 1.4));
+            el("circle", { cx: bx.toFixed(1), cy: (by - 4).toFixed(1), r: br.toFixed(1), fill: "none", stroke: "#fffce0", "stroke-width": 1.6, opacity: step === 0 ? 0.35 : 0.85 }, kg);
+          }
+
+          // Items frying in oil
+          const drop = step === 0 ? -36 + 30 * easeIO(u) : Math.sin(t * 12) * 4;
+          const brown = step === 0 ? 0 : step === 1 ? u * 0.45 : 0.5 + 0.5 * u;
+          const baseCol = brown < 0.3 ? "#fae5a6" : brown < 0.7 ? "#e8a83e" : "#c86d19";
+          const strokeCol = "#6f340b";
+
+          if (style === "vada") {
+            [[-76, -8], [4, 2], [82, -10]].forEach(([vx, vy], i) => {
+              const g = el("g", { transform: `translate(${vx}, ${(vy + drop + Math.sin(t * 10 + i) * 3).toFixed(1)})` }, kg);
+              el("ellipse", { cx: 0, cy: 5, rx: 38, ry: 17, fill: "#8f4a12" }, g);
+              el("ellipse", { cx: 0, cy: 0, rx: 38, ry: 17, fill: baseCol, stroke: strokeCol, "stroke-width": 2.2 }, g);
+              el("ellipse", { cx: 0, cy: 1, rx: 11, ry: 5, fill: "#c88214", stroke: strokeCol, "stroke-width": 1.6 }, g);
+            });
+          } else if (style === "poori") {
+            const puff = step === 0 ? 0.92 : step === 1 ? 1 + 0.32 * u : 1.32 + 0.08 * Math.sin(t * 10);
+            [[-66, -2], [68, -6]].forEach(([px, py], i) => {
+              const g = el("g", { transform: `translate(${px}, ${(py + drop - (step > 0 ? 10 : 0)).toFixed(1)}) scale(${puff.toFixed(2)})` }, kg);
+              el("ellipse", { cx: 0, cy: 0, rx: 46, ry: 20 + (step > 0 ? 12 * u : 0), fill: baseCol, stroke: strokeCol, "stroke-width": 2.2 }, g);
+              el("ellipse", { cx: -12, cy: -8, rx: 16, ry: 6, fill: "#fff7cc", opacity: 0.48 }, g);
+            });
+          } else if (style === "samosa") {
+            [[-74, -4, -10], [8, 2, 6], [82, -6, 12]].forEach(([sx, sy, rot], i) => {
+              const g = el("g", { transform: `translate(${sx}, ${(sy + drop).toFixed(1)}) rotate(${rot + Math.sin(t * 8 + i) * 4})` }, kg);
+              el("path", { d: "M-32 16 L0 -32 L34 16 Z", fill: baseCol, stroke: strokeCol, "stroke-width": 2.4, "stroke-linejoin": "round" }, g);
+              el("path", { d: "M-22 10 L-4 -16", stroke: "#fff2b5", "stroke-width": 2, opacity: 0.5 }, g);
+            });
+          } else if (style === "onion-bajji") {
+            [[-70, -4], [6, 4], [76, -6]].forEach(([ox, oy], i) => {
+              const g = el("g", { transform: `translate(${ox}, ${(oy + drop).toFixed(1)})` }, kg);
+              for (let k = 0; k < 5; k++) {
+                el("path", { d: `M${-24 + k * 8} ${-10 + (k % 2) * 8} Q${-6 + k * 4} ${-24 + (k % 3) * 10} ${12 + k * 3} ${6 - (k % 2) * 6}`, fill: "none", stroke: k % 2 ? baseCol : "#b85f16", "stroke-width": 7, "stroke-linecap": "round" }, g);
+              }
+            });
+          } else if (style === "mirchi-bajji") {
+            [[-68, -6, -24], [0, 2, -6], [68, -8, 18]].forEach(([mx, my, rot]) => {
+              const g = el("g", { transform: `translate(${mx}, ${(my + drop).toFixed(1)}) rotate(${rot})` }, kg);
+              el("path", { d: "M-48 0 Q-16 -22 36 -8 Q52 -2 48 10 Q10 24 -48 0 Z", fill: baseCol, stroke: strokeCol, "stroke-width": 2.4 }, g);
+              el("path", { d: "M46 -2 Q60 -12 68 -8", fill: "none", stroke: "#3b7d2d", "stroke-width": 4.5, "stroke-linecap": "round" }, g);
+            });
+          } else if (style === "french-fries") {
+            // Wire basket & golden fries
+            const fg = el("g", { transform: `translate(0, ${(-14 + drop * 0.5).toFixed(1)})` }, kg);
+            for (let i = 0; i < 16; i++) {
+              const fx = -86 + i * 11 + Math.sin(i * 3) * 3;
+              const rot = Math.sin(i * 1.7) * 14;
+              el("rect", { x: fx, y: -38 + (i % 3) * 8, width: 10, height: 54, rx: 3, transform: `rotate(${rot} ${fx + 5} -10)`, fill: brown < 0.3 ? "#fae99e" : "#f0b429", stroke: "#8f5411", "stroke-width": 1.6 }, fg);
+            }
+            el("path", { d: "M-112 -22 L112 -22 L92 16 L-92 16 Z", fill: "none", stroke: "#94a3b8", "stroke-width": 2.6 }, fg);
+            el("path", { d: "M112 -22 L215 -78", stroke: "#64748b", "stroke-width": 6, "stroke-linecap": "round" }, fg);
+          }
+
+          // Slotted skimmer lifts out during end of step 2
+          if (step === 2) {
+            const lift = easeIO(u) * 28;
+            const sk = el("g", { transform: `translate(28, ${(-16 - lift).toFixed(1)})` }, kg);
+            el("path", { d: "M42 6 L195 -88", stroke: "#684312", "stroke-width": 8, "stroke-linecap": "round" }, sk);
+            el("path", { d: "M42 6 L195 -88", stroke: "#d9a438", "stroke-width": 4.5, "stroke-linecap": "round" }, sk);
+            el("ellipse", { cx: 0, cy: 10, rx: 52, ry: 14, fill: "rgba(255,240,190,0.22)", stroke: "url(#brassGrad)", "stroke-width": 4 }, sk);
+            el("line", { x1: -28, y1: 10, x2: 28, y2: 10, stroke: "#b8821c", "stroke-width": 1.6 }, sk);
+            el("line", { x1: 0, y1: -1, x2: 0, y2: 21, stroke: "#b8821c", "stroke-width": 1.6 }, sk);
+          }
+        } else {
+          // Plated hero
+          const pl = drawPlateHero(parent, 456, 378, 194, 52);
+          if (style === "vada") {
+            [[-58, -10], [42, -14], [-8, -28]].forEach(([vx, vy]) => {
+              const g = el("g", { transform: `translate(${vx}, ${vy})` }, pl);
+              el("ellipse", { cx: 0, cy: 8, rx: 46, ry: 20, fill: "#8f4a12" }, g);
+              el("ellipse", { cx: 0, cy: 0, rx: 46, ry: 20, fill: "url(#friedGoldGrad)", stroke: "#6f340b", "stroke-width": 2.4 }, g);
+              el("ellipse", { cx: 0, cy: 1, rx: 13, ry: 6, fill: "#f7ecd4", stroke: "#6f340b", "stroke-width": 1.8 }, g);
+            });
+            drawSideBowl(parent, 692, 316, 48, 12, "#fffcf2", "url(#ceramicGrad)", g => el("circle", { cx: 6, cy: 0, r: 4, fill: "#4f8d3e" }, g));
+            drawSideBowl(parent, 706, 392, 52, 13, "#d46c18", "url(#terracottaGrad)");
+          } else if (style === "poori") {
+            [[-58, -18], [46, -12]].forEach(([px, py]) => {
+              const g = el("g", { transform: `translate(${px}, ${py})` }, pl);
+              el("ellipse", { cx: 0, cy: 0, rx: 68, ry: 38, fill: "url(#friedGoldGrad)", stroke: "#7a3b0d", "stroke-width": 2.5 }, g);
+              el("ellipse", { cx: -18, cy: -14, rx: 22, ry: 10, fill: "#fff7cc", opacity: 0.45 }, g);
+            });
+            drawSideBowl(parent, 698, 356, 58, 15, "#e6a729", "url(#ceramicGrad)", g => {
+              [[-16, 2], [8, -2], [20, 4]].forEach(([x, y]) => el("circle", { cx: x, cy: y, r: 6, fill: "#c26c16" }, g));
+              el("circle", { cx: 2, cy: -4, r: 3.5, fill: "#4b8a3a" }, g);
+            });
+          } else if (style === "samosa") {
+            [[-68, -18, -12], [6, -24, 2], [74, -14, 14]].forEach(([sx, sy, rot]) => {
+              const g = el("g", { transform: `translate(${sx}, ${sy}) rotate(${rot})` }, pl);
+              el("path", { d: "M-46 28 L0 -48 L48 28 Z", fill: "url(#friedGoldGrad)", stroke: "#6f340b", "stroke-width": 2.6, "stroke-linejoin": "round" }, g);
+              el("path", { d: "M-32 18 L-6 -26", stroke: "#fff3b8", "stroke-width": 2.5, opacity: 0.48 }, g);
+            });
+            drawSideBowl(parent, 692, 326, 46, 12, "#57a646", "url(#ceramicGrad)");
+            drawSideBowl(parent, 704, 400, 44, 11, "#7c2516", "url(#terracottaGrad)");
+          } else if (style === "onion-bajji") {
+            [[-54, -12], [44, -12], [-4, -34]].forEach(([ox, oy]) => {
+              const g = el("g", { transform: `translate(${ox}, ${oy})` }, pl);
+              for (let k = 0; k < 7; k++) {
+                el("path", { d: `M${-30 + k * 9} ${-6 + (k % 2) * 10} Q${-4 + k * 4} ${-28 + (k % 3) * 10} ${18 + k * 2} ${8 - (k % 2) * 6}`, fill: "none", stroke: k % 2 ? "#e2962e" : "#a85212", "stroke-width": 8, "stroke-linecap": "round" }, g);
+              }
+            });
+            drawSideBowl(parent, 696, 356, 48, 12, "#57a646", "url(#ceramicGrad)");
+          } else if (style === "mirchi-bajji") {
+            [[-46, -26, -12], [14, -14, -2], [72, -24, 10]].forEach(([mx, my, rot]) => {
+              const g = el("g", { transform: `translate(${mx}, ${my}) rotate(${rot})` }, pl);
+              el("path", { d: "M-60 0 Q-16 -26 42 -8 Q60 -2 54 12 Q8 28 -60 0 Z", fill: "url(#friedGoldGrad)", stroke: "#6f340b", "stroke-width": 2.5 }, g);
+              el("path", { d: "M52 -2 Q68 -14 78 -8", fill: "none", stroke: "#3b7d2d", "stroke-width": 5, "stroke-linecap": "round" }, g);
+            });
+            drawSideBowl(parent, 696, 356, 48, 12, "#b33a1e", "url(#terracottaGrad)");
+          } else if (style === "french-fries") {
+            // Cozy kraft cone overflowing with golden fries!
+            const cg = el("g", { transform: "translate(456, 336)", filter: "url(#softShadow)" }, parent);
+            for (let i = 0; i < 13; i++) {
+              const fx = -52 + i * 9;
+              const rot = -22 + i * 3.8;
+              el("rect", { x: fx, y: -96 + Math.abs(i - 6) * 4, width: 13, height: 84, rx: 3.5, transform: `rotate(${rot} ${fx + 6} -40)`, fill: i % 2 ? "#f8c947" : "#eab026", stroke: "#8f5411", "stroke-width": 2 }, cg);
+            }
+            el("path", { d: "M-66 -38 L66 -38 L34 62 Q0 72 -34 62 Z", fill: "#d9b37f", stroke: "#7a5328", "stroke-width": 2.5 }, cg);
+            drawSideBowl(parent, 646, 366, 46, 12, "#c82d1f", "url(#ceramicGrad)");
+          }
+        }
+      }
+
+      function renderRiceDish(parent, t, step, u, cfg) {
+        // upma | pongal | sambar | lemon | tomato | pulao | biryani
+        const palettes = {
+          upma:    { rice: "#f8ecd0", accent: "#c89b54", speck: "#4f8a3a", veg: "#d97b22" },
+          pongal:  { rice: "#f6df98", accent: "#e8b434", speck: "#382b1e", veg: "#c98524" },
+          sambar:  { rice: "#df7e24", accent: "#c45114", speck: "#4f8a3a", veg: "#f6d179" },
+          lemon:   { rice: "#f8d44b", accent: "#d9a416", speck: "#3c7a2d", veg: "#9c5c26" },
+          tomato:  { rice: "#dd6238", accent: "#a8331a", speck: "#4f8a3a", veg: "#f8e2b5" },
+          pulao:   { rice: "#f6edd5", accent: "#d8ae5e", speck: "#4b9644", veg: "#e87e24" },
+          biryani: { rice: "#f4cb58", accent: "#d67d1e", speck: "#4f8a3a", veg: "#a8431b" },
+        };
+        const pal = palettes[cfg.style] || palettes.pulao;
+        const isBiryani = cfg.style === "biryani";
+
+        if (step < 3) {
+          drawStoveBase(parent, 480, 404);
+          drawFlames(parent, 480, 412, 134, 15, 14, t);
+          const hg = el("g", { transform: "translate(480, 354)", filter: "url(#softShadow)" }, parent);
+          el("path", { d: isBiryani ? "M-170 -20 Q-196 76 0 84 Q196 76 170 -20 Z" : "M-188 -12 Q-166 78 0 80 Q166 78 188 -12 Z", fill: isBiryani ? "url(#terracottaGrad)" : "url(#brassGrad)", stroke: "#5c2e12", "stroke-width": 2.8 }, hg);
+          el("ellipse", { cx: 0, cy: -12, rx: isBiryani ? 168 : 186, ry: 38, fill: "#4a2710", stroke: "#5c2e12", "stroke-width": 2.5 }, hg);
+          // Filling mound
+          el("ellipse", { cx: 0, cy: -8, rx: isBiryani ? 152 : 168, ry: 30, fill: pal.rice }, hg);
+          const rng = seededRand(cfg.seed + 19);
+          for (let i = 0; i < 28; i++) {
+            const gx = (rng() - 0.5) * 240, gy = (rng() - 0.5) * 40 - 8;
+            const c = i % 4 === 0 ? pal.speck : i % 3 === 0 ? pal.veg : pal.accent;
+            el("ellipse", { cx: gx.toFixed(1), cy: gy.toFixed(1), rx: (3.5 + rng() * 5).toFixed(1), ry: (2 + rng() * 2.5).toFixed(1), fill: c, opacity: 0.9 }, hg);
+          }
+          // Animated wooden spoon stir or biryani handi lid lift!
+          if (isBiryani && step === 2) {
+            const lift = easeIO(u) * 58;
+            const lid = el("g", { transform: `translate(0, ${(-18 - lift).toFixed(1)}) rotate(${(-lift * 0.14).toFixed(1)})` }, hg);
+            el("path", { d: "M-158 0 Q0 -62 158 0 Z", fill: "url(#terracottaGrad)", stroke: "#5c2e12", "stroke-width": 2.6 }, lid);
+            el("ellipse", { cx: 0, cy: -38, rx: 22, ry: 9, fill: "#b45a39", stroke: "#5c2e12", "stroke-width": 2 }, lid);
+          } else {
+            const sx = Math.sin(t * 11) * 55;
+            const sp = el("g", { transform: `translate(${sx.toFixed(1)}, -24) rotate(${(Math.sin(t * 11) * 12).toFixed(1)})` }, hg);
+            el("path", { d: "M0 0 L95 -110", stroke: "#8f5a2b", "stroke-width": 10, "stroke-linecap": "round" }, sp);
+            el("ellipse", { cx: -6, cy: 10, rx: 24, ry: 12, transform: "rotate(-20)", fill: "#b8824c", stroke: "#693e18", "stroke-width": 2 }, sp);
+          }
+        } else {
+          // Steaming plated ceramic bowl hero
+          drawSideBowl(parent, 466, 312, 154, 38, pal.rice, isBiryani ? "url(#terracottaGrad)" : "url(#ceramicGrad)", (g) => {
+            el("path", { d: "M-114 2 Q0 -82 114 2 Q0 28 -114 2 Z", fill: pal.rice, stroke: pal.accent, "stroke-width": 2 }, g);
+            const rng = seededRand(cfg.seed + 5);
+            for (let i = 0; i < 32; i++) {
+              const rx = (rng() - 0.5) * 168, ry = -rng() * 40;
+              el("ellipse", { cx: rx.toFixed(1), cy: ry.toFixed(1), rx: (3.5 + rng() * 5.5).toFixed(1), ry: (2 + rng() * 2.4).toFixed(1), fill: i % 3 === 0 ? pal.speck : i % 2 === 0 ? pal.veg : pal.accent }, g);
+            }
+          });
+          if (cfg.style === "sambar") {
+            el("ellipse", { cx: 702, cy: 356, rx: 66, ry: 20, transform: "rotate(-12 702 356)", fill: "#f6e1a4", stroke: "#a87e3b", "stroke-width": 2, filter: "url(#softShadow)" }, parent);
+          } else if (cfg.style === "biryani" || cfg.style === "tomato") {
+            drawSideBowl(parent, 704, 344, 56, 14, "#fffdf8", "url(#ceramicGrad)", g => {
+              el("circle", { cx: -10, cy: 1, r: 2.5, fill: "#4f8a3a" }, g);
+              el("circle", { cx: 12, cy: -1, r: 2.5, fill: "#d97b22" }, g);
+            });
+          } else if (cfg.style === "lemon") {
+            el("ellipse", { cx: 694, cy: 352, rx: 32, ry: 20, fill: "#fae046", stroke: "#a37b0e", "stroke-width": 2.2, filter: "url(#softShadow)" }, parent);
+          }
+        }
+      }
+
+      function renderCurdRice(parent, t, step, u, cfg) {
+        drawSideBowl(parent, 480, 314, 152, 36, "#fffdf7", "url(#ceramicGrad)", (g) => {
+          el("path", { d: "M-116 4 Q0 -62 116 4 Q0 28 -116 4 Z", fill: "#fffdf7", stroke: "#d9ceb8", "stroke-width": 2 }, g);
+          if (step >= 1) {
+            // Creamy swirl
+            el("path", { d: "M-60 -6 Q-12 -32 48 -14 Q74 -2 32 10", fill: "none", stroke: "#e9e0cc", "stroke-width": 4, "stroke-linecap": "round" }, g);
+          }
+          if (step >= 2) {
+            // Mustard-tadka sizzle arcs
+            const rng = seededRand(cfg.seed);
+            for (let i = 0; i < 16; i++) {
+              el("circle", { cx: ((rng() - 0.5) * 140).toFixed(1), cy: (-4 - rng() * 28).toFixed(1), r: 2.6, fill: "#362519" }, g);
+            }
+            el("path", { d: "M-24 -22 Q-4 -36 14 -24", fill: "none", stroke: "#4c8a3a", "stroke-width": 4.5, "stroke-linecap": "round" }, g);
+            el("path", { d: "M12 -14 Q32 -22 44 -10", fill: "none", stroke: "#c4381d", "stroke-width": 4, "stroke-linecap": "round" }, g);
+          }
+          if (step === 3) {
+            // Ruby pomegranate jewels & cilantro
+            [[-42, -16], [-18, -28], [6, -12], [28, -26], [52, -14], [-8, -6]].forEach(([px, py]) => {
+              el("circle", { cx: px, cy: py, r: 4.5, fill: "#c81e3a", stroke: "#7f1125", "stroke-width": 1.2 }, g);
+              el("circle", { cx: px - 1.2, cy: py - 1.2, r: 1.4, fill: "#ffa8b6" }, g);
+            });
+          }
+        });
+        if (step === 2) {
+          // Small brass tadka ladle pouring warm golden drizzle
+          const tg = el("g", { transform: `translate(${(345 + u * 60).toFixed(1)}, 234)` }, parent);
+          el("path", { d: "M-125 -55 L-10 -8", stroke: "#684312", "stroke-width": 9, "stroke-linecap": "round" }, tg);
+          el("path", { d: "M-125 -55 L-10 -8", stroke: "#d9a438", "stroke-width": 5, "stroke-linecap": "round" }, tg);
+          el("ellipse", { cx: 6, cy: 0, rx: 24, ry: 11, transform: "rotate(22)", fill: "url(#brassGrad)", stroke: "#684312", "stroke-width": 2 }, tg);
+          el("path", { d: "M22 6 Q27 36 22 72", fill: "none", stroke: "#f8cf4f", "stroke-width": 4.2, "stroke-linecap": "round" }, tg);
+        }
+      }
+
+      function renderMomos(parent, t, step, u) {
+        if (step < 3) {
+          drawStoveBase(parent, 480, 408);
+          drawFlames(parent, 480, 416, 128, 14, 12, t);
+          const bg = el("g", { transform: "translate(480, 344)", filter: "url(#softShadow)" }, parent);
+          // Steamer bottom tiers
+          el("rect", { x: -136, y: -14, width: 272, height: 64, rx: 10, fill: "url(#bambooGrad)", stroke: "#7a5328", "stroke-width": 2.4 }, bg);
+          el("ellipse", { cx: 0, cy: 50, rx: 136, ry: 22, fill: "#a87e42", stroke: "#7a5328", "stroke-width": 2.2 }, bg);
+          el("ellipse", { cx: 0, cy: -14, rx: 136, ry: 26, fill: "#c69956", stroke: "#7a5328", "stroke-width": 2.4 }, bg);
+          // 5 plump pleated white momos inside
+          [[-68, -14], [-10, -24], [52, -16], [-32, -2], [30, -2]].forEach(([mx, my], i) => {
+            const g = el("g", { transform: `translate(${mx}, ${(my - (step === 2 ? 3 : 0)).toFixed(1)})` }, bg);
+            el("path", { d: "M-26 6 Q-22 -24 0 -26 Q22 -24 26 6 Q0 16 -26 6 Z", fill: "#fffaf0", stroke: "#c4b397", "stroke-width": 2 }, g);
+            el("path", { d: "M-12 -18 Q0 -6 12 -18 M0 -24 L0 -6", fill: "none", stroke: "#d4c3a7", "stroke-width": 1.6 }, g);
+          });
+          // Bamboo lid lifting smoothly on step 2
+          const lift = step === 0 ? 0 : step === 1 ? 18 * u : 24 + 54 * easeIO(u);
+          const lid = el("g", { transform: `translate(0, ${(-22 - lift).toFixed(1)}) rotate(${(-lift * 0.08).toFixed(1)})` }, bg);
+          el("path", { d: "M-142 0 Q0 -52 142 0 Z", fill: "url(#bambooGrad)", stroke: "#7a5328", "stroke-width": 2.4 }, lid);
+          el("rect", { x: -24, y: -38, width: 48, height: 10, rx: 5, fill: "#a87e42", stroke: "#7a5328", "stroke-width": 2 }, lid);
+        } else {
+          const pl = drawPlateHero(parent, 452, 376, 186, 50);
+          [[-76, -12], [-22, -22], [34, -20], [82, -8], [-12, 2]].forEach(([mx, my]) => {
+            const g = el("g", { transform: `translate(${mx}, ${my})` }, pl);
+            el("path", { d: "M-28 8 Q-24 -26 0 -28 Q24 -26 28 8 Q0 18 -28 8 Z", fill: "#fffaf0", stroke: "#bfa989", "stroke-width": 2.2 }, g);
+            el("path", { d: "M-12 -18 Q0 -6 12 -18 M0 -26 L0 -8", fill: "none", stroke: "#d1be9f", "stroke-width": 1.8 }, g);
+          });
+          drawSideBowl(parent, 692, 356, 48, 12, "#d82c1c", "url(#ceramicGrad)", g => el("circle", { cx: -6, cy: 0, r: 2.5, fill: "#ffcf73" }, g));
+        }
+      }
+
+      function renderSandwich(parent, t, step, u) {
+        drawChaklaOrBoard(parent, "wide", 480, 372);
+        const sg = el("g", { transform: "translate(480, 344)", filter: "url(#softShadow)" }, parent);
+        if (step < 3) {
+          // Bottom toast slice
+          el("rect", { x: -112, y: -38, width: 224, height: 92, rx: 14, fill: "#e6b873", stroke: "#8a5a26", "stroke-width": 2.6 }, sg);
+          el("rect", { x: -96, y: -26, width: 192, height: 68, rx: 8, fill: "#fff6dc" }, sg);
+          if (step >= 0) {
+            el("rect", { x: -88, y: -20, width: 176, height: 56, rx: 8, fill: "#5aa846", opacity: (step === 0 ? easeOut(u) : 0.9).toFixed(2) }, sg);
+          }
+          if (step >= 1) {
+            [[-46, 0, "#9ad16d"], [0, 8, "#d93c2a"], [48, -2, "#9ad16d"]].forEach(([cx, cy, col]) => {
+              el("ellipse", { cx, cy: cy - (step === 1 ? (1 - easeOut(u)) * 32 : 0), rx: 32, ry: 18, fill: col, stroke: "#3b5922", "stroke-width": 1.8 }, sg);
+            });
+          }
+          if (step >= 2) {
+            // Cheese drape + closing top toast
+            const drop = (1 - easeOut(u)) * 46;
+            el("rect", { x: -78, y: -24 - drop * 0.5, width: 156, height: 52, rx: 6, fill: "#f7cc42", stroke: "#b88a14", "stroke-width": 1.8, opacity: 0.9 }, sg);
+            el("rect", { x: -112, y: -50 - drop, width: 224, height: 90, rx: 14, fill: "#d9a24e", stroke: "#7a4c1b", "stroke-width": 2.6 }, sg);
+          }
+        } else {
+          // Two crisp diagonal golden triangles plated cleanly
+          [[-64, 0, -8], [58, 8, 8]].forEach(([sx, sy, rot]) => {
+            const g = el("g", { transform: `translate(${sx}, ${sy}) rotate(${rot})` }, sg);
+            el("polygon", { points: "-68,38 68,38 0,-56", fill: "#dfa347", stroke: "#7a4c1b", "stroke-width": 2.6, "stroke-linejoin": "round" }, g);
+            el("polygon", { points: "-54,28 54,28 0,-40", fill: "#fff3d0" }, g);
+            el("line", { x1: -50, y1: 28, x2: 50, y2: 28, stroke: "#5aa846", "stroke-width": 6 }, g);
+            el("line", { x1: -44, y1: 34, x2: 44, y2: 34, stroke: "#d93c2a", "stroke-width": 4 }, g);
+          });
+        }
+      }
+
+      function renderBurger(parent, t, step, u) {
+        drawChaklaOrBoard(parent, "round", 480, 386);
+        const bg = el("g", { transform: "translate(480, 356)", filter: "url(#softShadow)" }, parent);
+        const drop1 = step === 0 ? 0 : 0;
+        const dropP = step === 1 ? (1 - easeOut(u)) * 45 : 0;
+        const dropC = step === 2 ? (1 - easeOut(u)) * 42 : 0;
+        const dropTop = step === 3 ? (1 - easeOut(u)) * 48 : 0;
+        // Bottom bun
+        el("ellipse", { cx: 0, cy: 18, rx: 108, ry: 24, fill: "#d99d4a", stroke: "#7a4a1a", "stroke-width": 2.5 }, bg);
+        if (step >= 1) {
+          // Lettuce ruffle + crispy patty
+          el("path", { d: "M-112 6 Q-84 22 -54 4 Q-24 22 6 4 Q36 22 66 4 Q96 22 114 6", fill: "none", stroke: "#5da642", "stroke-width": 12, "stroke-linecap": "round" }, bg);
+          el("ellipse", { cx: 0, cy: -6 - dropP, rx: 102, ry: 22, fill: "#7d451e", stroke: "#4a260c", "stroke-width": 2.5 }, bg);
+        }
+        if (step >= 2) {
+          // Melted cheese slice + tomato
+          el("path", { d: `M-88 ${-24 - dropC} L88 ${-24 - dropC} L96 ${-4 - dropC} L38 ${8 - dropC} L0 ${-4 - dropC} L-48 ${8 - dropC} L-96 ${-6 - dropC} Z`, fill: "#f7c93e", stroke: "#b88a12", "stroke-width": 2 }, bg);
+          el("ellipse", { cx: 0, cy: -28 - dropC, rx: 86, ry: 15, fill: "#d93c2a", stroke: "#8c2015", "stroke-width": 2 }, bg);
+        }
+        if (step === 3) {
+          // Domed golden sesame top bun!
+          el("path", { d: `M-108 ${-24 - dropTop} Q-108 ${-114 - dropTop} 0 ${-114 - dropTop} Q108 ${-114 - dropTop} 108 ${-24 - dropTop} Q0 ${-6 - dropTop} -108 ${-24 - dropTop} Z`, fill: "url(#dosaGrad)", stroke: "#7a4a1a", "stroke-width": 2.6 }, bg);
+          [[-46, -74], [-10, -90], [28, -80], [56, -62], [-22, -58], [16, -54]].forEach(([sx, sy]) => {
+            el("ellipse", { cx: sx, cy: sy - dropTop, rx: 5, ry: 2.5, fill: "#fff8db" }, bg);
+          });
+        }
+      }
+
+      function renderBakePuff(parent, t, step, u) {
+        // Draw dark baking tray / warm plate FIRST so pastries sit cleanly ON TOP
+        if (step < 3) {
+          el("rect", { x: 240, y: 324, width: 480, height: 108, rx: 14, fill: "#403c3a", stroke: "#1f1b19", "stroke-width": 3, filter: "url(#softShadow)" }, parent);
+        } else {
+          drawPlateHero(parent, 456, 376, 188, 52);
+        }
+        const bg = el("g", { transform: "translate(480, 366)" }, parent);
+        const puff = step === 0 ? 1 : step === 1 ? 1 + 0.14 * u : step === 2 ? 1.14 + 0.14 * u : 1.18;
+        [[-88, -6], [88, -6]].forEach(([px, py]) => {
+          const g = el("g", { transform: `translate(${step === 3 ? px - 24 : px}, ${(py - (step === 2 ? 12 * u : step === 3 ? 16 : 0)).toFixed(1)}) scale(${puff.toFixed(2)})`, filter: "url(#softShadow)" }, bg);
+          const col = step === 0 ? "#f7e8be" : step === 1 ? "#f0cb78" : "url(#friedGoldGrad)";
+          el("polygon", { points: "-54,28 54,28 42,-28 -42,-28", fill: col, stroke: "#8a4a12", "stroke-width": 2.2, "stroke-linejoin": "round" }, g);
+          // Laminated flaky pastry horizontal ridges!
+          for (let l = -12; l <= 16; l += 9) {
+            el("line", { x1: -44, y1: l, x2: 44, y2: l, stroke: "#a8611a", "stroke-width": 1.6, opacity: 0.72 }, g);
+          }
+        });
+        if (step === 3) drawSideBowl(parent, 696, 356, 46, 12, "#c82d1f", "url(#ceramicGrad)");
+      }
+
+      function renderTawaCutlet(parent, t, step, u) {
+        if (step < 3) {
+          drawStoveBase(parent, 480, 404);
+          drawFlames(parent, 480, 412, 134, 15, 14, t);
+          const tg = el("g", { transform: "translate(480, 366)", filter: "url(#softShadow)" }, parent);
+          el("ellipse", { cx: 0, cy: 14, rx: 224, ry: 48, fill: "#181515" }, tg);
+          el("ellipse", { cx: 0, cy: 0, rx: 224, ry: 48, fill: "url(#tawaGrad)", stroke: "#120f0f", "stroke-width": 2.8 }, tg);
+          const col = step === 0 ? "#ecc780" : step === 1 ? "#df9c38" : "url(#friedGoldGrad)";
+          [[-78, -4], [0, 8], [82, -6]].forEach(([cx, cy], i) => {
+            const g = el("g", { transform: `translate(${cx}, ${(cy + Math.sin(t * 10 + i) * 2).toFixed(1)})` }, tg);
+            el("ellipse", { cx: 0, cy: 7, rx: 46, ry: 22, fill: "#6e380e" }, g);
+            el("ellipse", { cx: 0, cy: 0, rx: 46, ry: 22, fill: col, stroke: "#5c2c0a", "stroke-width": 2.2 }, g);
+            el("circle", { cx: -14, cy: -5, r: 2.2, fill: "#fff3c2" }, g);
+            el("circle", { cx: 12, cy: 4, r: 2, fill: "#7a390b" }, g);
+          });
+        } else {
+          const pl = drawPlateHero(parent, 456, 376, 188, 52);
+          [[-56, -10], [46, -12], [-4, -30]].forEach(([cx, cy]) => {
+            const g = el("g", { transform: `translate(${cx}, ${cy})` }, pl);
+            el("ellipse", { cx: 0, cy: 8, rx: 52, ry: 24, fill: "#753b10" }, g);
+            el("ellipse", { cx: 0, cy: 0, rx: 52, ry: 24, fill: "url(#friedGoldGrad)", stroke: "#5c2c0a", "stroke-width": 2.4 }, g);
+          });
+          drawSideBowl(parent, 696, 358, 48, 12, "#57a646", "url(#ceramicGrad)");
+        }
+      }
+
+      function renderChapatiCurry(parent, t, step, u) {
+        if (step < 2) {
+          drawStoveBase(parent, 480, 404);
+          drawFlames(parent, 480, 412, 134, 15, 14, t);
+          const tg = el("g", { transform: "translate(480, 366)", filter: "url(#softShadow)" }, parent);
+          el("path", { d: "M212 -6 L372 -24 Q388 -26 390 -12 Q392 0 376 4 L216 14 Z", fill: "#2d2928", stroke: "#141111", "stroke-width": 2.4 }, tg);
+          el("ellipse", { cx: 0, cy: 14, rx: 224, ry: 48, fill: "#181515" }, tg);
+          el("ellipse", { cx: 0, cy: 0, rx: 224, ry: 48, fill: "url(#tawaGrad)", stroke: "#120f0f", "stroke-width": 2.8 }, tg);
+          const puff = step === 0 ? 1 : 1 + 0.35 * easeIO(u);
+          el("ellipse", { cx: 0, cy: -4 - (step === 1 ? 16 * easeIO(u) : 0), rx: 132, ry: 34 * puff, fill: "#f2d298", stroke: "#9c6d32", "stroke-width": 2.4 }, tg);
+          [[-48, -6], [36, -12], [12, 8], [-18, 12]].forEach(([bx, by]) => {
+            el("ellipse", { cx: bx, cy: by - (step === 1 ? 18 * u : 0), rx: 14, ry: 6, fill: "#8b4b16", opacity: step === 0 ? 0.35 : 0.78 }, tg);
+          });
+        } else {
+          const pl = drawPlateHero(parent, 444, 376, 188, 52);
+          [[-24, -18], [0, -28], [26, -16]].forEach(([cx, cy], i) => {
+            el("ellipse", { cx, cy: cy + (step === 2 ? (1 - easeOut(u)) * -20 : 0), rx: 88, ry: 32, fill: i === 1 ? "#f7dcb0" : "#e8be7d", stroke: "#8f5b22", "stroke-width": 2.2 }, pl);
+            el("ellipse", { cx: cx - 18, cy: cy - 6, rx: 12, ry: 4.5, fill: "#9c5319", opacity: 0.65 }, pl);
+          });
+          drawSideBowl(parent, 696, 356, 62, 16, "#cf5c22", "url(#terracottaGrad)", g => {
+            [[-18, 2], [10, -2], [22, 4]].forEach(([x, y]) => el("circle", { cx: x, cy: y, r: 5, fill: "#e8a532" }, g));
+            el("circle", { cx: 0, cy: -4, r: 4, fill: "#4f8a3a" }, g);
+          });
+        }
+      }
+
+      function renderPaniPuri(parent, t, step, u) {
+        drawPlateHero(parent, 456, 378, 198, 52);
+        [[-86, -12], [-22, -26], [42, -24], [92, -6], [-26, 2], [38, 4]].forEach(([px, py], i) => {
+          const g = el("g", { transform: `translate(${456 + px}, ${378 + py})` }, parent);
+          el("circle", { cx: 0, cy: 0, r: 30, fill: "url(#friedGoldGrad)", stroke: "#8a4b12", "stroke-width": 2.2 }, g);
+          if (step >= 1) {
+            el("ellipse", { cx: 0, cy: -8, rx: 16, ry: 9, fill: "#63350d" }, g);
+            el("ellipse", { cx: 0, cy: -6, rx: 14, ry: 7, fill: "#e3b659" }, g);
+          }
+          if (step >= 2) {
+            el("ellipse", { cx: 0, cy: -6, rx: 11, ry: 5, fill: "#7c2516" }, g);
+          }
+          if (step === 3) {
+            el("ellipse", { cx: 0, cy: -6, rx: 12, ry: 6, fill: "#5ab559", opacity: 0.9 }, g);
+          }
+        });
+        drawSideBowl(parent, 704, 344, 58, 15, "#56b557", "url(#ceramicGrad)", g => {
+          el("ellipse", { cx: 0, cy: 1, rx: 22 + Math.sin(t * 10) * 6, ry: 5, fill: "none", stroke: "#d9ffe0", "stroke-width": 1.6 }, g);
+        });
+      }
+
+      function renderThali(parent, t, step, u, cfg) {
+        const isBanana = cfg.style === "banana-leaf";
+        const isNorth = cfg.style === "north-steel";
+        const tg = el("g", { transform: "translate(480, 358)", filter: "url(#softShadow)" }, parent);
+        if (isBanana) {
+          el("path", { d: "M-278 -28 Q-120 -96 270 -54 Q298 18 242 78 Q0 106 -246 68 Q-294 14 -278 -28 Z", fill: "url(#bananaLeafGrad)", stroke: "#2d5d22", "stroke-width": 3 }, tg);
+          el("line", { x1: -260, y1: 12, x2: 266, y2: -4, stroke: "#8fd46e", "stroke-width": 3, opacity: 0.65 }, tg);
+        } else {
+          el("ellipse", { cx: 0, cy: 18, rx: 244, ry: 88, fill: "#4a2810", opacity: 0.34 }, tg);
+          el("ellipse", { cx: 0, cy: 0, rx: 244, ry: 88, fill: "url(#steelGrad)", stroke: "#64748b", "stroke-width": 3 }, tg);
+          el("ellipse", { cx: 0, cy: -2, rx: 220, ry: 74, fill: "#dfe6ee", stroke: "#94a3b8", "stroke-width": 1.5 }, tg);
+        }
+
+        // Rice mound
+        if (step >= 1) {
+          const op = step === 1 ? easeOut(u) : 1;
+          el("ellipse", { cx: isNorth ? 36 : -42, cy: 18, rx: 74, ry: 34, fill: "#fffaf0", stroke: "#d6cab2", "stroke-width": 2, opacity: op }, tg);
+          if (isNorth) {
+            el("circle", { cx: 20, cy: 10, r: 2.5, fill: "#504132", opacity: op }, tg);
+            el("circle", { cx: 48, cy: 20, r: 2.5, fill: "#504132", opacity: op }, tg);
+          }
+        }
+        // Chapatis for north / veg steel
+        if (!isBanana && step >= 1) {
+          const op = step === 1 ? easeOut(u) : 1;
+          el("ellipse", { cx: -112, cy: 18, rx: 64, ry: 30, fill: "#f2d298", stroke: "#9c6d32", "stroke-width": 2.2, opacity: op }, tg);
+          el("ellipse", { cx: -96, cy: 6, rx: 64, ry: 30, fill: "#fae3b8", stroke: "#9c6d32", "stroke-width": 2.2, opacity: op }, tg);
+        }
+        // Katori bowls glide in cleanly on steps 2 & 3
+        if (step >= 2) {
+          const drop = step === 2 ? (1 - easeOut(u)) * 18 : 0;
+          const colors = isNorth ? ["#e06a24", "#e8a828", "#4b8a3a"] : ["#d46c18", "#c43f1c", "#4f8c3e"];
+          const spots = [[-136, -42], [-34, -50], [66, -44]];
+          spots.forEach(([kx, ky], i) => {
+            drawSideBowl(parent, 480 + kx, 358 + ky - drop, 38, 10, colors[i], "url(#steelGrad)");
+          });
+        }
+        if (step === 3) {
+          const op = easeOut(u);
+          // Curd & sweet katori + crisp papad!
+          drawSideBowl(parent, 636, 336, 36, 9, "#fffdf8", "url(#steelGrad)");
+          drawSideBowl(parent, 620, 396, 34, 9, "#d97a26", "url(#steelGrad)");
+          el("ellipse", { cx: isBanana ? 110 : 128, cy: 38, rx: 46, ry: 18, transform: "rotate(-12 110 38)", fill: "#f8e2a4", stroke: "#a87e3b", "stroke-width": 2, opacity: op }, tg);
+        }
+      }
+
+      // ------------------------------------------------------------
+      // DETERMINISTIC PARTICLE & HUD RENDERING
+      // ------------------------------------------------------------
+      function renderParticles(t, step, theme) {
+        ctx.clearRect(0, 0, 960, 540);
+        const rng = seededRand(42);
+        // Dust motes
+        for (let i = 0; i < 24; i++) {
+          const bx = rng() * 960, by = rng() * 540, sp = 0.25 + rng() * 0.55;
+          const x = (bx + t * sp * 140) % 980 - 10;
+          const y = (by + Math.sin(t * 6 + i) * 18) % 540;
+          const alpha = 0.18 + 0.18 * Math.sin(t * 9 + i * 2.1);
+          ctx.fillStyle = `rgba(255, 246, 206, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(x, y, 1.5 + rng() * 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Theme particles
+        for (let i = 0; i < 16; i++) {
+          const ph = (t * (0.8 + rng() * 0.8) + rng()) % 1;
+          const x = 310 + rng() * 340 + Math.sin(t * 10 + i * 1.7) * 16;
+          const y = 370 - ph * 140;
+          const alpha = Math.sin(ph * Math.PI) * 0.58;
+          if (theme === "fresh") {
+            ctx.fillStyle = `rgba(167, 243, 208, ${alpha.toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(x, y, 2.5 + rng() * 2.5, 0, Math.PI * 2); ctx.fill();
+          } else if (theme === "fry" && step >= 1) {
+            ctx.fillStyle = `rgba(253, 224, 71, ${(alpha * 1.1).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(x, y, 2 + rng() * 2.8, 0, Math.PI * 2); ctx.fill();
+          } else if (step >= 1) {
+            const r = 14 + ph * 22;
+            const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+            g.addColorStop(0, `rgba(255, 252, 242, ${(alpha * 0.34).toFixed(3)})`);
+            g.addColorStop(1, "rgba(255, 252, 242, 0)");
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+
+      function renderHud(cfg, t, step, u, sec) {
+        hudSvg.innerHTML = "";
+        // Top-left Counter Pill
+        const cLabel = cfg.counter.toUpperCase();
+        const cw = Math.max(122, cLabel.length * 7.2 + 24);
+        el("rect", { x: 16, y: 14, width: cw, height: 26, rx: 13, fill: "rgba(21,94,69,0.90)", stroke: "rgba(254,243,199,0.72)", "stroke-width": 1.2 }, hudSvg);
+        const ct = el("text", { x: 16 + cw / 2, y: 31, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#fffcf2" }, hudSvg);
+        ct.textContent = cLabel;
+
+        // Top-right Price / Ready Pill
+        const isReady = step === 3;
+        const rLabel = isReady ? "READY · SERVE HOT" : `₹${cfg.price}`;
+        const rw = isReady ? 128 : 64;
+        el("rect", {
+          x: 640 - 16 - rw, y: 14, width: rw, height: 26, rx: 13,
+          fill: isReady ? "rgba(16,155,108,0.95)" : "rgba(44,26,14,0.88)",
+          stroke: isReady ? "rgba(255,252,240,0.9)" : "rgba(251,191,36,0.92)",
+          "stroke-width": isReady ? 1.2 : 1.8
+        }, hudSvg);
+        const rt = el("text", { x: 640 - 16 - rw / 2, y: 31, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: isReady ? "#fff" : "#fef08a" }, hudSvg);
+        rt.textContent = rLabel;
+
+        // Title
+        const ts = el("text", { x: 22, y: 294, "font-size": 21, "font-weight": 700, fill: "rgba(20,12,6,0.78)" }, hudSvg);
+        ts.textContent = cfg.name;
+        const tt = el("text", { x: 21, y: 293, "font-size": 21, "font-weight": 700, fill: "#fffbf0" }, hudSvg);
+        tt.textContent = cfg.name;
+
+        // Step pill + caption
+        const popY = (1 - easeOut(clamp(u / 0.35, 0, 1))) * 5;
+        const pillText = isReady ? "READY" : `STEP ${step + 1}/4`;
+        const py = 304 + popY;
+        el("rect", { x: 21, y: py, width: 68, height: 21, rx: 6, fill: isReady ? "#10b981" : "#f59e0b" }, hudSvg);
+        const pt = el("text", { x: 55, y: py + 14.5, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#181008" }, hudSvg);
+        pt.textContent = pillText;
+        const st = el("text", { x: 99, y: py + 15, "font-size": 13, "font-weight": 700, fill: "#fff8e8" }, hudSvg);
+        st.textContent = cfg.steps[step];
+
+        // 4 Connected step dots
+        for (let i = 0; i < 4; i++) {
+          const dx = 538 + i * 26, dy = 314;
+          if (i < 3) {
+            el("line", { x1: dx + 6, y1: dy, x2: dx + 20, y2: dy, stroke: i < step ? "#34d399" : "rgba(255,244,214,0.42)", "stroke-width": 2 }, hudSvg);
+          }
+          const done = i < step || (step === 3 && i === 3);
+          const active = i === step && step < 3;
+          el("circle", {
+            cx: dx, cy: dy, r: active || (i === 3 && step === 3) ? 6.5 : 4.8,
+            fill: done ? "#10b981" : active ? "#fbbf24" : "rgba(255,244,214,0.45)",
+            stroke: active ? "#fff" : "none", "stroke-width": 1.2
+          }, hudSvg);
+        }
+
+        // Progress bar
+        el("rect", { x: 21, y: 336, width: 598, height: 6, rx: 3, fill: "rgba(255,248,232,0.30)" }, hudSvg);
+        el("rect", { x: 21, y: 336, width: Math.max(12, 598 * t), height: 6, rx: 3, fill: isReady ? "#34d399" : "#fbbf24" }, hudSvg);
+
+        // Footer tags
+        const tag = el("text", { x: 21, y: 353, "font-size": 9.8, fill: "rgba(254,243,199,0.85)" }, hudSvg);
+        tag.textContent = "Cozy Anime Kitchen Reel · Hand-Drawn";
+        const tm = el("text", { x: 619, y: 353, "text-anchor": "end", "font-size": 9.8, fill: "rgba(254,243,199,0.88)" }, hudSvg);
+        tm.textContent = `${sec.toFixed(1)}s / 3.2s`;
+      }
+
+      // Main deterministic render entry point called per frame by Playwright
+      window.renderFrame = (cfg, fi, totalFrames, duration) => {
+        const t = fi / Math.max(1, totalFrames - 1);
+        const sec = (fi / Math.max(1, totalFrames - 1)) * duration;
+        const step = Math.min(3, Math.floor(t * 4));
+        const u = clamp((t - step * 0.25) / 0.25, 0, 1);
+
+        // Ambient kitchen motion
+        clouds.setAttribute("transform", `translate(${(Math.sin(t * Math.PI * 2) * 14).toFixed(1)}, 0)`);
+        branch.setAttribute("transform", `rotate(${(Math.sin(t * Math.PI * 2) * 3.0).toFixed(2)} 68 68)`);
+        herb.setAttribute("transform", `rotate(${(Math.sin(t * Math.PI * 2 + 0.8) * 3.5).toFixed(2)} 22 16)`);
+        const billow = Math.sin(t * Math.PI * 2) * 10;
+        curtain.setAttribute("d", `M58 26 Q102 30 ${(116 + billow * 0.6).toFixed(1)} 86 Q${(130 + billow).toFixed(1)} 144 ${(102 + billow * 0.6).toFixed(1)} 238 L52 238 Q62 134 58 26 Z`);
+        ladle.setAttribute("transform", `translate(594, 152) rotate(${(Math.sin(t * Math.PI * 2) * 2.0).toFixed(2)})`);
+        pan.setAttribute("transform", `translate(782, 154) rotate(${(Math.sin(t * Math.PI * 2 + 1.2) * 1.5).toFixed(2)})`);
+
+        hearthTint.setAttribute("opacity", cfg.theme === "fry" || cfg.template === "tawa_dosa" ? (step < 3 ? "0.62" : "0.14") : "0.08");
+        freshTint.setAttribute("opacity", cfg.theme === "fresh" ? "0.85" : "0");
+        steamLayer.setAttribute("opacity", cfg.theme === "fresh" && step < 3 ? "0.12" : "0.72");
+        steamLayer.setAttribute("transform", `translate(${(Math.sin(t * Math.PI * 2) * 8).toFixed(1)}, ${(Math.cos(t * Math.PI * 2) * 6).toFixed(1)})`);
+
+        dishStage.innerHTML = "";
+        switch (cfg.template) {
+          case "tawa_dosa": renderTawaDosa(dishStage, t, step, u, cfg); break;
+          case "fry_kadai": renderFryKadai(dishStage, t, step, u, cfg); break;
+          case "rice_dish": renderRiceDish(dishStage, t, step, u, cfg); break;
+          case "curd_bowl": renderCurdRice(dishStage, t, step, u, cfg); break;
+          case "momos": renderMomos(dishStage, t, step, u, cfg); break;
+          case "sandwich": renderSandwich(dishStage, t, step, u, cfg); break;
+          case "burger": renderBurger(dishStage, t, step, u, cfg); break;
+          case "bake_puff": renderBakePuff(dishStage, t, step, u, cfg); break;
+          case "tawa_cutlet": renderTawaCutlet(dishStage, t, step, u, cfg); break;
+          case "chapati_curry": renderChapatiCurry(dishStage, t, step, u, cfg); break;
+          case "pani_puri": renderPaniPuri(dishStage, t, step, u, cfg); break;
+          case "thali": renderThali(dishStage, t, step, u, cfg); break;
+          default: renderRiceDish(dishStage, t, step, u, cfg);
+        }
+
+        renderParticles(t, step, cfg.theme);
+        renderHud(cfg, t, step, u, sec);
+      };
+    })();
+  </script>
+</body>
+</html>
