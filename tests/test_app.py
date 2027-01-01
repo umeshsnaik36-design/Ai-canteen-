@@ -874,23 +874,33 @@ def test_ten_minute_ai_counter_rotation_and_live_meta(client):
 
 
 def test_welcome_storefront_intro_on_home_only(client):
-    # Static assets exist and both desktop & mobile storefront backdrops are substantial
-    for img_name in ("welcome_storefront_blank.jpg", "welcome_storefront_mobile.jpg"):
+    # Static assets exist for before/after desktop & mobile renovation time-lapse
+    for img_name in (
+        "welcome_before_desktop.jpg",
+        "welcome_storefront_blank.jpg",
+        "welcome_before_mobile.jpg",
+        "welcome_storefront_mobile.jpg",
+    ):
         backdrop = os.path.join("static", "images", img_name)
         assert os.path.exists(backdrop)
         assert os.path.getsize(backdrop) > 50_000
     assert os.path.exists(os.path.join("static", "welcome_intro.css"))
     assert os.path.exists(os.path.join("static", "welcome_intro.js"))
 
-    # Home page includes clean full-bleed welcome overlay outside <main>
+    # Home page includes clean full-bleed renovation welcome overlay outside <main>
     home_html = client.get("/").get_data(as_text=True)
     assert 'id="scWelcomeIntro"' in home_html
     assert 'id="scIntroSkip"' not in home_html
     assert "sc-intro-caption" not in home_html
-    assert "welcome_intro.css?v=intro3" in home_html
-    assert "welcome_intro.js?v=intro3" in home_html
+    assert "sc-renovation-fascia-layer" in home_html
+    assert "sc-renovation-lights" in home_html
+    assert "sc-garland-svg" in home_html
+    assert "welcome_intro.css?v=intro5" in home_html
+    assert "welcome_intro.js?v=intro5" in home_html
     assert "three_scene.js?v=3d2" in home_html
     assert 'id="heroRotateHint"' in home_html
+    assert "welcome_before_desktop.jpg" in home_html
+    assert "welcome_before_mobile.jpg" in home_html
     assert "welcome_storefront_blank.jpg" in home_html
     assert "welcome_storefront_mobile.jpg" in home_html
     assert "WELCOME TO" in home_html

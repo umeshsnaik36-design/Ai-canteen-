@@ -2,9 +2,11 @@
 {% block title %}Home{% endblock %}
 
 {% block extra_head %}
+<link rel="preload" as="image" media="(min-aspect-ratio: 10/9)" href="{{ url_for('static', filename='images/welcome_before_desktop.jpg') }}">
 <link rel="preload" as="image" media="(min-aspect-ratio: 10/9)" href="{{ url_for('static', filename='images/welcome_storefront_blank.jpg') }}">
+<link rel="preload" as="image" media="(max-aspect-ratio: 10/9)" href="{{ url_for('static', filename='images/welcome_before_mobile.jpg') }}">
 <link rel="preload" as="image" media="(max-aspect-ratio: 10/9)" href="{{ url_for('static', filename='images/welcome_storefront_mobile.jpg') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='welcome_intro.css', v='intro3') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='welcome_intro.css', v='intro5') }}">
 {% endblock %}
 
 {% block content %}
@@ -326,8 +328,19 @@
   </script>
   <div class="sc-intro-stage" aria-hidden="true">
     <div class="sc-intro-camera">
-      <img class="sc-intro-photo sc-intro-photo-desktop" src="{{ url_for('static', filename='images/welcome_storefront_blank.jpg') }}" alt="">
-      <img class="sc-intro-photo sc-intro-photo-mobile" src="{{ url_for('static', filename='images/welcome_storefront_mobile.jpg') }}" alt="">
+      <!-- Base Layer: Empty unrenovated precast concrete shell & dark interior -->
+      <img class="sc-intro-photo sc-intro-photo-desktop" src="{{ url_for('static', filename='images/welcome_before_desktop.jpg') }}" alt="">
+      <img class="sc-intro-photo sc-intro-photo-mobile" src="{{ url_for('static', filename='images/welcome_before_mobile.jpg') }}" alt="">
+
+      <!-- Stage 1 Layer: Matte deep-emerald fascia cladding wipes over concrete -->
+      <img class="sc-intro-photo sc-intro-photo-desktop sc-renovation-fascia-layer" src="{{ url_for('static', filename='images/welcome_storefront_blank.jpg') }}" alt="">
+      <img class="sc-intro-photo sc-intro-photo-mobile sc-renovation-fascia-layer" src="{{ url_for('static', filename='images/welcome_storefront_mobile.jpg') }}" alt="">
+      <div class="sc-reno-scanline"></div>
+
+      <!-- Stage 2 Layer: Interior warm Edison lights & golden walkway reflection flicker ON -->
+      <img class="sc-intro-photo sc-intro-photo-desktop sc-renovation-lights" src="{{ url_for('static', filename='images/welcome_storefront_blank.jpg') }}" alt="">
+      <img class="sc-intro-photo sc-intro-photo-mobile sc-renovation-lights" src="{{ url_for('static', filename='images/welcome_storefront_mobile.jpg') }}" alt="">
+
       <div class="sc-intro-vignette"></div>
 
       <!-- Exact measured blank fascia zone -->
@@ -336,14 +349,14 @@
 
         <!-- Architectural orange/amber alignment guide grid -->
         <div class="sc-intro-grid">
-          <span class="sc-grid-line sc-grid-h sc-grid-h-1" style="--gd:0.06s"></span>
-          <span class="sc-grid-line sc-grid-h sc-grid-h-2" style="--gd:0.14s"></span>
-          <span class="sc-grid-line sc-grid-h sc-grid-h-3" style="--gd:0.22s"></span>
-          <span class="sc-grid-line sc-grid-v sc-grid-v-1" style="--gd:0.10s"></span>
-          <span class="sc-grid-line sc-grid-v sc-grid-v-2" style="--gd:0.16s"></span>
-          <span class="sc-grid-line sc-grid-v sc-grid-v-3" style="--gd:0.20s"></span>
-          <span class="sc-grid-line sc-grid-v sc-grid-v-4" style="--gd:0.24s"></span>
-          <span class="sc-grid-line sc-grid-v sc-grid-v-5" style="--gd:0.28s"></span>
+          <span class="sc-grid-line sc-grid-h sc-grid-h-1" style="--gd:1.98s"></span>
+          <span class="sc-grid-line sc-grid-h sc-grid-h-2" style="--gd:2.05s"></span>
+          <span class="sc-grid-line sc-grid-h sc-grid-h-3" style="--gd:2.12s"></span>
+          <span class="sc-grid-line sc-grid-v sc-grid-v-1" style="--gd:2.02s"></span>
+          <span class="sc-grid-line sc-grid-v sc-grid-v-2" style="--gd:2.08s"></span>
+          <span class="sc-grid-line sc-grid-v sc-grid-v-3" style="--gd:2.12s"></span>
+          <span class="sc-grid-line sc-grid-v sc-grid-v-4" style="--gd:2.16s"></span>
+          <span class="sc-grid-line sc-grid-v sc-grid-v-5" style="--gd:2.20s"></span>
           <span class="sc-grid-cross tl"></span>
           <span class="sc-grid-cross tr"></span>
           <span class="sc-grid-cross bl"></span>
@@ -370,16 +383,11 @@
                   <stop offset="100%" stop-color="#38bdf8"/>
                 </linearGradient>
               </defs>
-              <!-- Saucer / Base badge -->
               <rect class="sc-emb-part sc-emb-plate" x="6" y="10" width="68" height="62" rx="18" fill="rgba(7, 36, 39, 0.92)" stroke="#fbbf24" stroke-width="2.6"/>
-              <!-- Cup body -->
               <path class="sc-emb-part sc-emb-cup" d="M21 36h31v15a12 12 0 0 1-12 12h-7a12 12 0 0 1-12-12V36z" fill="url(#scCupGrad)" stroke="#a7f3d0" stroke-width="1.6"/>
-              <!-- Cup handle -->
               <path class="sc-emb-part sc-emb-handle" d="M52 39h5a6.5 6.5 0 0 1 0 13h-5" fill="none" stroke="#5ef2b6" stroke-width="4.5" stroke-linecap="round"/>
-              <!-- Rising warm steam swirls -->
               <path class="sc-emb-part sc-emb-steam-1" d="M31 21c0 4 4 4 4 8s-4 3-4 4" fill="none" stroke="url(#scSteamGrad)" stroke-width="3.6" stroke-linecap="round"/>
               <path class="sc-emb-part sc-emb-steam-2" d="M41 19c0 4.5 4.2 4.5 4.2 9s-4.2 3-4.2 4.5" fill="none" stroke="url(#scSteamGrad)" stroke-width="3.6" stroke-linecap="round"/>
-              <!-- 4-point AI Sparkle Star -->
               <path class="sc-emb-part sc-emb-star" d="M62 12l2.6 6.8L71.5 21.5l-6.9 2.6L62 31l-2.6-6.9-6.9-2.6 6.9-2.7z" fill="url(#scStarGrad)"/>
             </svg>
             <div class="sc-sign-wordline" id="scSignWordline">SMART AI CANTEEN</div>
@@ -389,6 +397,54 @@
         <!-- Diagonal sweeping light glint -->
         <div class="sc-intro-glint"></div>
       </div>
+
+      <!-- Stage 4 Layer: Botanical ivy vine garland & twinkling Edison festoon bulbs -->
+      <svg class="sc-garland-svg" viewBox="0 0 1000 120" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMin meet">
+        <defs>
+          <radialGradient id="scBulbGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fffbeb" stop-opacity="1"/>
+            <stop offset="32%" stop-color="#fde68a" stop-opacity="0.95"/>
+            <stop offset="68%" stop-color="#f59e0b" stop-opacity="0.38"/>
+            <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <!-- Draped festoon cable across top fascia lip -->
+        <path class="sc-vine-wire" d="M 0,10 Q 125,44 250,12 Q 375,40 500,12 Q 625,40 750,12 Q 875,44 1000,10" fill="none" stroke="#1b3a34" stroke-width="2.6" stroke-linecap="round"/>
+
+        <!-- Lush corner ivy leaves (framing edges only, never blocking text) -->
+        <g class="sc-leaf" style="--ld:3.08s"><path d="M 14,14 C -2,28 -4,56 12,72 C 28,56 30,28 14,14 Z" fill="#15803d"/><path d="M 14,14 L 12,68" stroke="#4ade80" stroke-width="1.2" opacity="0.5"/></g>
+        <g class="sc-leaf" style="--ld:3.16s"><path d="M 42,18 C 28,32 32,54 50,62 C 62,44 58,24 42,18 Z" fill="#16a34a"/></g>
+        <g class="sc-leaf" style="--ld:3.22s"><path d="M 76,22 C 64,34 68,50 82,56 C 92,42 88,26 76,22 Z" fill="#15803d"/></g>
+        <g class="sc-leaf" style="--ld:3.28s"><path d="M 28,56 C 14,68 18,90 34,104 C 46,88 42,66 28,56 Z" fill="#22c55e" opacity="0.92"/></g>
+        <g class="sc-leaf" style="--ld:3.34s"><circle cx="48" cy="36" r="4.5" fill="#fb7185"/><circle cx="56" cy="40" r="3.5" fill="#fde68a"/></g>
+        <g class="sc-leaf" style="--ld:3.40s"><path d="M 118,24 C 108,36 112,48 124,52 C 132,40 128,28 118,24 Z" fill="#166534"/></g>
+
+        <g class="sc-leaf" style="--ld:3.10s"><path d="M 986,14 C 1002,28 1004,56 988,72 C 972,56 970,28 986,14 Z" fill="#15803d"/><path d="M 986,14 L 988,68" stroke="#4ade80" stroke-width="1.2" opacity="0.5"/></g>
+        <g class="sc-leaf" style="--ld:3.18s"><path d="M 958,18 C 972,32 968,54 950,62 C 938,44 942,24 958,18 Z" fill="#16a34a"/></g>
+        <g class="sc-leaf" style="--ld:3.24s"><path d="M 924,22 C 936,34 932,50 918,56 C 908,42 912,26 924,22 Z" fill="#15803d"/></g>
+        <g class="sc-leaf" style="--ld:3.30s"><path d="M 972,56 C 986,68 982,90 966,104 C 954,88 958,66 972,56 Z" fill="#22c55e" opacity="0.92"/></g>
+        <g class="sc-leaf" style="--ld:3.36s"><circle cx="952" cy="36" r="4.5" fill="#fb7185"/><circle cx="944" cy="40" r="3.5" fill="#fde68a"/></g>
+        <g class="sc-leaf" style="--ld:3.42s"><path d="M 882,24 C 892,36 888,48 876,52 C 868,40 872,28 882,24 Z" fill="#166534"/></g>
+
+        <!-- Small top accent sprigs along wire -->
+        <g class="sc-leaf" style="--ld:3.44s"><path d="M 248,14 C 238,24 242,36 252,40 C 260,28 256,18 248,14 Z" fill="#16a34a"/></g>
+        <g class="sc-leaf" style="--ld:3.48s"><path d="M 500,14 C 490,26 494,38 504,42 C 512,30 508,18 500,14 Z" fill="#15803d"/></g>
+        <g class="sc-leaf" style="--ld:3.52s"><path d="M 752,14 C 742,24 746,36 756,40 C 764,28 760,18 752,14 Z" fill="#16a34a"/></g>
+
+        <!-- 11 Warm Golden Edison Festoon String Bulbs popping ON across wire -->
+        <g class="sc-fairy-bulb" style="--bd:3.18s"><circle cx="62"  cy="23" r="14" fill="url(#scBulbGlow)"/><circle cx="62"  cy="23" r="3.6" fill="#fffbeb"/></g>
+        <g class="sc-fairy-bulb" style="--bd:3.26s"><circle cx="125" cy="28" r="15" fill="url(#scBulbGlow)"/><circle cx="125" cy="28" r="3.8" fill="#fffbeb"/></g>
+        <g class="sc-fairy-bulb" style="--bd:3.34s"><circle cx="188" cy="23" r="14" fill="url(#scBulbGlow)"/><circle cx="188" cy="23" r="3.6" fill="#fffbeb"/></g>
+        <g class="sc-fairy-bulb" style="--bd:3.42s"><circle cx="312" cy="22" r="14" fill="url(#scBulbGlow)"/><circle cx="312" cy="22" r="3.6" fill="#fffbeb"/></g>
+        <g class="sc-fairy-bulb" style="--bd:3.50s"><circle cx="375" cy="26" r="15" fill="url(#scBulbGlow)"/><circle cx="375" cy="26" r="3.8" fill="#fffbeb"/></g>
+        <g class="sc-fairy-bulb" style="--bd:3.58s"><circle cx="438" cy="22" r="14" fill="url(#scBulbGlow)"/><circle cx="438" cy="22" r="3.6" fill="#fffbeb"/></g>
+        <g class="sc-fairy-bulb" style="--bd:3.64s"><circle cx="562" cy="22" r="14" fill="url(#scBulbGlow)"/><circle cx="562" cy="22" r="3.6" fill="#fffbeb"/></g>
+        <g class="sc-fairy-bulb" style="--bd:3.70s"><circle cx="625" cy="26" r="15" fill="url(#scBulbGlow)"/><circle cx="625" cy="26" r="3.8" fill="#fffbeb"/></g>
+        <g class="sc-fairy-bulb" style="--bd:3.76s"><circle cx="688" cy="22" r="14" fill="url(#scBulbGlow)"/><circle cx="688" cy="22" r="3.6" fill="#fffbeb"/></g>
+        <g class="sc-fairy-bulb" style="--bd:3.82s"><circle cx="812" cy="23" r="14" fill="url(#scBulbGlow)"/><circle cx="812" cy="23" r="3.6" fill="#fffbeb"/></g>
+        <g class="sc-fairy-bulb" style="--bd:3.88s"><circle cx="875" cy="28" r="15" fill="url(#scBulbGlow)"/><circle cx="875" cy="28" r="3.8" fill="#fffbeb"/></g>
+        <g class="sc-fairy-bulb" style="--bd:3.94s"><circle cx="938" cy="23" r="14" fill="url(#scBulbGlow)"/><circle cx="938" cy="23" r="3.6" fill="#fffbeb"/></g>
+      </svg>
     </div>
   </div>
 
@@ -401,5 +457,5 @@
 {% block extra_scripts %}
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="{{ url_for('static', filename='three_scene.js', v='3d2') }}"></script>
-<script src="{{ url_for('static', filename='welcome_intro.js', v='intro3') }}"></script>
+<script src="{{ url_for('static', filename='welcome_intro.js', v='intro5') }}"></script>
 {% endblock %}

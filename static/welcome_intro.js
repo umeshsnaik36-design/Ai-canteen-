@@ -8,7 +8,7 @@
 
 (function () {
   const SESSION_KEY = "sc_welcome_intro_seen";
-  const PLAY_DURATION_MS = 4650;
+  const PLAY_DURATION_MS = 6000;
   const EXIT_DURATION_MS = 720;
 
   const overlay = document.getElementById("scWelcomeIntro");
@@ -97,14 +97,14 @@
 
   function populateLetters() {
     buildChars(eyebrowEl, "WELCOME TO", {
-      baseDelay: 0.36,
-      step: 0.05,
+      baseDelay: 2.08,
+      step: 0.045,
       extraClassFn: () => "sc-char-eyebrow",
     });
 
     buildChars(wordlineEl, "SMART AI CANTEEN", {
-      baseDelay: 0.78,
-      step: 0.075,
+      baseDelay: 2.34,
+      step: 0.068,
       extraClassFn: (idx) => (idx === 6 || idx === 7 ? "sc-char-ai" : "sc-char-gold"),
     });
   }
