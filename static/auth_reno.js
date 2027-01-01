@@ -34,9 +34,10 @@
     });
   }
 
-  // 2. Password show/hide eye toggles
+  // 2. Password show/hide fallback (yields to anime_eye.js when active)
   document.querySelectorAll("[data-pwd-toggle]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (btn.dataset.animeEyeBound === "1") return;
       const targetId = btn.getAttribute("data-pwd-toggle");
       const input = targetId ? document.getElementById(targetId) : null;
       const icon = btn.querySelector("i");

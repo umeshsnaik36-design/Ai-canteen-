@@ -1,0 +1,186 @@
+/* ==========================================================================
+   Smart Canteen AI — Anime Hide-and-Seek Password Eye Toggle
+   Cute expressive anime eye SVG using project emerald & saffron colors:
+     - Hidden (type="password"): curved shut eyelid + 3 anime lashes + blush
+     - Shown  (type="text")    : glossy emerald iris, dual kawaii catchlights,
+                                 cursor/caret tracking, twinkle pop & blinks
+   ========================================================================== */
+
+.anime-eye-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.input-group > .anime-eye-field {
+  flex: 1 1 auto;
+  width: 1%;
+  min-width: 0;
+}
+
+.input-group > .anime-eye-field > .form-control {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.anime-eye-field > input {
+  padding-right: 3rem !important;
+}
+
+.anime-eye-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 10px;
+  flex-shrink: 0;
+  position: relative;
+  outline: none;
+  transition: transform 0.22s cubic-bezier(0.22, 1.48, 0.36, 1),
+              background-color 0.2s ease;
+}
+
+.anime-eye-field > .anime-eye-btn {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+}
+
+.anime-eye-btn:hover {
+  background: var(--brand-primary-soft);
+}
+
+.anime-eye-btn:focus-visible {
+  box-shadow: 0 0 0 3px var(--brand-primary-soft);
+}
+
+.anime-eye-btn:active {
+  transform: scale(0.9);
+}
+
+.anime-eye-field > .anime-eye-btn:active {
+  transform: translateY(-50%) scale(0.9);
+}
+
+.anime-eye-svg {
+  width: 32px;
+  height: 26px;
+  overflow: visible;
+  display: block;
+}
+
+/* Open eye (SEEK / password visible) */
+.ae-open-group {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  transform: scaleY(0.1);
+  transition: opacity 0.22s ease,
+              transform 0.34s cubic-bezier(0.22, 1.5, 0.36, 1);
+}
+
+.anime-eye-btn.is-peeking .ae-open-group {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+/* Natural quick anime blink when open */
+.anime-eye-btn.is-peeking.is-blinking .ae-open-group {
+  transform: scaleY(0.08);
+  transition: transform 0.08s ease-in;
+}
+
+/* Closed shy eyelid (HIDE / password masked) */
+.ae-closed-group {
+  transform-box: fill-box;
+  transform-origin: center 40%;
+  opacity: 1;
+  transform: scaleY(1) translateY(0);
+  transition: opacity 0.2s ease,
+              transform 0.3s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.anime-eye-btn.is-peeking .ae-closed-group {
+  opacity: 0;
+  transform: scaleY(0.2) translateY(-4px);
+}
+
+/* Slight shy giggle bounce when hiding password */
+.anime-eye-btn.is-pop-hide .anime-eye-svg {
+  animation: aeHideWiggle 0.42s cubic-bezier(0.22, 1.38, 0.36, 1);
+}
+
+@keyframes aeHideWiggle {
+  0%   { transform: rotate(0deg) scale(1); }
+  30%  { transform: rotate(-9deg) scale(0.88); }
+  65%  { transform: rotate(5deg) scale(1.08); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+/* Playful bounce & sparkle when revealing password */
+.anime-eye-btn.is-pop-peek .anime-eye-svg {
+  animation: aePeekBounce 0.46s cubic-bezier(0.22, 1.48, 0.36, 1);
+}
+
+@keyframes aePeekBounce {
+  0%   { transform: scale(0.84) translateY(2px); }
+  45%  { transform: scale(1.16) translateY(-2px); }
+  75%  { transform: scale(0.96) translateY(0); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+/* Iris & pupil caret/cursor tracking */
+.ae-iris-wrap {
+  transform: translate(var(--ae-px, 0px), var(--ae-py, 0px));
+  transition: transform 0.14s ease-out;
+}
+
+/* Kawaii sparkle burst when peeking */
+.ae-sparkle-pop {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0) rotate(-35deg);
+}
+
+.anime-eye-btn.is-pop-peek .ae-sparkle-pop {
+  animation: aeSparkPop 0.56s ease-out forwards;
+}
+
+@keyframes aeSparkPop {
+  0%   { opacity: 0; transform: scale(0) rotate(-45deg); }
+  35%  { opacity: 1; transform: scale(1.35) rotate(12deg); }
+  100% { opacity: 0; transform: scale(0.6) translateY(-5px) rotate(40deg); }
+}
+
+/* Blush cheek dots in hidden shy state */
+.ae-blush {
+  fill: var(--brand-accent);
+  opacity: 0.32;
+  transition: opacity 0.25s ease;
+}
+
+.anime-eye-btn:hover .ae-blush {
+  opacity: 0.52;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ae-open-group,
+  .ae-closed-group,
+  .ae-iris-wrap {
+    transition: none !important;
+  }
+  .anime-eye-btn.is-pop-hide .anime-eye-svg,
+  .anime-eye-btn.is-pop-peek .anime-eye-svg,
+  .anime-eye-btn.is-pop-peek .ae-sparkle-pop {
+    animation: none !important;
+  }
+}

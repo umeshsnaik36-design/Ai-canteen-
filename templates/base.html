@@ -19,6 +19,7 @@
 
   <!-- Custom 3D Glassmorphism System -->
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='fast8') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='anime_eye.css', v='eye2') }}">
   {% block extra_head %}{% endblock %}
 </head>
 <body data-logged-in="{{ 'true' if current_user else 'false' }}">
@@ -188,6 +189,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="{{ url_for('static', filename='food_prep_video.js', v='fast8') }}"></script>
   <script src="{{ url_for('static', filename='app.js', v='fast12') }}"></script>
+  <script src="{{ url_for('static', filename='anime_eye.js', v='eye1') }}"></script>
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>

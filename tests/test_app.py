@@ -980,6 +980,21 @@ def test_auth_renovation_pages_and_glassy_anime_galleries(client):
     assert "Anime Menu Gallery" in admin_html
     assert 'id="animeLightboxModal"' in admin_html
 
+    # Anime hide-and-seek password eye assets load globally on every password page
+    assert os.path.exists(os.path.join("static", "anime_eye.css"))
+    assert os.path.exists(os.path.join("static", "anime_eye.js"))
+    for p_route in ("/login", "/register", "/reset-password"):
+        p_html = client.get(p_route).get_data(as_text=True)
+        assert "anime_eye.css?v=eye2" in p_html
+        assert "anime_eye.js?v=eye1" in p_html
+        assert 'type="password"' in p_html
+    client.get("/logout")
+    _login(client, "student@canteen.local", "Student@123")
+    prof_html = client.get("/profile").get_data(as_text=True)
+    assert "anime_eye.css?v=eye2" in prof_html
+    assert "anime_eye.js?v=eye1" in prof_html
+    assert 'type="password"' in prof_html
+
 
 
 
