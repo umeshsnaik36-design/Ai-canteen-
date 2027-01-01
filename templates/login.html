@@ -1,109 +1,96 @@
 {% extends "base.html" %}
+{% from "_auth_reno_fx.html" import auth_bg_fx, auth_card_reno_layers %}
 {% block title %}Login{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='login_anim.css', v='login1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='auth_reno.css', v='reno1') }}">
 {% endblock %}
 
 {% block content %}
-<!-- Animated ambient background orbs & rising sparkles -->
-<div class="login-backdrop-fx" aria-hidden="true">
-  <div class="login-grid-mesh"></div>
-  <div class="login-orb login-orb-1"></div>
-  <div class="login-orb login-orb-2"></div>
-  <div class="login-orb login-orb-3"></div>
-  <div class="login-particles">
-    <span class="login-dot" style="--x:8%;  --sz:6px; --dur:12s; --del:0s;   --col:rgba(16,185,129,0.55)"></span>
-    <span class="login-dot" style="--x:21%; --sz:9px; --dur:14s; --del:2s;   --col:rgba(251,191,36,0.55)"></span>
-    <span class="login-dot" style="--x:37%; --sz:5px; --dur:10s; --del:4s;   --col:rgba(56,189,248,0.5)"></span>
-    <span class="login-dot" style="--x:54%; --sz:8px; --dur:13s; --del:1s;   --col:rgba(16,185,129,0.5)"></span>
-    <span class="login-dot" style="--x:69%; --sz:6px; --dur:15s; --del:3s;   --col:rgba(245,158,11,0.55)"></span>
-    <span class="login-dot" style="--x:82%; --sz:10px;--dur:11s; --del:5s;   --col:rgba(52,211,153,0.48)"></span>
-    <span class="login-dot" style="--x:92%; --sz:5px; --dur:16s; --del:0.5s; --col:rgba(251,191,36,0.48)"></span>
-  </div>
-</div>
+{{ auth_bg_fx() }}
 
-<div class="login-stage">
+<div class="auth-reno-stage">
   <div class="row justify-content-center w-100">
     <div class="col-md-8 col-lg-5">
-      <div class="login-card-shell" id="loginCardShell">
-        <div class="login-card-inner p-4 p-sm-5">
-          <div class="d-flex justify-content-between align-items-center mb-3 login-anim-item" style="--ld:0.08s">
+      <div class="auth-reno-shell" id="loginCardShell">
+        {{ auth_card_reno_layers() }}
+        <div class="auth-cladding-inner p-4 p-sm-5">
+          <div class="d-flex justify-content-between align-items-center mb-3 auth-anim-item" style="--ld:0.36s">
             <a href="{{ url_for('index') }}" class="btn btn-glass btn-sm rounded-pill px-3">
               <i class="bi bi-arrow-left me-1"></i>Home
             </a>
-            <span class="badge rounded-pill bg-success-subtle text-success small fw-semibold">
+            <span class="badge rounded-pill small fw-semibold" style="background:var(--brand-primary-soft); color:var(--brand-primary)">
               <i class="bi bi-stars me-1"></i>Student · Kitchen · Admin
             </span>
           </div>
 
-          <div class="text-center mb-4 login-anim-item" style="--ld:0.16s">
-            <div class="login-emblem-wrap">
-              <div class="login-emblem-ring"></div>
-              <div class="login-emblem-ring ring-2"></div>
-              <div class="login-emblem-core">
+          <div class="text-center mb-4 auth-anim-item" style="--ld:0.42s">
+            <div class="auth-emblem-wrap">
+              <div class="auth-emblem-ring"></div>
+              <div class="auth-emblem-ring ring-2"></div>
+              <div class="auth-emblem-core">
                 <i class="bi bi-cup-hot-fill"></i>
               </div>
             </div>
-            <h1 class="h3 fw-bold mb-1">Welcome Back</h1>
+            <h1 class="h3 fw-bold mb-1" data-auth-title>Welcome Back</h1>
             <p class="text-muted small mb-0">Sign in to order fresh meals &amp; smart locker pickup</p>
           </div>
 
-          <!-- Animated Role Quick Select Tabs -->
-          <div class="login-role-bar mb-4 login-anim-item" style="--ld:0.24s" role="tablist" aria-label="Choose account role">
-            <button type="button" class="login-role-btn active" id="roleBtnStudent" onclick="fillRoleLogin('student')">
+          <!-- Role Quick Select Tabs -->
+          <div class="auth-role-bar mb-4 auth-anim-item" style="--ld:0.50s" role="tablist" aria-label="Choose account role">
+            <button type="button" class="auth-role-btn active" id="roleBtnStudent" onclick="fillRoleLogin('student')">
               <i class="bi bi-mortarboard me-1"></i>Student
             </button>
-            <button type="button" class="login-role-btn" id="roleBtnKitchen" onclick="fillRoleLogin('kitchen')">
+            <button type="button" class="auth-role-btn" id="roleBtnKitchen" onclick="fillRoleLogin('kitchen')">
               <i class="bi bi-fire me-1"></i>Kitchen
             </button>
-            <button type="button" class="login-role-btn" id="roleBtnAdmin" onclick="fillRoleLogin('admin')">
+            <button type="button" class="auth-role-btn" id="roleBtnAdmin" onclick="fillRoleLogin('admin')">
               <i class="bi bi-shield-check me-1"></i>Admin
             </button>
           </div>
 
           {% if request.args.get('counter') %}
-          <div class="alert alert-info py-2 px-3 small d-flex align-items-center mb-3 login-anim-item" style="--ld:0.28s">
+          <div class="alert alert-info py-2 px-3 small d-flex align-items-center mb-3 auth-anim-item" style="--ld:0.54s">
             <i class="bi bi-info-circle me-2"></i>Please sign in to select Counter {{ request.args.get('counter') }} and view its menu items.
           </div>
           {% endif %}
 
-          <form method="post" novalidate id="loginForm">
+          <form method="post" novalidate id="loginForm" data-auth-form>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="counter" value="{{ request.args.get('counter', '') }}">
             <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
 
-            <div class="mb-3 login-anim-item" style="--ld:0.30s">
+            <div class="mb-3 auth-anim-item" style="--ld:0.56s">
               <label for="login-email" class="form-label small fw-semibold mb-1">Email Address or Mobile Number</label>
-              <div class="input-group login-field-wrap">
+              <div class="input-group auth-field-wrap">
                 <span class="input-group-text border-0"><i class="bi bi-person-fill"></i></span>
                 <input id="login-email" name="email" type="text" class="form-control" placeholder="e.g. student@canteen.local or 9876543210" required autofocus>
               </div>
             </div>
 
-            <div class="mb-2 login-anim-item" style="--ld:0.38s">
+            <div class="mb-2 auth-anim-item" style="--ld:0.64s">
               <label for="login-password" class="form-label small fw-semibold mb-1">Password</label>
-              <div class="input-group login-field-wrap">
+              <div class="input-group auth-field-wrap">
                 <span class="input-group-text border-0"><i class="bi bi-lock-fill"></i></span>
                 <input id="login-password" name="password" type="password" class="form-control" placeholder="••••••••" required>
-                <button type="button" class="login-eye-btn" id="toggleLoginPwd" aria-label="Show or hide password">
+                <button type="button" class="auth-eye-btn" id="toggleLoginPwd" data-pwd-toggle="login-password" aria-label="Show or hide password">
                   <i class="bi bi-eye" id="toggleLoginPwdIcon"></i>
                 </button>
               </div>
             </div>
 
-            <p class="text-end small mb-3 login-anim-item" style="--ld:0.43s">
+            <p class="text-end small mb-3 auth-anim-item" style="--ld:0.69s">
               <a href="{{ url_for('forgot_password') }}" class="text-decoration-none fw-semibold" style="color:var(--brand-primary)">Forgot password?</a>
             </p>
 
-            <div class="login-anim-item" style="--ld:0.48s">
-              <button type="submit" class="btn btn-brand login-submit-btn w-100 py-2" id="loginSubmitBtn">
-                <i class="bi bi-shield-lock me-2"></i><span id="loginSubmitText">Sign In</span>
+            <div class="auth-anim-item" style="--ld:0.74s">
+              <button type="submit" class="btn btn-brand auth-submit-btn w-100 py-2" id="loginSubmitBtn" data-loading-text="Signing In...">
+                <i class="bi bi-shield-lock me-2"></i><span id="loginSubmitText" data-btn-label>Sign In</span>
               </button>
             </div>
           </form>
 
-          <div class="mt-4 pt-3 border-top login-anim-item" style="border-color:var(--border-glass) !important; --ld:0.55s">
+          <div class="mt-4 pt-3 border-top auth-anim-item" style="border-color:var(--border-glass) !important; --ld:0.82s">
             <p class="text-center small text-muted mb-0">
               New student? <a href="{{ url_for('register') }}" class="fw-bold text-decoration-none" style="color:var(--brand-primary)">Create a Student Account</a>
             </p>
@@ -135,46 +122,9 @@ function fillRoleLogin(role) {
   }
   emailInput.focus();
 }
-
-(function () {
-  // Password visibility toggle
-  const pwd = document.getElementById('login-password');
-  const toggleBtn = document.getElementById('toggleLoginPwd');
-  const toggleIcon = document.getElementById('toggleLoginPwdIcon');
-  if (toggleBtn && pwd && toggleIcon) {
-    toggleBtn.addEventListener('click', () => {
-      const show = pwd.type === 'password';
-      pwd.type = show ? 'text' : 'password';
-      toggleIcon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
-    });
-  }
-
-  // Smooth loading spinner on form submit
-  const form = document.getElementById('loginForm');
-  const btn = document.getElementById('loginSubmitBtn');
-  const txt = document.getElementById('loginSubmitText');
-  if (form && btn && txt) {
-    form.addEventListener('submit', () => {
-      btn.classList.add('is-loading');
-      txt.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Signing In...';
-    });
-  }
-
-  // Subtle 3D tilt following cursor on desktop
-  const shell = document.getElementById('loginCardShell');
-  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (shell && !reduced) {
-    shell.addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse' || window.innerWidth < 768) return;
-      const r = shell.getBoundingClientRect();
-      const rx = (0.5 - (e.clientY - r.top) / r.height) * 5.5;
-      const ry = ((e.clientX - r.left) / r.width - 0.5) * 5.5;
-      shell.style.transform = `perspective(1100px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-    });
-    shell.addEventListener('pointerleave', () => {
-      shell.style.transform = '';
-    });
-  }
-})();
 </script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='auth_reno.js', v='reno1') }}"></script>
 {% endblock %}

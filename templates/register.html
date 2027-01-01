@@ -1,106 +1,105 @@
 {% extends "base.html" %}
+{% from "_auth_reno_fx.html" import auth_bg_fx, auth_card_reno_layers %}
 {% block title %}Student Registration{% endblock %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='auth_reno.css', v='reno1') }}">
+{% endblock %}
+
 {% block content %}
-<div class="row justify-content-center align-items-center" style="min-height: 70vh;">
-  <div class="col-md-8 col-lg-5">
-    <div class="card-3d p-4 p-sm-5">
+{{ auth_bg_fx() }}
 
-      <div class="text-center mb-4">
-        <div class="brand-icon mx-auto mb-3" style="width:52px;height:52px;font-size:1.5rem">
-          <i class="bi bi-person-plus-fill"></i>
+<div class="auth-reno-stage">
+  <div class="row justify-content-center w-100">
+    <div class="col-md-8 col-lg-5">
+      <div class="auth-reno-shell" id="registerCardShell">
+        {{ auth_card_reno_layers() }}
+        <div class="auth-cladding-inner p-4 p-sm-5">
+          <div class="d-flex justify-content-between align-items-center mb-3 auth-anim-item" style="--ld:0.36s">
+            <a href="{{ url_for('index') }}" class="btn btn-glass btn-sm rounded-pill px-3">
+              <i class="bi bi-arrow-left me-1"></i>Home
+            </a>
+            <span class="badge rounded-pill small fw-semibold" style="background:var(--brand-accent-soft); color:var(--brand-accent)">
+              <i class="bi bi-mortarboard me-1"></i>New Account
+            </span>
+          </div>
+
+          <div class="text-center mb-4 auth-anim-item" style="--ld:0.42s">
+            <div class="auth-emblem-wrap">
+              <div class="auth-emblem-ring"></div>
+              <div class="auth-emblem-ring ring-2"></div>
+              <div class="auth-emblem-core">
+                <i class="bi bi-person-plus-fill"></i>
+              </div>
+            </div>
+            <h1 class="h3 fw-bold mb-1" data-auth-title>Student Registration</h1>
+            <p class="text-muted small mb-0">
+              Join Smart Canteen AI to order food &amp; skip the queue
+            </p>
+          </div>
+
+          <form method="post" id="registerForm" data-auth-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <!-- Full Name -->
+            <div class="mb-3 auth-anim-item" style="--ld:0.50s">
+              <label for="reg-name" class="form-label small fw-semibold mb-1">Full Name</label>
+              <div class="input-group auth-field-wrap">
+                <span class="input-group-text border-0"><i class="bi bi-person-badge-fill"></i></span>
+                <input id="reg-name" name="name" type="text" class="form-control" placeholder="Enter your full name" required>
+              </div>
+            </div>
+
+            <!-- Email Address -->
+            <div class="mb-3 auth-anim-item" style="--ld:0.58s">
+              <label for="reg-email" class="form-label small fw-semibold mb-1">Email Address</label>
+              <div class="input-group auth-field-wrap">
+                <span class="input-group-text border-0"><i class="bi bi-envelope-fill"></i></span>
+                <input id="reg-email" name="email" type="email" class="form-control" placeholder="Enter your email address" required>
+              </div>
+            </div>
+
+            <!-- Mobile Number -->
+            <div class="mb-3 auth-anim-item" style="--ld:0.65s">
+              <label for="reg-phone" class="form-label small fw-semibold mb-1">Mobile Number</label>
+              <div class="input-group auth-field-wrap">
+                <span class="input-group-text border-0"><i class="bi bi-telephone-fill"></i></span>
+                <input id="reg-phone" name="phone" type="tel" class="form-control" placeholder="+919876543210" pattern="[+]?[0-9]{10,15}" title="Enter a valid mobile number with country code if needed" required>
+              </div>
+            </div>
+
+            <!-- Password -->
+            <div class="mb-4 auth-anim-item" style="--ld:0.72s">
+              <label for="reg-pw" class="form-label small fw-semibold mb-1">Password (8+ characters)</label>
+              <div class="input-group auth-field-wrap">
+                <span class="input-group-text border-0"><i class="bi bi-lock-fill"></i></span>
+                <input id="reg-pw" name="password" type="password" class="form-control" placeholder="Create your password" minlength="8" required>
+                <button type="button" class="auth-eye-btn" data-pwd-toggle="reg-pw" aria-label="Show or hide password">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="auth-anim-item" style="--ld:0.78s">
+              <button type="submit" class="btn btn-brand auth-submit-btn w-100 py-2" data-loading-text="Creating Account...">
+                <i class="bi bi-check2-circle me-2"></i><span data-btn-label>Create Student Account</span>
+              </button>
+            </div>
+          </form>
+
+          <p class="text-center small text-muted mt-4 mb-0 pt-3 border-top auth-anim-item" style="border-color:var(--border-glass) !important; --ld:0.84s">
+            Already registered?
+            <a href="{{ url_for('login') }}" class="fw-bold text-decoration-none" style="color:var(--brand-primary)">
+              Login here
+            </a>
+          </p>
         </div>
-        <h1 class="h3 fw-bold mb-1">Student Registration</h1>
-        <p class="text-muted small mb-0">
-          Join Smart Canteen AI to order food &amp; skip the queue
-        </p>
       </div>
-
-      <form method="post">
-
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        <!-- Full Name -->
-        <div class="mb-3">
-          <label for="reg-name" class="form-label small fw-semibold">
-            Full Name
-          </label>
-          <input
-            id="reg-name"
-            name="name"
-            type="text"
-            class="form-control"
-            placeholder="Enter your full name"
-            required
-          >
-        </div>
-
-
-        <!-- Email Address -->
-        <div class="mb-3">
-          <label for="reg-email" class="form-label small fw-semibold">
-            Email Address
-          </label>
-          <input
-            id="reg-email"
-            name="email"
-            type="email"
-            class="form-control"
-            placeholder="Enter your email address"
-            required
-          >
-        </div>
-
-        <!-- Mobile Number -->
-        <div class="mb-3">
-          <label for="reg-phone" class="form-label small fw-semibold">
-            Mobile Number
-          </label>
-          <input
-            id="reg-phone"
-            name="phone"
-            type="tel"
-            class="form-control"
-            placeholder="+919876543210"
-            pattern="[+]?[0-9]{10,15}"
-            title="Enter a valid mobile number with country code if needed"
-            required
-          >
-        </div>
-
-        <!-- Password -->
-        <div class="mb-4">
-          <label for="reg-pw" class="form-label small fw-semibold">
-            Password (8+ characters)
-          </label>
-          <input
-            id="reg-pw"
-            name="password"
-            type="password"
-            class="form-control"
-            placeholder="Create your password"
-            minlength="8"
-            required
-          >
-        </div>
-
-        <button type="submit" class="btn btn-brand w-100 py-2">
-          <i class="bi bi-check2-circle me-2"></i>
-          Create Student Account
-        </button>
-
-      </form>
-
-      <p class="text-center small text-muted mt-4 mb-0">
-        Already registered?
-        <a href="{{ url_for('login') }}"
-           class="fw-bold text-decoration-none"
-           style="color:var(--brand-primary)">
-          Login here
-        </a>
-      </p>
-
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='auth_reno.js', v='reno1') }}"></script>
 {% endblock %}

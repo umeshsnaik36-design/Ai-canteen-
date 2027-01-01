@@ -1,8 +1,15 @@
 {% extends "base.html" %}
+{% from "_auth_reno_fx.html" import anime_motes_bg %}
 {% block title %}Admin Dashboard{% endblock %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='gallery_anime.css', v='gal1') }}">
+{% endblock %}
+
 {% block content %}
-<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+{{ anime_motes_bg() }}
+<div class="anime-gallery-page">
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4 anime-stagger" style="--ad:0.04s">
   <div>
     <h1 class="h2 fw-bold mb-1"><i class="bi bi-shield-check me-2" style="color:var(--brand-primary)"></i>Admin Operations Suite</h1>
     <p class="text-muted small mb-0">Manage food items, counters, smart lockers, students, payments, notifications, coupons, reports &amp; backups.</p>
@@ -18,37 +25,37 @@
 <!-- KPI Cards Strip -->
 <div class="row g-3 mb-4">
   <div class="col-6 col-md-4 col-xl-2">
-    <div class="card-3d kpi-card h-100">
+    <div class="card-3d kpi-card h-100 anime-stagger" style="--ad:0.06s">
       <div class="small text-muted fw-semibold">Students</div>
       <div class="kpi-value">{{ stats.students }}</div>
     </div>
   </div>
   <div class="col-6 col-md-4 col-xl-2">
-    <div class="card-3d kpi-card h-100">
+    <div class="card-3d kpi-card h-100 anime-stagger" style="--ad:0.10s">
       <div class="small text-muted fw-semibold">Total Orders</div>
       <div class="kpi-value">{{ stats.orders }}</div>
     </div>
   </div>
   <div class="col-6 col-md-4 col-xl-2">
-    <div class="card-3d kpi-card h-100">
+    <div class="card-3d kpi-card h-100 anime-stagger" style="--ad:0.14s">
       <div class="small text-muted fw-semibold">Today Rev.</div>
       <div class="kpi-value" style="color:var(--brand-primary)">₹{{ '%.0f'|format(stats.today_revenue) }}</div>
     </div>
   </div>
   <div class="col-6 col-md-4 col-xl-2">
-    <div class="card-3d kpi-card h-100">
+    <div class="card-3d kpi-card h-100 anime-stagger" style="--ad:0.18s">
       <div class="small text-muted fw-semibold">Pending</div>
       <div class="kpi-value" style="color:var(--brand-accent)">{{ stats.pending }}</div>
     </div>
   </div>
   <div class="col-6 col-md-4 col-xl-2">
-    <div class="card-3d kpi-card h-100">
+    <div class="card-3d kpi-card h-100 anime-stagger" style="--ad:0.22s">
       <div class="small text-muted fw-semibold">Completed</div>
       <div class="kpi-value">{{ stats.completed }}</div>
     </div>
   </div>
   <div class="col-6 col-md-4 col-xl-2">
-    <div class="card-3d kpi-card h-100">
+    <div class="card-3d kpi-card h-100 anime-stagger" style="--ad:0.26s">
       <div class="small text-muted fw-semibold">Food Avail.</div>
       <div class="kpi-value" style="color:var(--info)">{{ stats.available_foods }}/{{ stats.total_foods }}</div>
     </div>
@@ -139,6 +146,31 @@
           {% endfor %}
         </tbody>
       </table>
+    </div>
+
+    <!-- Glassy Anime Menu Storyboard Gallery -->
+    <div class="glass-panel p-3 p-md-4 mt-4">
+      <div class="anime-gallery-header">
+        <div>
+          <h2 class="h6 fw-bold mb-0"><i class="bi bi-images me-2" style="color:var(--brand-primary)"></i>Anime Menu Gallery ({{ foods|length }} Dishes)</h2>
+          <p class="small text-muted mb-0">Hand-drawn Studio Ghibli storyboards linked across Counter A, B &amp; C.</p>
+        </div>
+      </div>
+      <div class="anime-sb-strip">
+        {% for f in foods %}
+        {% set sb_slug = f.name|lower|replace(' ', '-') %}
+        <div class="anime-sb-card" data-sb-preview="/assets/storyboards/{{ sb_slug }}.jpg" data-sb-title="{{ f.name }}" data-sb-sub="{{ 'Counter A · Breakfast' if f.counter_id == 1 else ('Counter B · Snacks' if f.counter_id == 2 else 'Counter C · Lunch') }}">
+          <div class="anime-sb-media">
+            <img src="/assets/storyboards/{{ sb_slug }}.jpg" alt="{{ f.name }}" loading="lazy" onerror="this.closest('.anime-sb-card').classList.add('d-none')">
+            <span class="anime-sb-badge">{{ 'Counter A' if f.counter_id == 1 else ('Counter B' if f.counter_id == 2 else 'Counter C') }}</span>
+            <div class="anime-sb-meta">
+              <span class="anime-sb-title">{{ f.name }}</span>
+              <span class="anime-sb-price">₹{{ '%.0f'|format(f.price) }}</span>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
     </div>
   </div>
 
@@ -561,9 +593,30 @@
     </div>
   </div>
 </div>
+</div>
+{% endblock %}
+
+{% block modals %}
+<div class="modal fade" id="animeLightboxModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content glass-panel border-0 p-3">
+      <div class="modal-header border-0 py-2">
+        <div>
+          <h5 class="modal-title fw-bold mb-0" id="animeLightboxTitle">Anime Storyboard</h5>
+          <div class="small text-muted" id="animeLightboxSub"></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body pt-1">
+        <img id="animeLightboxImg" class="anime-lightbox-img" src="" alt="Anime Storyboard">
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block extra_scripts %}
+<script src="{{ url_for('static', filename='gallery_anime.js', v='gal1') }}"></script>
 <script>
 const daily = {{ daily_chart | tojson }};
 const stChart = {{ status_chart | tojson }};

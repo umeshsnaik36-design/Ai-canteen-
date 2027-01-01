@@ -2573,6 +2573,14 @@ def serve_food_video(filename):
     return resp
 
 
+@app.route("/assets/storyboards/<path:filename>")
+def serve_food_storyboard(filename):
+    sb_dir = os.path.join(BASE_DIR, "assets", "storyboards")
+    resp = send_from_directory(sb_dir, filename, conditional=True, mimetype="image/jpeg")
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
 @app.route("/favicon.ico")
 def favicon():
     return ("", 204)

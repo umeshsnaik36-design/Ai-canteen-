@@ -1,0 +1,498 @@
+/* ==========================================================================
+   Smart Canteen AI — Renovation Time-Lapse Auth System
+   Shared across Login, Registration, and Forgot Password.
+   100% existing project colors (--brand-primary emerald & --brand-accent saffron):
+     0.00–0.45s : Bare architectural blueprint wireframe shell & crosshairs
+     0.22–0.92s : Frosted glass cladding wipes left->right behind glowing beam
+     0.50–1.25s : Corner botanical emerald ivy & saffron fairy bulbs bloom
+     0.45–1.35s : Kinetic letter-by-letter heading assembly + staggered fields
+   ========================================================================== */
+
+.auth-reno-stage {
+  position: relative;
+  min-height: 74vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 0 2.75rem;
+  perspective: 1200px;
+}
+
+/* Project-colored ambient drifting bokeh & sunlit grid */
+.auth-bg-fx {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.auth-bg-grid {
+  position: absolute;
+  inset: -40px;
+  background-image:
+    radial-gradient(var(--brand-primary-soft) 1.5px, transparent 1.5px),
+    radial-gradient(var(--brand-accent-soft) 1.2px, transparent 1.2px);
+  background-size: 40px 40px;
+  background-position: 0 0, 20px 20px;
+  opacity: 0.9;
+  animation: authGridDrift 24s linear infinite;
+}
+
+@keyframes authGridDrift {
+  0%   { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(40px, 40px, 0); }
+}
+
+.auth-bg-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.55;
+  animation: authOrbFloat 13s ease-in-out infinite alternate;
+}
+
+.auth-bg-orb-1 {
+  width: 300px; height: 300px;
+  background: var(--bg-gradient-1);
+  top: 8%; left: 6%;
+}
+
+.auth-bg-orb-2 {
+  width: 340px; height: 340px;
+  background: var(--bg-gradient-2);
+  bottom: 8%; right: 6%;
+  animation-delay: -5s;
+}
+
+@keyframes authOrbFloat {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(30px, -24px, 0) scale(1.12); }
+}
+
+/* Rising subtle emerald/saffron sparkles */
+.auth-particle {
+  position: absolute;
+  bottom: -18px;
+  left: var(--x, 20%);
+  width: var(--sz, 6px);
+  height: var(--sz, 6px);
+  border-radius: 50%;
+  background: var(--col, var(--brand-primary));
+  opacity: 0;
+  filter: blur(0.4px);
+  animation: authSparkRise var(--dur, 12s) linear var(--del, 0s) infinite;
+}
+
+@keyframes authSparkRise {
+  0%   { transform: translateY(0) translateX(0) scale(0.5); opacity: 0; }
+  18%  { opacity: 0.45; }
+  82%  { opacity: 0.35; }
+  100% { transform: translateY(-106vh) translateX(24px) scale(1.15); opacity: 0; }
+}
+
+/* Outer Renovation Card Shell */
+.auth-reno-shell {
+  position: relative;
+  border-radius: 28px;
+  background: var(--surface-soft);
+  border: 1.5px dashed var(--brand-primary);
+  box-shadow: var(--shadow-lg);
+  overflow: visible;
+  transform-style: preserve-3d;
+  transition: transform 0.25s ease;
+  animation: authShellFrame 0.72s cubic-bezier(0.22, 1.12, 0.36, 1) both;
+}
+
+@keyframes authShellFrame {
+  0%   { opacity: 0; transform: translateY(24px) scale(0.96); }
+  65%  { opacity: 1; border-color: var(--brand-accent); }
+  100% { opacity: 1; transform: translateY(0) scale(1); border-color: var(--border-glass); border-style: solid; }
+}
+
+/* Blueprint architectural hairlines visible briefly before cladding seals over */
+.auth-blueprint-grid {
+  position: absolute;
+  inset: 0;
+  border-radius: 26px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 4;
+  background-image:
+    linear-gradient(to right, rgba(217, 119, 6, 0.24) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 122, 83, 0.22) 1px, transparent 1px);
+  background-size: 36px 36px;
+  animation: authBlueprintFade 1.55s ease-in-out forwards;
+}
+
+@keyframes authBlueprintFade {
+  0%   { opacity: 0.9; }
+  38%  { opacity: 0.65; }
+  100% { opacity: 0; }
+}
+
+.auth-cross {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  z-index: 5;
+  pointer-events: none;
+  animation: authBlueprintFade 1.6s ease-in-out forwards;
+}
+.auth-cross::before,
+.auth-cross::after {
+  content: "";
+  position: absolute;
+  background: var(--brand-accent);
+  box-shadow: 0 0 6px var(--brand-accent);
+}
+.auth-cross::before { left: 5.5px; top: 0; width: 1px; height: 100%; }
+.auth-cross::after  { top: 5.5px; left: 0; width: 100%; height: 1px; }
+.auth-cross.tl { top: 10px; left: 10px; }
+.auth-cross.tr { top: 10px; right: 10px; }
+.auth-cross.bl { bottom: 10px; left: 10px; }
+.auth-cross.br { bottom: 10px; right: 10px; }
+
+/* Glowing vertical renovation scanline wiping left -> right across the card */
+.auth-scanline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  z-index: 6;
+  pointer-events: none;
+  border-radius: 999px;
+  background: linear-gradient(180deg, transparent, var(--brand-accent) 22%, #fff 50%, var(--brand-primary) 78%, transparent);
+  box-shadow: 0 0 18px 4px rgba(245, 158, 11, 0.55), 0 0 28px 6px rgba(16, 185, 129, 0.45);
+  animation: authScanWipe 0.88s cubic-bezier(0.42, 0, 0.58, 1) 0.16s forwards;
+  opacity: 0;
+}
+
+@keyframes authScanWipe {
+  0%   { opacity: 0; left: 0%; }
+  12%  { opacity: 1; }
+  88%  { opacity: 1; }
+  100% { opacity: 0; left: 100%; }
+}
+
+/* Cladding Layer: wipes cleanly left->right revealing the finished glass card */
+.auth-cladding-inner {
+  position: relative;
+  z-index: 2;
+  border-radius: 26px;
+  background: var(--surface-glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-highlight);
+  box-shadow: inset 0 1px 0 var(--border-highlight);
+  clip-path: inset(0 100% 0 0 round 26px);
+  animation: authCladWipe 0.88s cubic-bezier(0.42, 0, 0.58, 1) 0.16s forwards;
+}
+
+@keyframes authCladWipe {
+  0%   { clip-path: inset(0 100% 0 0 round 26px); }
+  100% { clip-path: inset(0 0%   0 0 round 26px); }
+}
+
+/* Subtle emerald/saffron botanical ivy & micro fairy-light garland along card top */
+.auth-garland-svg {
+  position: absolute;
+  top: -12px;
+  left: 4%;
+  width: 92%;
+  height: auto;
+  aspect-ratio: 480 / 56;
+  z-index: 7;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.auth-garland-wire {
+  stroke: var(--brand-primary);
+  opacity: 0.72;
+  stroke-dasharray: 620;
+  stroke-dashoffset: 620;
+  animation: authWireDraw 0.75s cubic-bezier(0.25, 0.7, 0.3, 1) 0.78s forwards;
+}
+
+@keyframes authWireDraw {
+  to { stroke-dashoffset: 0; }
+}
+
+.auth-leaf {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center top;
+  transform: scale(0) rotate(-16deg);
+  animation: authLeafBloom 0.42s cubic-bezier(0.22, 1.38, 0.36, 1) var(--ld, 0.88s) forwards;
+}
+
+@keyframes authLeafBloom {
+  0%   { opacity: 0; transform: scale(0) rotate(-18deg); }
+  75%  { opacity: 1; transform: scale(1.12) rotate(3deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+.auth-bulb {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0);
+  animation:
+    authBulbPop 0.32s cubic-bezier(0.22, 1.48, 0.36, 1) var(--bd, 0.96s) forwards,
+    authBulbTwinkle 1.9s ease-in-out calc(var(--bd, 0.96s) + 0.4s) infinite alternate;
+}
+
+@keyframes authBulbPop {
+  0%   { opacity: 0; transform: scale(0); }
+  72%  { opacity: 1; transform: scale(1.32); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes authBulbTwinkle {
+  0%   { opacity: 0.72; }
+  100% { opacity: 1; }
+}
+
+/* Orbital Brand Emblem (project emerald & saffron only) */
+.auth-emblem-wrap {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  margin: 0 auto 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-emblem-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px dashed var(--brand-primary);
+  opacity: 0.45;
+  animation: authSpinSlow 14s linear infinite;
+}
+
+.auth-emblem-ring.ring-2 {
+  inset: -6px;
+  border-style: dotted;
+  border-color: var(--brand-accent);
+  opacity: 0.55;
+  animation: authSpinSlow 20s linear infinite reverse;
+}
+
+@keyframes authSpinSlow {
+  to { transform: rotate(360deg); }
+}
+
+.auth-emblem-core {
+  width: 56px;
+  height: 56px;
+  border-radius: 17px;
+  background: linear-gradient(135deg, var(--brand-primary), var(--brand-accent));
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.55rem;
+  box-shadow: var(--shadow-glow);
+  animation: authIconBob 3.2s ease-in-out infinite;
+}
+
+@keyframes authIconBob {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50%      { transform: translateY(-5px) rotate(3deg); }
+}
+
+/* Kinetic letter-by-letter heading assembly */
+.auth-title-char {
+  display: inline-block;
+  opacity: 0;
+  transform: translate3d(0, -16px, 0) rotateX(55deg) scale(0.75);
+  animation: authCharLand 0.44s cubic-bezier(0.22, 1.38, 0.36, 1) var(--cd, 0.52s) forwards;
+}
+
+@keyframes authCharLand {
+  0%   { opacity: 0; transform: translate3d(0, -16px, 0) rotateX(55deg) scale(0.75); }
+  72%  { opacity: 1; transform: translate3d(0, 2px, 0) scale(1.06); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* Staggered form field reveals */
+.auth-anim-item {
+  opacity: 0;
+  transform: translateY(12px);
+  animation: authItemIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) var(--ld, 0.45s) forwards;
+}
+
+@keyframes authItemIn {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Role Quick-Select Tabs (Login) */
+.auth-role-bar {
+  display: flex;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border-glass);
+}
+
+.auth-role-btn {
+  flex: 1;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.42rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: transparent;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  transition: transform 0.22s cubic-bezier(0.22, 1.38, 0.36, 1),
+              background-color 0.24s ease,
+              color 0.24s ease,
+              box-shadow 0.24s ease;
+}
+
+.auth-role-btn:hover {
+  color: var(--brand-primary);
+  transform: translateY(-1px);
+}
+
+.auth-role-btn.active {
+  background: var(--brand-primary);
+  color: #fff !important;
+  box-shadow: var(--shadow-glow);
+  transform: scale(1.03);
+}
+
+/* Animated Input Group Focus */
+.auth-field-wrap {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid var(--border-glass);
+  background: var(--surface-soft);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+}
+
+.auth-field-wrap:focus-within {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 4px var(--brand-primary-soft);
+  transform: translateY(-1px);
+}
+
+.auth-field-wrap::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 2px;
+  width: 0%;
+  background: linear-gradient(90deg, var(--brand-primary), var(--brand-accent));
+  transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), left 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.auth-field-wrap:focus-within::after {
+  width: 100%;
+  left: 0;
+}
+
+.auth-field-wrap .input-group-text {
+  background: transparent !important;
+  color: var(--text-muted);
+  transition: color 0.25s ease, transform 0.25s ease;
+}
+
+.auth-field-wrap:focus-within .input-group-text {
+  color: var(--brand-primary);
+  transform: scale(1.08);
+}
+
+.auth-field-wrap .form-control {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding-top: 0.68rem;
+  padding-bottom: 0.68rem;
+}
+
+.auth-eye-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0 0.85rem;
+  cursor: pointer;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+.auth-eye-btn:hover {
+  color: var(--brand-primary);
+  transform: scale(1.08);
+}
+
+/* Shimmering Submit Button (project brand primary) */
+.auth-submit-btn {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px !important;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: var(--shadow-glow);
+  transition: transform 0.22s cubic-bezier(0.22, 1.38, 0.36, 1), box-shadow 0.22s ease;
+}
+
+.auth-submit-btn::after {
+  content: "";
+  position: absolute;
+  top: -50%;
+  bottom: -50%;
+  left: -35%;
+  width: 28%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  transform: skewX(-24deg);
+  animation: authBtnSheen 3.6s ease-in-out 1.35s infinite;
+}
+
+@keyframes authBtnSheen {
+  0%        { left: -35%; }
+  42%, 100% { left: 125%; }
+}
+
+.auth-submit-btn:hover {
+  transform: translateY(-2px);
+}
+
+.auth-submit-btn.is-loading {
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+/* Accessibility: Reduced motion renders card immediately & crisp */
+@media (prefers-reduced-motion: reduce) {
+  .auth-bg-grid,
+  .auth-bg-orb,
+  .auth-particle,
+  .auth-reno-shell,
+  .auth-blueprint-grid,
+  .auth-cross,
+  .auth-scanline,
+  .auth-cladding-inner,
+  .auth-garland-wire,
+  .auth-leaf,
+  .auth-bulb,
+  .auth-emblem-ring,
+  .auth-emblem-core,
+  .auth-title-char,
+  .auth-anim-item,
+  .auth-submit-btn::after {
+    animation: none !important;
+  }
+  .auth-cladding-inner { clip-path: none !important; }
+  .auth-blueprint-grid, .auth-cross, .auth-scanline { display: none !important; }
+  .auth-title-char, .auth-anim-item, .auth-leaf, .auth-bulb { opacity: 1 !important; transform: none !important; }
+  .auth-garland-wire { stroke-dashoffset: 0 !important; }
+}

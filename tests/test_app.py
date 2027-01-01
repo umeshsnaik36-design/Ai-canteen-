@@ -911,10 +911,11 @@ def test_welcome_storefront_intro_on_home_only(client):
     # Other pages do NOT load the welcome splash
     login_html = client.get("/login").get_data(as_text=True)
     assert 'id="scWelcomeIntro"' not in login_html
-    assert "login_anim.css?v=login1" in login_html
+    assert "auth_reno.css?v=reno1" in login_html
     assert 'id="loginCardShell"' in login_html
     assert 'id="toggleLoginPwd"' in login_html
-    assert os.path.exists(os.path.join("static", "login_anim.css"))
+    assert os.path.exists(os.path.join("static", "auth_reno.css"))
+    assert os.path.exists(os.path.join("static", "auth_reno.js"))
 
     _login(client, "student@canteen.local", "Student@123")
     dash_html = client.get("/dashboard").get_data(as_text=True)
@@ -926,6 +927,58 @@ def test_welcome_storefront_intro_on_home_only(client):
     assert "setPointerCapture" in tjs
     assert "getPinchDistance" in tjs
     assert "touchAction = \"none\"" in tjs
+
+
+def test_auth_renovation_pages_and_glassy_anime_galleries(client):
+    # Storyboard route serves JPEG storyboards with 404 on missing files
+    sb_resp = client.get("/assets/storyboards/masala-dosa.jpg")
+    assert sb_resp.status_code == 200
+    assert sb_resp.mimetype == "image/jpeg"
+    assert client.get("/assets/storyboards/does-not-exist.jpg").status_code == 404
+
+    # All 3 auth pages use renovation time-lapse shell with project emerald/saffron theme
+    for route, title_text in (
+        ("/login", "Welcome Back"),
+        ("/register", "Student Registration"),
+        ("/forgot-password", "Forgot Password"),
+    ):
+        html = client.get(route).get_data(as_text=True)
+        assert "auth_reno.css?v=reno1" in html
+        assert "auth_reno.js?v=reno1" in html
+        assert "auth-blueprint-grid" in html
+        assert "auth-scanline" in html
+        assert "auth-garland-svg" in html
+        assert "data-auth-title" in html
+        assert title_text in html
+
+    # Home page includes glassy anime kitchen gallery + lightbox modal
+    home_html = client.get("/").get_data(as_text=True)
+    assert "gallery_anime.css?v=gal1" in home_html
+    assert "gallery_anime.js?v=gal1" in home_html
+    assert "anime-gallery-page" in home_html
+    assert "anime-motes-bg" in home_html
+    assert 'id="anime-kitchen-gallery"' in home_html
+    assert 'id="animeLightboxModal"' in home_html
+    assert "/assets/storyboards/" in home_html
+
+    # Kitchen page includes glassy anime layout, status rails, and storyboard thumbs
+    _login(client, "kitchen@canteen.local", "Kitchen@123")
+    kitchen_html = client.get("/kitchen").get_data(as_text=True)
+    assert "gallery_anime.css?v=gal1" in kitchen_html
+    assert "anime-gallery-page" in kitchen_html
+    assert "anime-motes-bg" in kitchen_html
+    assert "kitchen-sb-thumb" in kitchen_html
+
+    # Admin page includes glassy anime layout, menu gallery strip, and lightbox modal
+    client.get("/logout")
+    _login(client, "admin@canteen.local", "Admin@123")
+    admin_html = client.get("/admin").get_data(as_text=True)
+    assert "gallery_anime.css?v=gal1" in admin_html
+    assert "gallery_anime.js?v=gal1" in admin_html
+    assert "anime-gallery-page" in admin_html
+    assert "anime-motes-bg" in admin_html
+    assert "Anime Menu Gallery" in admin_html
+    assert 'id="animeLightboxModal"' in admin_html
 
 
 

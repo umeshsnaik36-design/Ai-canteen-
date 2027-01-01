@@ -1,0 +1,304 @@
+/* ==========================================================================
+   Smart Canteen AI — Glassy Gallery Anime Aesthetic
+   Applied to Home, Kitchen, and Admin pages using strictly the existing
+   project emerald/saffron/glass palette (full Light & Dark theme parity).
+   Features sunlit floating dust-motes, frosted specular cards with diagonal
+   gloss sweep, glowing Kitchen status rails, and Ken Burns storyboard gallery.
+   ========================================================================== */
+
+/* Floating sunlit anime dust-motes background layer */
+.anime-motes-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.anime-mote {
+  position: absolute;
+  bottom: -24px;
+  left: var(--mx, 15%);
+  width: var(--ms, 8px);
+  height: var(--ms, 8px);
+  border-radius: 50%;
+  background: var(--mc, var(--brand-accent-soft));
+  box-shadow: 0 0 12px var(--mc, var(--brand-accent));
+  opacity: 0;
+  animation: animeMoteFloat var(--mdur, 16s) ease-in-out var(--mdel, 0s) infinite;
+}
+
+@keyframes animeMoteFloat {
+  0%   { transform: translate3d(0, 0, 0) scale(0.6); opacity: 0; }
+  16%  { opacity: 0.42; }
+  50%  { transform: translate3d(22px, -50vh, 0) scale(1.1); opacity: 0.34; }
+  84%  { opacity: 0.38; }
+  100% { transform: translate3d(-14px, -106vh, 0) scale(0.7); opacity: 0; }
+}
+
+/* Glassy Gallery Card Surface Enhancement */
+.anime-gallery-page .card-3d,
+.anime-gallery-page .glass-panel {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border-glass);
+  box-shadow: var(--shadow-md), inset 0 1px 0 var(--border-highlight);
+  transition: transform 0.32s cubic-bezier(0.22, 1.25, 0.36, 1),
+              box-shadow 0.32s ease,
+              border-color 0.32s ease;
+}
+
+.anime-gallery-page .card-3d::before {
+  content: "";
+  position: absolute;
+  top: -60%;
+  bottom: -60%;
+  left: -45%;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.24), transparent);
+  transform: skewX(-24deg);
+  pointer-events: none;
+  opacity: 0;
+  transition: left 0.68s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  z-index: 2;
+}
+
+.anime-gallery-page .card-3d:hover::before {
+  left: 125%;
+  opacity: 1;
+}
+
+.anime-gallery-page .card-3d:hover {
+  border-color: var(--brand-primary);
+  box-shadow: var(--shadow-lg), 0 0 24px var(--brand-primary-soft);
+}
+
+/* Staggered gallery reveal animation */
+.anime-stagger {
+  opacity: 0;
+  transform: translateY(16px) scale(0.985);
+  animation: animeCardPop 0.56s cubic-bezier(0.22, 1.22, 0.36, 1) var(--ad, 0.05s) forwards;
+}
+
+@keyframes animeCardPop {
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Kitchen Live Status Shimmer Top Rail */
+.kitchen-order-card {
+  position: relative;
+}
+
+.kitchen-order-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 20px 20px 0 0;
+  background: var(--brand-primary);
+  opacity: 0.9;
+}
+
+.kitchen-order-card.status-rail-placed::after {
+  background: linear-gradient(90deg, var(--info), var(--brand-primary));
+}
+
+.kitchen-order-card.status-rail-preparing::after {
+  background: linear-gradient(90deg, var(--brand-accent), #fde68a, var(--brand-accent));
+  background-size: 200% 100%;
+  animation: railShimmer 2.2s linear infinite;
+}
+
+.kitchen-order-card.status-rail-ready::after {
+  background: linear-gradient(90deg, var(--brand-primary), #6ee7b7, var(--brand-primary));
+  background-size: 200% 100%;
+  animation: railShimmer 2.2s linear infinite;
+}
+
+.kitchen-order-card.status-rail-expired::after {
+  background: var(--danger);
+}
+
+@keyframes railShimmer {
+  0%   { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+/* Miniature anime storyboard thumbnail inside Kitchen availability chips */
+.kitchen-sb-thumb {
+  width: 44px;
+  height: 32px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--border-glass);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.25s ease;
+}
+
+.glass-soft:hover .kitchen-sb-thumb {
+  transform: scale(1.08);
+}
+
+/* Studio Ghibli Hand-Drawn Anime Gallery Section (Home & Admin) */
+.anime-gallery-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.anime-sb-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.anime-sb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 1rem;
+}
+
+.anime-sb-strip {
+  display: flex;
+  gap: 0.9rem;
+  overflow-x: auto;
+  padding: 0.25rem 0.2rem 0.75rem;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.anime-sb-strip .anime-sb-card {
+  flex: 0 0 245px;
+  scroll-snap-align: start;
+}
+
+.anime-sb-card {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-glass);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 var(--border-highlight);
+  cursor: pointer;
+  transition: transform 0.34s cubic-bezier(0.22, 1.25, 0.36, 1),
+              box-shadow 0.34s ease,
+              border-color 0.34s ease;
+}
+
+.anime-sb-card:hover {
+  transform: translateY(-5px) scale(1.015);
+  border-color: var(--brand-primary);
+  box-shadow: var(--shadow-lg), 0 0 22px var(--brand-primary-soft);
+}
+
+.anime-sb-media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--surface-soft);
+}
+
+.anime-sb-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.anime-sb-card:hover .anime-sb-media img {
+  transform: scale(1.08);
+}
+
+.anime-sb-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 52%, rgba(9, 25, 19, 0.68) 100%);
+  pointer-events: none;
+}
+
+.anime-sb-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: var(--surface-nav);
+  color: var(--brand-primary);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-glass);
+  z-index: 2;
+}
+
+.anime-sb-meta {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+  color: #fff;
+  z-index: 2;
+}
+
+.anime-sb-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.anime-sb-price {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.14rem 0.44rem;
+  border-radius: 999px;
+  background: var(--brand-accent);
+  color: #fff;
+  flex-shrink: 0;
+}
+
+/* Lightbox preview modal for inspecting any 2x2 storyboard full-size */
+.anime-lightbox-img {
+  width: 100%;
+  border-radius: 16px;
+  display: block;
+  box-shadow: var(--shadow-lg);
+}
+
+@media (max-width: 576px) {
+  .anime-sb-grid {
+    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+    gap: 0.7rem;
+  }
+  .anime-sb-strip .anime-sb-card {
+    flex: 0 0 205px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anime-mote,
+  .anime-stagger,
+  .kitchen-order-card::after {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
