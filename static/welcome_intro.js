@@ -3,7 +3,7 @@
    Plays when the website link is first opened (fresh tab, direct link open,
    or external referral — skipping only when navigating back to Home from
    another internal page in the same session), then cleanly reveals Home.
-   Can also be replayed anytime via "Replay Welcome" or ?intro=1.
+   Tap anywhere or press Escape to skip silently; replay via Replay Welcome.
    ========================================================================== */
 
 (function () {
@@ -14,7 +14,6 @@
   const overlay = document.getElementById("scWelcomeIntro");
   if (!overlay) return;
 
-  const skipBtn = document.getElementById("scIntroSkip");
   const replayBtns = document.querySelectorAll("[data-replay-welcome]");
   const eyebrowEl = document.getElementById("scSignEyebrow");
   const wordlineEl = document.getElementById("scSignWordline");
@@ -58,8 +57,6 @@
       seen = sessionStorage.getItem(SESSION_KEY) === "1";
     } catch (e) {}
 
-    // Always play on first visit OR when opening the website link directly/externally;
-    // skip only when returning Home from an internal page (e.g. clicking Home from /login).
     if (!seen || (!sameOriginReferrer && navType === "navigate")) {
       return { play: true, force: false };
     }
@@ -100,14 +97,14 @@
 
   function populateLetters() {
     buildChars(eyebrowEl, "WELCOME TO", {
-      baseDelay: 0.42,
-      step: 0.055,
+      baseDelay: 0.36,
+      step: 0.05,
       extraClassFn: () => "sc-char-eyebrow",
     });
 
     buildChars(wordlineEl, "SMART AI CANTEEN", {
-      baseDelay: 0.92,
-      step: 0.088,
+      baseDelay: 0.78,
+      step: 0.075,
       extraClassFn: (idx) => (idx === 6 || idx === 7 ? "sc-char-ai" : "sc-char-gold"),
     });
   }
@@ -183,9 +180,8 @@
     }, 6800);
   }
 
-  if (skipBtn) {
-    skipBtn.addEventListener("click", finishIntro);
-  }
+  // Silent tap-to-skip anywhere on the screen (zero visible right-side button clutter)
+  overlay.addEventListener("click", finishIntro);
 
   document.addEventListener("keydown", (e) => {
     if (isOpen && (e.key === "Escape" || e.key === "Enter" || e.key === " ")) {

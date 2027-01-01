@@ -874,22 +874,25 @@ def test_ten_minute_ai_counter_rotation_and_live_meta(client):
 
 
 def test_welcome_storefront_intro_on_home_only(client):
-    # Static assets exist and storefront backdrop is substantial
-    backdrop = os.path.join("static", "images", "welcome_storefront_blank.jpg")
-    assert os.path.exists(backdrop)
-    assert os.path.getsize(backdrop) > 50_000
+    # Static assets exist and both desktop & mobile storefront backdrops are substantial
+    for img_name in ("welcome_storefront_blank.jpg", "welcome_storefront_mobile.jpg"):
+        backdrop = os.path.join("static", "images", img_name)
+        assert os.path.exists(backdrop)
+        assert os.path.getsize(backdrop) > 50_000
     assert os.path.exists(os.path.join("static", "welcome_intro.css"))
     assert os.path.exists(os.path.join("static", "welcome_intro.js"))
 
-    # Home page includes top-level welcome overlay outside <main>
+    # Home page includes clean full-bleed welcome overlay outside <main>
     home_html = client.get("/").get_data(as_text=True)
     assert 'id="scWelcomeIntro"' in home_html
-    assert 'id="scIntroSkip"' in home_html
-    assert "welcome_intro.css?v=intro2" in home_html
-    assert "welcome_intro.js?v=intro2" in home_html
+    assert 'id="scIntroSkip"' not in home_html
+    assert "sc-intro-caption" not in home_html
+    assert "welcome_intro.css?v=intro3" in home_html
+    assert "welcome_intro.js?v=intro3" in home_html
     assert "three_scene.js?v=3d2" in home_html
     assert 'id="heroRotateHint"' in home_html
     assert "welcome_storefront_blank.jpg" in home_html
+    assert "welcome_storefront_mobile.jpg" in home_html
     assert "WELCOME TO" in home_html
     assert "SMART AI CANTEEN" in home_html
     assert "data-replay-welcome" in home_html

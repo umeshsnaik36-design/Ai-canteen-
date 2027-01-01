@@ -2,8 +2,9 @@
 {% block title %}Home{% endblock %}
 
 {% block extra_head %}
-<link rel="preload" as="image" href="{{ url_for('static', filename='images/welcome_storefront_blank.jpg') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='welcome_intro.css', v='intro2') }}">
+<link rel="preload" as="image" media="(min-aspect-ratio: 10/9)" href="{{ url_for('static', filename='images/welcome_storefront_blank.jpg') }}">
+<link rel="preload" as="image" media="(max-aspect-ratio: 10/9)" href="{{ url_for('static', filename='images/welcome_storefront_mobile.jpg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='welcome_intro.css', v='intro3') }}">
 {% endblock %}
 
 {% block content %}
@@ -323,16 +324,10 @@
       }
     } catch (e) {}
   </script>
-  <div class="sc-intro-bg-blur" aria-hidden="true" style="background-image:url('{{ url_for('static', filename='images/welcome_storefront_blank.jpg') }}');"></div>
-
-  <button type="button" class="sc-intro-skip" id="scIntroSkip" aria-label="Skip welcome intro and open home page">
-    <span>Skip Intro</span>
-    <i class="bi bi-arrow-right-short fs-5 lh-1"></i>
-  </button>
-
   <div class="sc-intro-stage" aria-hidden="true">
     <div class="sc-intro-camera">
-      <img class="sc-intro-photo" src="{{ url_for('static', filename='images/welcome_storefront_blank.jpg') }}" alt="">
+      <img class="sc-intro-photo sc-intro-photo-desktop" src="{{ url_for('static', filename='images/welcome_storefront_blank.jpg') }}" alt="">
+      <img class="sc-intro-photo sc-intro-photo-mobile" src="{{ url_for('static', filename='images/welcome_storefront_mobile.jpg') }}" alt="">
       <div class="sc-intro-vignette"></div>
 
       <!-- Exact measured blank fascia zone -->
@@ -394,12 +389,6 @@
         <!-- Diagonal sweeping light glint -->
         <div class="sc-intro-glint"></div>
       </div>
-
-      <!-- Subtle bottom frosted glass welcome pill -->
-      <div class="sc-intro-caption">
-        <span class="sc-caption-dot"></span>
-        <span>Intelligent Campus Dining · Live AI Queues · Smart Lockers</span>
-      </div>
     </div>
   </div>
 
@@ -412,5 +401,5 @@
 {% block extra_scripts %}
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="{{ url_for('static', filename='three_scene.js', v='3d2') }}"></script>
-<script src="{{ url_for('static', filename='welcome_intro.js', v='intro2') }}"></script>
+<script src="{{ url_for('static', filename='welcome_intro.js', v='intro3') }}"></script>
 {% endblock %}
