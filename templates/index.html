@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Home{% endblock %}
 
-{% block extra_head %}{% endblock %}
+{% block extra_head %}
+<link rel="preload" as="image" href="{{ url_for('static', filename='images/welcome_storefront_blank.jpg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='welcome_intro.css', v='intro1') }}">
+{% endblock %}
 
 {% block content %}
 <!-- Premium 3D Hero Section -->
@@ -125,7 +128,10 @@
       <h2 class="h4 fw-bold mb-0"><i class="bi bi-speedometer2 me-2" style="color:var(--brand-primary);"></i>Three Canteen Counters Status</h2>
       <p class="text-muted small mb-0">Live queue length, animated speed ratings &amp; food availability — auto-refreshes every 10 min.</p>
     </div>
-    <div class="d-flex align-items-center gap-2">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <button type="button" class="btn btn-glass btn-sm" data-replay-welcome title="Replay the 3D Smart AI Canteen welcome animation">
+        <i class="bi bi-stars me-1 text-warning"></i>Replay Welcome
+      </button>
       <button type="button" class="btn btn-glass btn-sm" data-replay-gauges title="Replay 0 to rating speed animation">
         <i class="bi bi-play-circle me-1 text-success"></i>Replay Speed
       </button>
@@ -296,7 +302,106 @@
 </section>
 {% endblock %}
 
+{% block modals %}
+<!-- 3D Storefront Sign-Assembly Welcome Intro (plays once per session on site start, or via Replay Welcome / ?intro=1) -->
+<div class="sc-intro-overlay" id="scWelcomeIntro" role="dialog" aria-modal="true" aria-label="Welcome to Smart AI Canteen">
+  <script>
+    try {
+      if (sessionStorage.getItem("sc_welcome_intro_seen") === "1" && new URLSearchParams(window.location.search).get("intro") !== "1") {
+        document.getElementById("scWelcomeIntro").classList.add("sc-intro-hidden");
+      } else {
+        document.body.classList.add("sc-intro-open");
+      }
+    } catch (e) {}
+  </script>
+  <div class="sc-intro-bg-blur" aria-hidden="true" style="background-image:url('{{ url_for('static', filename='images/welcome_storefront_blank.jpg') }}');"></div>
+
+  <button type="button" class="sc-intro-skip" id="scIntroSkip" aria-label="Skip welcome intro and open home page">
+    <span>Skip Intro</span>
+    <i class="bi bi-arrow-right-short fs-5 lh-1"></i>
+  </button>
+
+  <div class="sc-intro-stage" aria-hidden="true">
+    <div class="sc-intro-camera">
+      <img class="sc-intro-photo" src="{{ url_for('static', filename='images/welcome_storefront_blank.jpg') }}" alt="">
+      <div class="sc-intro-vignette"></div>
+
+      <!-- Exact measured blank fascia zone -->
+      <div class="sc-intro-fascia">
+        <div class="sc-intro-glow-wash"></div>
+
+        <!-- Architectural orange/amber alignment guide grid -->
+        <div class="sc-intro-grid">
+          <span class="sc-grid-line sc-grid-h sc-grid-h-1" style="--gd:0.06s"></span>
+          <span class="sc-grid-line sc-grid-h sc-grid-h-2" style="--gd:0.14s"></span>
+          <span class="sc-grid-line sc-grid-h sc-grid-h-3" style="--gd:0.22s"></span>
+          <span class="sc-grid-line sc-grid-v sc-grid-v-1" style="--gd:0.10s"></span>
+          <span class="sc-grid-line sc-grid-v sc-grid-v-2" style="--gd:0.16s"></span>
+          <span class="sc-grid-line sc-grid-v sc-grid-v-3" style="--gd:0.20s"></span>
+          <span class="sc-grid-line sc-grid-v sc-grid-v-4" style="--gd:0.24s"></span>
+          <span class="sc-grid-line sc-grid-v sc-grid-v-5" style="--gd:0.28s"></span>
+          <span class="sc-grid-cross tl"></span>
+          <span class="sc-grid-cross tr"></span>
+          <span class="sc-grid-cross bl"></span>
+          <span class="sc-grid-cross br"></span>
+        </div>
+
+        <!-- Assembling 3D backlit signage -->
+        <div class="sc-sign-lockup">
+          <div class="sc-sign-eyebrow" id="scSignEyebrow">WELCOME TO</div>
+          <div class="sc-sign-main">
+            <svg class="sc-sign-emblem" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="scCupGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#34d399"/>
+                  <stop offset="100%" stop-color="#047857"/>
+                </linearGradient>
+                <linearGradient id="scSteamGrad" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stop-color="#f59e0b"/>
+                  <stop offset="100%" stop-color="#fef08a"/>
+                </linearGradient>
+                <linearGradient id="scStarGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#e0f2fe"/>
+                  <stop offset="45%" stop-color="#5ef2b6"/>
+                  <stop offset="100%" stop-color="#38bdf8"/>
+                </linearGradient>
+              </defs>
+              <!-- Saucer / Base badge -->
+              <rect class="sc-emb-part sc-emb-plate" x="6" y="10" width="68" height="62" rx="18" fill="rgba(7, 36, 39, 0.92)" stroke="#fbbf24" stroke-width="2.6"/>
+              <!-- Cup body -->
+              <path class="sc-emb-part sc-emb-cup" d="M21 36h31v15a12 12 0 0 1-12 12h-7a12 12 0 0 1-12-12V36z" fill="url(#scCupGrad)" stroke="#a7f3d0" stroke-width="1.6"/>
+              <!-- Cup handle -->
+              <path class="sc-emb-part sc-emb-handle" d="M52 39h5a6.5 6.5 0 0 1 0 13h-5" fill="none" stroke="#5ef2b6" stroke-width="4.5" stroke-linecap="round"/>
+              <!-- Rising warm steam swirls -->
+              <path class="sc-emb-part sc-emb-steam-1" d="M31 21c0 4 4 4 4 8s-4 3-4 4" fill="none" stroke="url(#scSteamGrad)" stroke-width="3.6" stroke-linecap="round"/>
+              <path class="sc-emb-part sc-emb-steam-2" d="M41 19c0 4.5 4.2 4.5 4.2 9s-4.2 3-4.2 4.5" fill="none" stroke="url(#scSteamGrad)" stroke-width="3.6" stroke-linecap="round"/>
+              <!-- 4-point AI Sparkle Star -->
+              <path class="sc-emb-part sc-emb-star" d="M62 12l2.6 6.8L71.5 21.5l-6.9 2.6L62 31l-2.6-6.9-6.9-2.6 6.9-2.7z" fill="url(#scStarGrad)"/>
+            </svg>
+            <div class="sc-sign-wordline" id="scSignWordline">SMART AI CANTEEN</div>
+          </div>
+        </div>
+
+        <!-- Diagonal sweeping light glint -->
+        <div class="sc-intro-glint"></div>
+      </div>
+
+      <!-- Subtle bottom frosted glass welcome pill -->
+      <div class="sc-intro-caption">
+        <span class="sc-caption-dot"></span>
+        <span>Intelligent Campus Dining · Live AI Queues · Smart Lockers</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="sc-intro-progress" aria-hidden="true">
+    <div class="sc-intro-progress-fill"></div>
+  </div>
+</div>
+{% endblock %}
+
 {% block extra_scripts %}
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="{{ url_for('static', filename='three_scene.js') }}"></script>
+<script src="{{ url_for('static', filename='welcome_intro.js', v='intro1') }}"></script>
 {% endblock %}

@@ -1,0 +1,604 @@
+/* ==========================================================================
+   Smart Canteen AI — 3D Storefront Sign-Assembly Welcome Intro
+   Inspired by kinetic 3D sign-building reels: blank fascia + blueprint grid,
+   flying 3D backlit letters, snapping emblem, sweeping light glint, and
+   seamless reveal into the normal Smart Canteen AI home page.
+   ========================================================================== */
+
+body.sc-intro-open {
+  overflow: hidden !important;
+}
+
+.sc-intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #07131a;
+  overflow: hidden;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0.72s ease;
+}
+
+.sc-intro-overlay.sc-intro-hidden {
+  display: none !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.sc-intro-overlay.sc-intro-exiting {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sc-intro-overlay.sc-intro-exiting .sc-intro-stage {
+  transform: scale(1.09);
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Subtle blurred twilight backdrop fill for portrait/ultrawide screens */
+.sc-intro-bg-blur {
+  position: absolute;
+  inset: -40px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(30px) brightness(0.36) saturate(1.1);
+  transform: scale(1.08);
+  pointer-events: none;
+}
+
+/* Centered locked 16:9 stage so fascia coordinates never drift on any screen */
+.sc-intro-stage {
+  position: relative;
+  width: min(100vw, 177.78vh);
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  overflow: hidden;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65);
+  background: #091d24;
+}
+
+/* Continuous slow architectural push-in camera move */
+.sc-intro-camera {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 36%;
+  transform: scale(1);
+}
+
+.sc-intro-overlay.sc-intro-playing .sc-intro-camera {
+  animation: scCameraPush 5.1s cubic-bezier(0.18, 0.45, 0.25, 1) forwards;
+}
+
+@keyframes scCameraPush {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.055); }
+}
+
+.sc-intro-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Subtle twilight vignette for cinematic contrast */
+.sc-intro-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(251, 191, 36, 0.04) 0%, transparent 56%),
+    linear-gradient(180deg, rgba(6, 17, 24, 0.28) 0%, transparent 22%, transparent 78%, rgba(6, 15, 21, 0.56) 100%);
+  pointer-events: none;
+}
+
+/* Exact measured blank fascia zone inside 1600x900 storefront photo */
+.sc-intro-fascia {
+  position: absolute;
+  left: 4.2%;
+  top: 24.0%;
+  width: 91.6%;
+  height: 19.6%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  perspective: 900px;
+  perspective-origin: 50% 50%;
+}
+
+/* Warm ambient wall wash behind assembled sign */
+.sc-intro-glow-wash {
+  position: absolute;
+  inset: -12% 6%;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 32% 52%, rgba(16, 185, 129, 0.26) 0%, transparent 52%),
+    radial-gradient(ellipse at 56% 52%, rgba(251, 191, 36, 0.34) 0%, transparent 58%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sc-intro-overlay.sc-intro-playing .sc-intro-glow-wash {
+  animation: scGlowWashIn 1.4s ease-out 2.55s forwards, scNeonHum 2.4s ease-in-out 3.2s infinite alternate;
+}
+
+@keyframes scGlowWashIn {
+  from { opacity: 0; transform: scale(0.88); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes scNeonHum {
+  0% { filter: brightness(0.95); }
+  100% { filter: brightness(1.16); }
+}
+
+/* Blueprint orange/amber architectural alignment guides (0–1.5s) */
+.sc-intro-grid {
+  position: absolute;
+  inset: 8% 8%;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.sc-intro-overlay.sc-intro-playing .sc-intro-grid {
+  animation: scGridLifecycle 3.15s ease-in-out 0.08s forwards;
+}
+
+@keyframes scGridLifecycle {
+  0% { opacity: 0; }
+  14% { opacity: 1; }
+  68% { opacity: 0.72; }
+  100% { opacity: 0; }
+}
+
+.sc-grid-line {
+  position: absolute;
+  background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.9), rgba(245, 158, 11, 0.95), rgba(251, 191, 36, 0.9), transparent);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.75);
+}
+
+.sc-grid-h {
+  left: 0;
+  right: 0;
+  height: 1px;
+  transform-origin: center;
+  transform: scaleX(0);
+}
+
+.sc-grid-h-1 { top: 8%; }
+.sc-grid-h-2 { top: 34%; }
+.sc-grid-h-3 { top: 92%; }
+
+.sc-grid-v {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, rgba(251, 191, 36, 0.85), rgba(245, 158, 11, 0.95), rgba(251, 191, 36, 0.85), transparent);
+  transform-origin: center;
+  transform: scaleY(0);
+}
+
+.sc-grid-v-1 { left: 12%; }
+.sc-grid-v-2 { left: 26%; }
+.sc-grid-v-3 { left: 50%; }
+.sc-grid-v-4 { left: 74%; }
+.sc-grid-v-5 { left: 88%; }
+
+.sc-intro-overlay.sc-intro-playing .sc-grid-h {
+  animation: scLineDrawX 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--gd, 0.1s) forwards;
+}
+
+.sc-intro-overlay.sc-intro-playing .sc-grid-v {
+  animation: scLineDrawY 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--gd, 0.18s) forwards;
+}
+
+@keyframes scLineDrawX {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes scLineDrawY {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+/* Corner registration crosses */
+.sc-grid-cross {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  opacity: 0.9;
+}
+.sc-grid-cross::before,
+.sc-grid-cross::after {
+  content: "";
+  position: absolute;
+  background: #fde68a;
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.9);
+}
+.sc-grid-cross::before { left: 4.5px; top: 0; width: 1px; height: 100%; }
+.sc-grid-cross::after { top: 4.5px; left: 0; width: 100%; height: 1px; }
+.sc-grid-cross.tl { left: 11.5%; top: 3%; }
+.sc-grid-cross.tr { right: 11.5%; top: 3%; }
+.sc-grid-cross.bl { left: 11.5%; bottom: 3%; }
+.sc-grid-cross.br { right: 11.5%; bottom: 3%; }
+
+/* 3D Signboard Lockup */
+.sc-sign-lockup {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45cqw;
+  transform-style: preserve-3d;
+}
+
+/* Eyebrow: "WELCOME TO" / "WELCOME" */
+.sc-sign-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.34cqw;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 1.5cqw;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: #f8fafc;
+}
+
+/* Main row: 3D emblem + "SMART AI CANTEEN" */
+.sc-sign-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.45cqw;
+  line-height: 1;
+}
+
+.sc-sign-wordline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 5.05cqw;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 0.96;
+  text-transform: uppercase;
+  transform-style: preserve-3d;
+}
+
+.sc-space {
+  display: inline-block;
+  width: 1.35cqw;
+}
+
+/* Individual 3D extruded backlit letter */
+.sc-char {
+  display: inline-block;
+  opacity: 0;
+  will-change: transform, opacity, filter;
+  transform-style: preserve-3d;
+  transform:
+    translate3d(var(--dx, 0px), var(--dy, -40px), var(--dz, 180px))
+    rotateX(var(--rx, 35deg))
+    rotateY(var(--ry, -45deg))
+    rotateZ(var(--rz, 18deg))
+    scale(0.55);
+}
+
+.sc-char-eyebrow {
+  color: #f1f5f9;
+  text-shadow:
+    0 1px 0 #94a3b8,
+    0 2px 0 #475569,
+    0 3px 6px rgba(0, 0, 0, 0.55),
+    0 0 10px rgba(254, 243, 199, 0.55);
+}
+
+/* Warm golden-amber 3D signage matching Cafe Rigo warmth */
+.sc-char-gold {
+  color: #ffb829;
+  text-shadow:
+    0 0.03em 0 #d97706,
+    0 0.06em 0 #b45309,
+    0 0.09em 0 #92400e,
+    0 0.12em 0 #78350f,
+    0 0.19em 0.24em rgba(0, 0, 0, 0.62),
+    0 0 0.24em rgba(251, 191, 36, 0.72),
+    0 0 0.55em rgba(245, 158, 11, 0.48);
+}
+
+/* Electric emerald-mint 3D signage for "AI" */
+.sc-char-ai {
+  color: #5ef2b6;
+  text-shadow:
+    0 0.03em 0 #10b981,
+    0 0.06em 0 #059669,
+    0 0.09em 0 #047857,
+    0 0.12em 0 #065f46,
+    0 0.19em 0.24em rgba(0, 0, 0, 0.62),
+    0 0 0.28em rgba(52, 211, 153, 0.92),
+    0 0 0.6em rgba(16, 185, 129, 0.55);
+}
+
+.sc-intro-overlay.sc-intro-playing .sc-char {
+  animation:
+    scLetterFlyIn 0.62s cubic-bezier(0.22, 1.38, 0.36, 1) var(--d, 0.5s) forwards,
+    scLetterIgnite 0.45s ease-out calc(var(--d, 0.5s) + 0.42s) forwards;
+}
+
+@keyframes scLetterFlyIn {
+  0% {
+    opacity: 0;
+    transform:
+      translate3d(var(--dx, 0px), var(--dy, -40px), var(--dz, 180px))
+      rotateX(var(--rx, 35deg))
+      rotateY(var(--ry, -45deg))
+      rotateZ(var(--rz, 18deg))
+      scale(0.5);
+    filter: brightness(0.75);
+  }
+  72% {
+    opacity: 1;
+    transform: translate3d(0, 2px, 0) rotateX(-5deg) rotateY(4deg) rotateZ(0deg) scale(1.06);
+    filter: brightness(1.1);
+  }
+  86% {
+    transform: translate3d(0, -1px, 0) rotateX(2deg) rotateY(-1deg) rotateZ(0deg) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes scLetterIgnite {
+  0% { filter: brightness(1); }
+  35% { filter: brightness(1.65) saturate(1.25); }
+  100% { filter: brightness(1.12) saturate(1.06); }
+}
+
+/* 3D Assembling Emblem Icon (cup + handle + steam + AI sparkle) */
+.sc-sign-emblem {
+  width: 5.1cqw;
+  height: 5.1cqw;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0.35cqw 0.6cqw rgba(0, 0, 0, 0.55));
+}
+
+.sc-emb-part {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sc-intro-overlay.sc-intro-playing .sc-emb-plate {
+  animation: scEmbDropPlate 0.52s cubic-bezier(0.22, 1.38, 0.36, 1) 2.38s forwards;
+}
+.sc-intro-overlay.sc-intro-playing .sc-emb-cup {
+  animation: scEmbDropCup 0.48s cubic-bezier(0.22, 1.4, 0.36, 1) 2.58s forwards;
+}
+.sc-intro-overlay.sc-intro-playing .sc-emb-handle {
+  animation: scEmbSlideHandle 0.38s cubic-bezier(0.22, 1.38, 0.36, 1) 2.74s forwards;
+}
+.sc-intro-overlay.sc-intro-playing .sc-emb-steam-1 {
+  animation: scEmbSteamRise 0.46s ease-out 2.86s forwards;
+}
+.sc-intro-overlay.sc-intro-playing .sc-emb-steam-2 {
+  animation: scEmbSteamRise 0.46s ease-out 2.94s forwards;
+}
+.sc-intro-overlay.sc-intro-playing .sc-emb-star {
+  animation: scEmbStarSnap 0.48s cubic-bezier(0.22, 1.48, 0.36, 1) 3.0s forwards;
+}
+
+@keyframes scEmbDropPlate {
+  0% { opacity: 0; transform: translateY(-34px) scale(0.55) rotate(-14deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+}
+@keyframes scEmbDropCup {
+  0% { opacity: 0; transform: translateY(-28px) scale(0.6); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes scEmbSlideHandle {
+  0% { opacity: 0; transform: translateX(18px) scale(0.6); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes scEmbSteamRise {
+  0% { opacity: 0; transform: translateY(10px) scaleY(0.4); }
+  100% { opacity: 1; transform: translateY(0) scaleY(1); }
+}
+@keyframes scEmbStarSnap {
+  0% { opacity: 0; transform: scale(0) rotate(-90deg); filter: brightness(2.2); }
+  70% { opacity: 1; transform: scale(1.3) rotate(12deg); filter: brightness(1.8); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); filter: brightness(1.15); }
+}
+
+/* Sweeping diagonal glint across the completed sign */
+.sc-intro-glint {
+  position: absolute;
+  top: -40%;
+  bottom: -40%;
+  left: -26%;
+  width: 18%;
+  z-index: 4;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 250, 224, 0.14) 35%,
+    rgba(255, 255, 255, 0.72) 50%,
+    rgba(167, 243, 208, 0.25) 65%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: skewX(-24deg) translateX(0);
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+}
+
+.sc-intro-overlay.sc-intro-playing .sc-intro-glint {
+  animation: scGlintSweep 0.92s cubic-bezier(0.28, 0.08, 0.3, 1) 3.08s forwards;
+}
+
+@keyframes scGlintSweep {
+  0% { opacity: 0; transform: skewX(-24deg) translateX(0); }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { opacity: 0; transform: skewX(-24deg) translateX(780%); }
+}
+
+/* Bottom frosted glass welcome caption pill over stone walkway */
+.sc-intro-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 5.2%;
+  transform: translateX(-50%) translateY(14px);
+  opacity: 0;
+  padding: 0.65cqw 1.65cqw;
+  border-radius: 999px;
+  background: rgba(7, 23, 28, 0.72);
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #f8fafc;
+  font-family: "Plus Jakarta Sans", -apple-system, sans-serif;
+  font-size: max(11px, 1.02cqw);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  z-index: 6;
+}
+
+.sc-intro-overlay.sc-intro-playing .sc-intro-caption {
+  animation: scCaptionIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) 2.7s forwards;
+}
+
+@keyframes scCaptionIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(14px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+.sc-caption-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 10px #10b981;
+  animation: scPulseDot 1.3s ease-in-out infinite;
+}
+
+@keyframes scPulseDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.32); opacity: 0.65; }
+}
+
+/* Skip intro pill button (top right) */
+.sc-intro-skip {
+  position: fixed;
+  top: 18px;
+  right: 20px;
+  z-index: 2060;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  background: rgba(10, 25, 30, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #f8fafc;
+  font-family: "Plus Jakarta Sans", -apple-system, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.sc-intro-skip:hover {
+  background: rgba(15, 122, 83, 0.88);
+  border-color: rgba(110, 231, 183, 0.55);
+  transform: translateY(-1px);
+}
+
+/* Thin bottom progress line */
+.sc-intro-progress {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.14);
+  z-index: 2060;
+}
+
+.sc-intro-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #10b981 0%, #fbbf24 55%, #5ef2b6 100%);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.85);
+}
+
+.sc-intro-overlay.sc-intro-playing .sc-intro-progress-fill {
+  animation: scProgressFill 4.55s linear forwards;
+}
+
+@keyframes scProgressFill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+/* Mobile portrait tweaks so caption never overflows */
+@media (max-width: 640px) {
+  .sc-intro-caption {
+    max-width: 92vw;
+    white-space: normal;
+    text-align: center;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.72rem;
+    bottom: 18px;
+  }
+  .sc-intro-skip {
+    top: 12px;
+    right: 12px;
+    padding: 0.38rem 0.8rem;
+    font-size: 0.76rem;
+  }
+}
+
+/* Reduced motion: show assembled sign briefly then fade straight in */
+@media (prefers-reduced-motion: reduce) {
+  .sc-intro-camera,
+  .sc-intro-grid,
+  .sc-intro-glint,
+  .sc-intro-progress-fill {
+    animation: none !important;
+  }
+  .sc-char,
+  .sc-emb-part,
+  .sc-intro-caption {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+}
