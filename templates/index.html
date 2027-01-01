@@ -8,7 +8,7 @@
 <link rel="preload" as="image" media="(max-aspect-ratio: 10/9)" href="{{ url_for('static', filename='images/welcome_before_mobile.jpg') }}">
 <link rel="preload" as="image" media="(max-aspect-ratio: 10/9)" href="{{ url_for('static', filename='images/welcome_storefront_mobile.jpg') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='welcome_intro.css', v='intro5') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='gallery_anime.css', v='gal1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='gallery_anime.css', v='gal2') }}">
 {% endblock %}
 
 {% block content %}
@@ -280,37 +280,6 @@
   </div>
 </section>
 
-<!-- Glassy Hand-Drawn Anime Kitchen Gallery (All 30 Storyboards) -->
-<section class="mb-5" id="anime-kitchen-gallery">
-  <div class="anime-gallery-header">
-    <div>
-      <h2 class="fw-bold mb-0 h3"><i class="bi bi-images me-2" style="color:var(--brand-primary)"></i>Anime Kitchen Gallery</h2>
-      <p class="text-muted small mb-0">Tap any card to inspect our hand-drawn 4-panel Studio Ghibli cooking storyboards.</p>
-    </div>
-    <div class="anime-sb-filter-bar" role="tablist" aria-label="Filter gallery by counter">
-      <button type="button" class="cat-chip active" data-gal-filter="all">All ({{ foods|length }})</button>
-      <button type="button" class="cat-chip" data-gal-filter="1">Counter A</button>
-      <button type="button" class="cat-chip" data-gal-filter="2">Counter B</button>
-      <button type="button" class="cat-chip" data-gal-filter="3">Counter C</button>
-    </div>
-  </div>
-  <div class="anime-sb-strip" id="homeAnimeStrip">
-    {% for f in foods %}
-    {% set sb_slug = f.name|lower|replace(' ', '-') %}
-    <div class="anime-sb-card anime-stagger" style="--ad:{{ '%.2f'|format(0.03 + (loop.index0 % 8) * 0.04) }}s" data-gal-counter="{{ f.counter_id or 1 }}" data-sb-preview="/assets/storyboards/{{ sb_slug }}.jpg" data-sb-title="{{ f.name }}" data-sb-sub="{{ 'Counter A · Breakfast' if f.counter_id == 1 else ('Counter B · Snacks' if f.counter_id == 2 else 'Counter C · Lunch') }}">
-      <div class="anime-sb-media">
-        <img src="/assets/storyboards/{{ sb_slug }}.jpg" alt="{{ f.name }} anime storyboard" loading="lazy" onerror="this.closest('.anime-sb-card').classList.add('d-none')">
-        <span class="anime-sb-badge">{{ 'Counter A' if f.counter_id == 1 else ('Counter B' if f.counter_id == 2 else 'Counter C') }}</span>
-        <div class="anime-sb-meta">
-          <span class="anime-sb-title">{{ f.name }}</span>
-          <span class="anime-sb-price">₹{{ '%.0f'|format(f.price) }}</span>
-        </div>
-      </div>
-    </div>
-    {% endfor %}
-  </div>
-</section>
-
 <!-- Student Reviews -->
 {% if reviews %}
 <section class="mb-5">
@@ -488,29 +457,10 @@
     <div class="sc-intro-progress-fill"></div>
   </div>
 </div>
-
-<!-- Glassy Storyboard Lightbox Modal -->
-<div class="modal fade" id="animeLightboxModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered">
-    <div class="modal-content glass-panel border-0 p-3">
-      <div class="modal-header border-0 py-2">
-        <div>
-          <h5 class="modal-title fw-bold mb-0" id="animeLightboxTitle">Anime Storyboard</h5>
-          <div class="small text-muted" id="animeLightboxSub"></div>
-        </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body pt-1">
-        <img id="animeLightboxImg" class="anime-lightbox-img" src="" alt="Anime Storyboard">
-      </div>
-    </div>
-  </div>
-</div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="{{ url_for('static', filename='three_scene.js', v='3d2') }}"></script>
 <script src="{{ url_for('static', filename='welcome_intro.js', v='intro5') }}"></script>
-<script src="{{ url_for('static', filename='gallery_anime.js', v='gal1') }}"></script>
 {% endblock %}

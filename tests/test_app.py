@@ -936,7 +936,7 @@ def test_auth_renovation_pages_and_glassy_anime_galleries(client):
     assert sb_resp.mimetype == "image/jpeg"
     assert client.get("/assets/storyboards/does-not-exist.jpg").status_code == 404
 
-    # All 3 auth pages use renovation time-lapse shell with project emerald/saffron theme
+    # All 3 auth pages use clean renovation time-lapse shell WITHOUT the green top garland line
     for route, title_text in (
         ("/login", "Welcome Back"),
         ("/register", "Student Registration"),
@@ -947,36 +947,36 @@ def test_auth_renovation_pages_and_glassy_anime_galleries(client):
         assert "auth_reno.js?v=reno1" in html
         assert "auth-blueprint-grid" in html
         assert "auth-scanline" in html
-        assert "auth-garland-svg" in html
+        assert "auth-garland-svg" not in html
         assert "data-auth-title" in html
         assert title_text in html
 
-    # Home page includes glassy anime kitchen gallery + lightbox modal
+    # Home page keeps glassy surfaces (gal2) and ambient orbs, with Anime Kitchen Gallery REMOVED
     home_html = client.get("/").get_data(as_text=True)
-    assert "gallery_anime.css?v=gal1" in home_html
-    assert "gallery_anime.js?v=gal1" in home_html
+    assert "gallery_anime.css?v=gal2" in home_html
     assert "anime-gallery-page" in home_html
-    assert "anime-motes-bg" in home_html
-    assert 'id="anime-kitchen-gallery"' in home_html
-    assert 'id="animeLightboxModal"' in home_html
-    assert "/assets/storyboards/" in home_html
+    assert "glass-ambient-orb" in home_html
+    assert 'id="anime-kitchen-gallery"' not in home_html
+    assert 'id="animeLightboxModal"' not in home_html
+    assert "gallery_anime.js" not in home_html
 
-    # Kitchen page includes glassy anime layout, status rails, and storyboard thumbs
+    # Kitchen page uses glassy layout (gal2), status rails, and ORIGINAL food photos (NOT anime storyboards)
     _login(client, "kitchen@canteen.local", "Kitchen@123")
     kitchen_html = client.get("/kitchen").get_data(as_text=True)
-    assert "gallery_anime.css?v=gal1" in kitchen_html
+    assert "gallery_anime.css?v=gal2" in kitchen_html
     assert "anime-gallery-page" in kitchen_html
-    assert "anime-motes-bg" in kitchen_html
+    assert "glass-ambient-orb" in kitchen_html
     assert "kitchen-sb-thumb" in kitchen_html
+    assert "/assets/storyboards/" not in kitchen_html
 
-    # Admin page includes glassy anime layout, menu gallery strip, and lightbox modal
+    # Admin page keeps glassy layout (gal2), menu gallery strip, and lightbox modal
     client.get("/logout")
     _login(client, "admin@canteen.local", "Admin@123")
     admin_html = client.get("/admin").get_data(as_text=True)
-    assert "gallery_anime.css?v=gal1" in admin_html
+    assert "gallery_anime.css?v=gal2" in admin_html
     assert "gallery_anime.js?v=gal1" in admin_html
     assert "anime-gallery-page" in admin_html
-    assert "anime-motes-bg" in admin_html
+    assert "glass-ambient-orb" in admin_html
     assert "Anime Menu Gallery" in admin_html
     assert 'id="animeLightboxModal"' in admin_html
 
