@@ -1,12 +1,24 @@
 /* ==========================================================================
    Smart Canteen AI — Three.js Interactive 3D Hero Scene
-   Renders floating stylized 3D food tray, cloche dome, ceramic bowl,
-   coffee cup & orbiting citrus/spice spheres with pointer parallax.
-   Gracefully degrades if WebGL or Three.js CDN is unavailable.
+   Full 360° finger-touch & mouse-drag orbit rotation with inertia,
+   pinch-to-zoom, double-tap reset, floating golden cloche lid reaction,
+   and graceful 2D touch-rotatable fallback if WebGL is unavailable.
    ========================================================================== */
 (function () {
   const canvas = document.getElementById("hero-three-canvas");
   if (!canvas) return;
+
+  const dragHint = document.getElementById("heroRotateHint");
+  canvas.style.touchAction = "none";
+  canvas.style.cursor = "grab";
+  canvas.style.userSelect = "none";
+  canvas.style.webkitUserSelect = "none";
+
+  function markHintUsed() {
+    if (dragHint && !dragHint.classList.contains("hint-used")) {
+      dragHint.classList.add("hint-used");
+    }
+  }
 
   function runFallback2D() {
     const ctx = canvas.getContext("2d");
@@ -19,65 +31,100 @@
     }
     resize2d();
     window.addEventListener("resize", resize2d);
+
+    let spinAngle = 0;
+    let tilt = 0;
+    let velSpin = 0;
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    canvas.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      velSpin = 0;
+      canvas.style.cursor = "grabbing";
+      markHintUsed();
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      spinAngle += dx * 0.015;
+      velSpin = dx * 0.012;
+      tilt = Math.max(-0.4, Math.min(0.4, tilt + dy * 0.004));
+    });
+    const endDrag = () => { dragging = false; canvas.style.cursor = "grab"; };
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+
     let t = 0;
     function draw() {
       t += 0.025;
+      if (!dragging) {
+        spinAngle += velSpin + 0.006;
+        velSpin *= 0.93;
+      }
       const w = canvas.clientWidth || 480;
       const h = canvas.clientHeight || 360;
       const cx = w / 2, cy = h / 2 + 12;
       ctx.clearRect(0, 0, w, h);
 
-      // Orbit ring
       ctx.save();
       ctx.translate(cx, cy + 8);
+      const squash = 1 + tilt * 0.45;
+
+      // Orbit ring
       ctx.strokeStyle = "rgba(16, 185, 129, 0.35)";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(0, 0, Math.min(185, w * 0.38), 64, -0.06, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, Math.min(185, w * 0.38), 64 * squash, -0.06, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Tray base (3D ellipse stack)
+      // Tray base
       const gradTray = ctx.createLinearGradient(-130, 0, 130, 0);
       gradTray.addColorStop(0, "#0b6142");
       gradTray.addColorStop(0.5, "#10b981");
       gradTray.addColorStop(1, "#047857");
       ctx.fillStyle = "#064e3b";
-      ctx.beginPath(); ctx.ellipse(0, 34, 132, 42, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 34, 132, 42 * squash, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = gradTray;
-      ctx.beginPath(); ctx.ellipse(0, 24, 132, 42, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 24, 132, 42 * squash, 0, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.ellipse(0, 24, 132, 42, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 24, 132, 42 * squash, 0, 0, Math.PI * 2); ctx.stroke();
 
-      // Floating Golden Cloche Dome
+      // Cloche Dome (moves slightly around tray when spun)
       const dy = Math.sin(t * 1.4) * 8;
+      const domeX = Math.sin(spinAngle) * 20;
       ctx.fillStyle = "rgba(255,255,255,0.85)";
-      ctx.beginPath(); ctx.ellipse(-10, 16, 68, 20, 0, 0, Math.PI * 2); ctx.fill();
-      const domeGrad = ctx.createRadialGradient(-30, -35 + dy, 8, -10, -10 + dy, 74);
+      ctx.beginPath(); ctx.ellipse(domeX, 16, 68, 20 * squash, 0, 0, Math.PI * 2); ctx.fill();
+      const domeGrad = ctx.createRadialGradient(domeX - 20, -35 + dy, 8, domeX, -10 + dy, 74);
       domeGrad.addColorStop(0, "#fef08a");
       domeGrad.addColorStop(0.55, "#f59e0b");
       domeGrad.addColorStop(1, "#b45309");
       ctx.fillStyle = domeGrad;
-      ctx.beginPath(); ctx.arc(-10, 12 + dy, 60, Math.PI, 0); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(domeX, 12 + dy, 60, Math.PI, 0); ctx.closePath(); ctx.fill();
       ctx.fillStyle = "#0f5132";
-      ctx.beginPath(); ctx.arc(-10, -52 + dy, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(domeX, -52 + dy, 9, 0, Math.PI * 2); ctx.fill();
 
-      // Stylized Coffee Cup & Steam
+      // Coffee Cup rotating around tray
+      const cupX = Math.cos(spinAngle + 0.3) * 82;
+      const cupY = Math.sin(spinAngle + 0.3) * 14 - 22;
       ctx.fillStyle = "#fef3c7";
-      ctx.beginPath(); ctx.roundRect(62, -26, 36, 46, 8); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(cupX - 18, cupY, 36, 46, 8); ctx.fill();
       ctx.strokeStyle = "#d97706"; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(98, -4, 9, -Math.PI / 2, Math.PI / 2); ctx.stroke();
-      for (let i = 0; i < 3; i++) {
-        const sy = -38 - ((t * 22 + i * 16) % 44);
-        ctx.fillStyle = `rgba(255,255,255,${0.55 - ((t * 22 + i * 16) % 44) / 88})`;
-        ctx.beginPath(); ctx.arc(76 + Math.sin(t * 2 + i) * 5, sy, 6 + i * 1.5, 0, Math.PI * 2); ctx.fill();
-      }
+      ctx.beginPath(); ctx.arc(cupX + 18, cupY + 22, 9, -Math.PI / 2, Math.PI / 2); ctx.stroke();
 
       // Orbiting AI utility nodes
       const colors = ["#10b981", "#f59e0b", "#38bdf8", "#fb7185", "#34d399"];
       for (let i = 0; i < 5; i++) {
-        const a = t * 0.7 + (i * Math.PI * 2) / 5;
+        const a = spinAngle + (i * Math.PI * 2) / 5;
         const nx = Math.cos(a) * Math.min(185, w * 0.38);
-        const ny = Math.sin(a) * 64;
+        const ny = Math.sin(a) * 64 * squash;
         ctx.fillStyle = colors[i];
         ctx.beginPath(); ctx.arc(nx, ny, 8, 0, Math.PI * 2); ctx.fill();
       }
@@ -100,9 +147,14 @@
     return;
   }
 
+  const DEFAULT_CAM_Z = 6.4;
+  const MIN_CAM_Z = 4.6;
+  const MAX_CAM_Z = 8.4;
+  const DEFAULT_ROT_X = 0.08;
+
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, canvas.clientWidth / Math.max(1, canvas.clientHeight), 0.1, 100);
-  camera.position.set(0, 2.35, 6.4);
+  camera.position.set(0, 2.35, DEFAULT_CAM_Z);
   camera.lookAt(0, 0.2, 0);
 
   function resize() {
@@ -117,23 +169,24 @@
   window.addEventListener("resize", resize);
 
   // Soft studio lighting
-  const hemi = new THREE.HemisphereLight(0xf6fff9, 0x1b4332, 1.15);
+  const hemi = new THREE.HemisphereLight(0xf6fff9, 0x1b4332, 1.18);
   scene.add(hemi);
 
-  const keyLight = new THREE.DirectionalLight(0xfff4dd, 1.35);
+  const keyLight = new THREE.DirectionalLight(0xfff4dd, 1.38);
   keyLight.position.set(5, 7, 5);
   scene.add(keyLight);
 
-  const rimLight = new THREE.PointLight(0x10b981, 1.5, 16);
+  const rimLight = new THREE.PointLight(0x10b981, 1.6, 16);
   rimLight.position.set(-4, 2.5, -2);
   scene.add(rimLight);
 
-  const warmLight = new THREE.PointLight(0xf59e0b, 1.1, 14);
+  const warmLight = new THREE.PointLight(0xf59e0b, 1.2, 14);
   warmLight.position.set(4, 1.5, 3);
   scene.add(warmLight);
 
-  // Root interactive group
+  // Root interactive group (rotates full 360° with finger/mouse!)
   const root = new THREE.Group();
+  root.rotation.x = DEFAULT_ROT_X;
   scene.add(root);
 
   // 1. Sleek Serving Tray Base
@@ -155,11 +208,19 @@
   trayRim.position.y = -0.46;
   root.add(trayRim);
 
-  // 2. Golden Serving Cloche Dome (floating gently above center plate)
+  // 2. Golden Serving Cloche Dome
   const plateMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2, metalness: 0.1 });
   const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 0.88, 0.1, 40), plateMat);
   plate.position.set(-0.2, -0.42, 0.2);
   root.add(plate);
+
+  // Delicious glowing meal base peeking underneath when dome lifts!
+  const mealCore = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.68, 0.72, 0.24, 32),
+    new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.65, emissive: 0x92400e, emissiveIntensity: 0.15 })
+  );
+  mealCore.position.set(-0.2, -0.26, 0.2);
+  root.add(mealCore);
 
   const domeGroup = new THREE.Group();
   const dome = new THREE.Mesh(
@@ -196,7 +257,6 @@
   cupGroup.position.set(1.22, -0.05, -0.35);
   root.add(cupGroup);
 
-  // Steam orbs above cup
   const steamOrbs = [];
   const steamMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
@@ -229,15 +289,15 @@
   bowlGroup.position.set(-1.12, -0.22, -0.58);
   root.add(bowlGroup);
 
-  // 5. Orbiting AI Utility Nodes (representing smart queue routing!)
+  // 5. Orbiting AI Utility Nodes
   const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(2.65, 0.022, 10, 96),
+    new THREE.TorusGeometry(2.65, 0.024, 10, 96),
     new THREE.MeshStandardMaterial({
       color: 0x34d399,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.62,
       emissive: 0x059669,
-      emissiveIntensity: 0.4,
+      emissiveIntensity: 0.45,
     })
   );
   ring.rotation.x = Math.PI / 2.25;
@@ -253,7 +313,7 @@
       roughness: 0.25,
       metalness: 0.45,
       emissive: nodePalette[i],
-      emissiveIntensity: 0.2,
+      emissiveIntensity: 0.22,
     });
     const m = new THREE.Mesh(geo, mat);
     m.userData = { angle: (i / 5) * Math.PI * 2, radius: 2.55, speed: 0.35 + i * 0.05, yOff: (i % 2 === 0 ? 0.45 : -0.05) };
@@ -261,35 +321,146 @@
     root.add(m);
   }
 
-  // Pointer parallax
-  let targetX = 0;
-  let targetY = 0;
+  // Full 360° Touch Finger-Drag + Mouse-Drag + Pinch-to-Zoom + Inertia!
+  const activePointers = new Map();
+  let isDragging = false;
+  let lastPointerX = 0;
+  let lastPointerY = 0;
+  let lastPinchDist = 0;
+  let rotY = 0.2;
+  let rotX = DEFAULT_ROT_X;
+  let velY = 0;
+  let velX = 0;
+  let targetCamZ = DEFAULT_CAM_Z;
+  let lastInteractionMs = 0;
+  let lastTapMs = 0;
+
+  function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+  function getPinchDistance() {
+    const pts = Array.from(activePointers.values());
+    if (pts.length < 2) return 0;
+    const dx = pts[0].x - pts[1].x;
+    const dy = pts[0].y - pts[1].y;
+    return Math.hypot(dx, dy);
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    markHintUsed();
+    lastInteractionMs = performance.now();
+
+    if (activePointers.size === 1) {
+      // Double-tap / double-click resets view angle smoothly
+      const now = performance.now();
+      if (now - lastTapMs < 290) {
+        rotX = DEFAULT_ROT_X;
+        targetCamZ = DEFAULT_CAM_Z;
+        velX = 0;
+        velY = 0.03;
+      }
+      lastTapMs = now;
+
+      isDragging = true;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+      velX = 0;
+      velY = 0;
+      canvas.style.cursor = "grabbing";
+    } else if (activePointers.size === 2) {
+      isDragging = false;
+      lastPinchDist = getPinchDistance();
+    }
+  });
+
   canvas.addEventListener("pointermove", (e) => {
-    const rect = canvas.getBoundingClientRect();
-    targetX = ((e.clientX - rect.left) / rect.width - 0.5) * 0.65;
-    targetY = ((e.clientY - rect.top) / rect.height - 0.5) * 0.35;
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    lastInteractionMs = performance.now();
+
+    if (activePointers.size === 2) {
+      const dist = getPinchDistance();
+      if (lastPinchDist > 0 && dist > 0) {
+        const delta = lastPinchDist - dist;
+        targetCamZ = clamp(targetCamZ + delta * 0.014, MIN_CAM_Z, MAX_CAM_Z);
+      }
+      lastPinchDist = dist;
+      return;
+    }
+
+    if (isDragging && activePointers.size === 1) {
+      const dx = e.clientX - lastPointerX;
+      const dy = e.clientY - lastPointerY;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+
+      const dRotY = dx * 0.0115;
+      const dRotX = dy * 0.0075;
+      rotY += dRotY;
+      rotX = clamp(rotX + dRotX, -0.45, 0.72);
+      velY = dRotY;
+      velX = dRotX;
+    }
   });
-  canvas.addEventListener("pointerleave", () => {
-    targetX = 0;
-    targetY = 0;
-  });
+
+  function onPointerRelease(e) {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size === 1) {
+      const rem = Array.from(activePointers.values())[0];
+      lastPointerX = rem.x;
+      lastPointerY = rem.y;
+      isDragging = true;
+      lastPinchDist = 0;
+    } else if (activePointers.size === 0) {
+      isDragging = false;
+      lastPinchDist = 0;
+      lastInteractionMs = performance.now();
+      canvas.style.cursor = "grab";
+    }
+  }
+
+  canvas.addEventListener("pointerup", onPointerRelease);
+  canvas.addEventListener("pointercancel", onPointerRelease);
+  canvas.addEventListener("pointerleave", onPointerRelease);
 
   const clock = new THREE.Clock();
   function animate() {
     requestAnimationFrame(animate);
     const t = clock.getElapsedTime();
+    const now = performance.now();
 
-    root.rotation.y += (t * 0.18 + targetX - root.rotation.y) * 0.05;
-    root.rotation.x += (targetY * 0.5 - root.rotation.x) * 0.05;
+    if (!isDragging && activePointers.size === 0) {
+      // Smooth inertia decay after finger release
+      rotY += velY;
+      rotX = clamp(rotX + velX, -0.45, 0.72);
+      velY *= 0.935;
+      velX *= 0.92;
+
+      // Gently resume graceful slow rotation after 1.1s idle
+      if (now - lastInteractionMs > 1100) {
+        rotY += 0.0038;
+        rotX += (DEFAULT_ROT_X - rotX) * 0.012;
+      }
+    }
+
+    root.rotation.y += (rotY - root.rotation.y) * 0.22;
+    root.rotation.x += (rotX - root.rotation.x) * 0.22;
     root.position.y = Math.sin(t * 1.1) * 0.1;
 
-    // Subtle hover float on cloche dome
-    domeGroup.position.y = -0.1 + Math.sin(t * 1.7) * 0.16;
+    camera.position.z += (targetCamZ - camera.position.z) * 0.12;
+    camera.lookAt(0, 0.2, 0);
+
+    // Fun tactile reaction: cloche dome lifts higher when you spin faster!
+    const spinBoost = Math.min(0.42, Math.abs(velY) * 6.5);
+    domeGroup.position.y = -0.1 + Math.sin(t * 1.7) * 0.16 + spinBoost;
     domeGroup.rotation.z = Math.sin(t * 0.9) * 0.04;
 
     // Steam animation
     steamOrbs.forEach((s) => {
-      const cycle = ((t * 0.65 + s.userData.phase) % 1.2);
+      const cycle = (t * 0.65 + s.userData.phase) % 1.2;
       s.position.y = 0.52 + cycle * 0.85;
       s.scale.setScalar(0.65 + cycle * 0.55);
     });

@@ -602,3 +602,66 @@ body.sc-intro-open {
     animation: none !important;
   }
 }
+
+/* Hero 3D Canvas Finger-Rotate Controls & Hint Pill */
+.hero-canvas-frame {
+  touch-action: none;
+}
+
+.hero-canvas-frame .hero-float-chip {
+  pointer-events: none;
+}
+
+.hero-rotate-hint {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.36rem 0.72rem;
+  border-radius: 999px;
+  background: var(--surface-nav);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border-glass);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  pointer-events: none;
+  z-index: 3;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.hero-rotate-hint i {
+  color: var(--brand-primary);
+  display: inline-block;
+  animation: scHintSpin 2.6s ease-in-out infinite;
+}
+
+@keyframes scHintSpin {
+  0%, 100% { transform: rotate(0deg); }
+  45% { transform: rotate(190deg); }
+  75% { transform: rotate(360deg); }
+}
+
+.hero-rotate-hint.hint-used {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+@media (max-width: 576px) {
+  .hero-rotate-hint {
+    font-size: 0.66rem;
+    padding: 0.3rem 0.58rem;
+    bottom: 12px;
+    left: 12px;
+  }
+  .hero-canvas-frame .chip-bottom {
+    font-size: 0.68rem;
+    padding: 0.36rem 0.62rem;
+    bottom: 12px;
+    right: 12px;
+  }
+}

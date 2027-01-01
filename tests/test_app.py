@@ -885,8 +885,10 @@ def test_welcome_storefront_intro_on_home_only(client):
     home_html = client.get("/").get_data(as_text=True)
     assert 'id="scWelcomeIntro"' in home_html
     assert 'id="scIntroSkip"' in home_html
-    assert "welcome_intro.css?v=intro1" in home_html
-    assert "welcome_intro.js?v=intro1" in home_html
+    assert "welcome_intro.css?v=intro2" in home_html
+    assert "welcome_intro.js?v=intro2" in home_html
+    assert "three_scene.js?v=3d2" in home_html
+    assert 'id="heroRotateHint"' in home_html
     assert "welcome_storefront_blank.jpg" in home_html
     assert "WELCOME TO" in home_html
     assert "SMART AI CANTEEN" in home_html
@@ -896,9 +898,21 @@ def test_welcome_storefront_intro_on_home_only(client):
     # Other pages do NOT load the welcome splash
     login_html = client.get("/login").get_data(as_text=True)
     assert 'id="scWelcomeIntro"' not in login_html
+    assert "login_anim.css?v=login1" in login_html
+    assert 'id="loginCardShell"' in login_html
+    assert 'id="toggleLoginPwd"' in login_html
+    assert os.path.exists(os.path.join("static", "login_anim.css"))
+
     _login(client, "student@canteen.local", "Student@123")
     dash_html = client.get("/dashboard").get_data(as_text=True)
     assert 'id="scWelcomeIntro"' not in dash_html
+
+    # Confirm 3D hero script supports touch drag, inertia, and pinch-to-zoom
+    with open(os.path.join("static", "three_scene.js"), encoding="utf-8") as f:
+        tjs = f.read()
+    assert "setPointerCapture" in tjs
+    assert "getPinchDistance" in tjs
+    assert "touchAction = \"none\"" in tjs
 
 
 

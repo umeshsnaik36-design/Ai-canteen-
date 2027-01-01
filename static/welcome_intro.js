@@ -1,7 +1,9 @@
 /* ==========================================================================
    Smart Canteen AI — Welcome Sign-Assembly Intro Controller
-   Plays once per browser session when the site first opens (or anytime via
-   "Replay Welcome" or ?intro=1), then cleanly reveals the normal Home page.
+   Plays when the website link is first opened (fresh tab, direct link open,
+   or external referral — skipping only when navigating back to Home from
+   another internal page in the same session), then cleanly reveals Home.
+   Can also be replayed anytime via "Replay Welcome" or ?intro=1.
    ========================================================================== */
 
 (function () {
@@ -17,7 +19,6 @@
   const eyebrowEl = document.getElementById("scSignEyebrow");
   const wordlineEl = document.getElementById("scSignWordline");
 
-  // Deterministic pseudo-random offsets per letter so every replay looks crisp & varied
   const FLY_PRESETS = [
     { dx: "-90px", dy: "-48px", dz: "240px", rx: "48deg", ry: "-58deg", rz: "-22deg" },
     { dx: "68px", dy: "-66px", dz: "210px", rx: "-52deg", ry: "46deg", rz: "18deg" },
@@ -27,6 +28,43 @@
     { dx: "-76px", dy: "16px", dz: "230px", rx: "-30deg", ry: "68deg", rz: "20deg" },
     { dx: "54px", dy: "64px", dz: "250px", rx: "50deg", ry: "36deg", rz: "-26deg" },
   ];
+
+  function shouldPlayOnLoad() {
+    try {
+      if (new URLSearchParams(window.location.search).get("intro") === "1") {
+        return { play: true, force: true };
+      }
+    } catch (e) {}
+
+    let navType = "navigate";
+    try {
+      const entries = performance.getEntriesByType && performance.getEntriesByType("navigation");
+      if (entries && entries.length && entries[0].type) navType = entries[0].type;
+    } catch (e) {}
+
+    if (navType === "back_forward") {
+      return { play: false, force: false };
+    }
+
+    let sameOriginReferrer = false;
+    try {
+      if (document.referrer) {
+        sameOriginReferrer = new URL(document.referrer).origin === window.location.origin;
+      }
+    } catch (e) {}
+
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem(SESSION_KEY) === "1";
+    } catch (e) {}
+
+    // Always play on first visit OR when opening the website link directly/externally;
+    // skip only when returning Home from an internal page (e.g. clicking Home from /login).
+    if (!seen || (!sameOriginReferrer && navType === "navigate")) {
+      return { play: true, force: false };
+    }
+    return { play: false, force: false };
+  }
 
   function buildChars(container, text, options) {
     if (!container) return;
@@ -102,7 +140,6 @@
     overlay.classList.add("sc-intro-exiting");
     document.body.classList.remove("sc-intro-open");
 
-    // Trigger Home counter speed gauges to sweep smoothly as the curtain opens
     const replayGaugeBtn = document.querySelector("[data-replay-gauges]");
     if (replayGaugeBtn) {
       setTimeout(() => {
@@ -137,7 +174,6 @@
     overlay.setAttribute("aria-hidden", "false");
     document.body.classList.add("sc-intro-open");
 
-    // Force style reflow so CSS keyframe timelines restart cleanly on Replay
     void overlay.offsetWidth;
     overlay.classList.add("sc-intro-playing");
 
@@ -162,21 +198,11 @@
     btn.addEventListener("click", () => startIntro(true));
   });
 
-  // Expose tiny helper for debugging or direct testing
   window.replaySmartCanteenIntro = () => startIntro(true);
 
-  let alreadySeen = false;
-  try {
-    alreadySeen = sessionStorage.getItem(SESSION_KEY) === "1";
-  } catch (e) {}
-
-  let forceParam = false;
-  try {
-    forceParam = new URLSearchParams(window.location.search).get("intro") === "1";
-  } catch (e) {}
-
-  if (forceParam || !alreadySeen) {
-    startIntro(forceParam);
+  const decision = shouldPlayOnLoad();
+  if (decision.play) {
+    startIntro(decision.force);
   } else {
     overlay.classList.add("sc-intro-hidden");
     overlay.setAttribute("aria-hidden", "true");

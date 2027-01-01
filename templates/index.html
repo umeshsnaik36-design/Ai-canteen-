@@ -3,7 +3,7 @@
 
 {% block extra_head %}
 <link rel="preload" as="image" href="{{ url_for('static', filename='images/welcome_storefront_blank.jpg') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='welcome_intro.css', v='intro1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='welcome_intro.css', v='intro2') }}">
 {% endblock %}
 
 {% block content %}
@@ -70,6 +70,10 @@
           <span>Best: {{ rec.counter_name }} · {{ rec.utility }}/100</span>
         </div>
         {% endif %}
+        <div class="hero-rotate-hint" id="heroRotateHint">
+          <i class="bi bi-arrow-repeat"></i>
+          <span>Swipe to Rotate 3D</span>
+        </div>
         <div class="hero-float-chip chip-bottom">
           <i class="bi bi-safe2-fill" style="color:var(--brand-accent)"></i>
           <span>{{ stats.lockers_free }} of 6 Lockers Open</span>
@@ -307,7 +311,12 @@
 <div class="sc-intro-overlay" id="scWelcomeIntro" role="dialog" aria-modal="true" aria-label="Welcome to Smart AI Canteen">
   <script>
     try {
-      if (sessionStorage.getItem("sc_welcome_intro_seen") === "1" && new URLSearchParams(window.location.search).get("intro") !== "1") {
+      var forceIntro = new URLSearchParams(window.location.search).get("intro") === "1";
+      var navEntry = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || null;
+      var navType = navEntry ? navEntry.type : "navigate";
+      var sameOriginRef = document.referrer ? (new URL(document.referrer).origin === window.location.origin) : false;
+      var seenIntro = sessionStorage.getItem("sc_welcome_intro_seen") === "1";
+      if (!forceIntro && (navType === "back_forward" || (seenIntro && sameOriginRef))) {
         document.getElementById("scWelcomeIntro").classList.add("sc-intro-hidden");
       } else {
         document.body.classList.add("sc-intro-open");
@@ -402,6 +411,6 @@
 
 {% block extra_scripts %}
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="{{ url_for('static', filename='three_scene.js') }}"></script>
-<script src="{{ url_for('static', filename='welcome_intro.js', v='intro1') }}"></script>
+<script src="{{ url_for('static', filename='three_scene.js', v='3d2') }}"></script>
+<script src="{{ url_for('static', filename='welcome_intro.js', v='intro2') }}"></script>
 {% endblock %}
