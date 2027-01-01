@@ -4,6 +4,7 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='gallery_anime.css', v='gal2') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='admin_fx.css', v='adm3') }}">
 {% endblock %}
 
 {% block content %}
@@ -89,8 +90,16 @@
       </div>
       <div class="col-lg-4">
         <div class="card-3d p-4 h-100">
-          <h2 class="h6 fw-bold mb-3">Orders by Status</h2>
-          <canvas id="adminStatusChart" height="220"></canvas>
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h6 fw-bold mb-0"><i class="bi bi-pie-chart-fill me-1" style="color:var(--brand-primary)"></i>Orders by Status</h2>
+            <button type="button" class="btn btn-glass btn-sm py-0 px-2 rounded-pill" id="replayStatusAnimBtn" style="font-size:.72rem;" title="Replay Order Status Animation">
+              <i class="bi bi-arrow-clockwise me-1"></i>Replay
+            </button>
+          </div>
+          <div style="max-height:190px; position:relative;" class="d-flex justify-content-center">
+            <canvas id="adminStatusChart" height="190"></canvas>
+          </div>
+          <div class="admin-status-bars" id="adminStatusBars"></div>
         </div>
       </div>
     </div>
@@ -148,24 +157,71 @@
       </table>
     </div>
 
-    <!-- Glassy Anime Menu Storyboard Gallery -->
-    <div class="glass-panel p-3 p-md-4 mt-4">
-      <div class="anime-gallery-header">
+    <!-- All 3 Counters Food Availability Dashboard (Normal Real Photos) -->
+    <div class="glass-panel p-3 p-md-4 mt-4" id="adminCounterFoodDash">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-          <h2 class="h6 fw-bold mb-0"><i class="bi bi-images me-2" style="color:var(--brand-primary)"></i>Anime Menu Gallery ({{ foods|length }} Dishes)</h2>
-          <p class="small text-muted mb-0">Hand-drawn Studio Ghibli storyboards linked across Counter A, B &amp; C.</p>
+          <h2 class="h5 fw-bold mb-0"><i class="bi bi-grid-1x2-fill me-2" style="color:var(--brand-primary)"></i>All 3 Counters Food Status</h2>
+          <p class="small text-muted mb-0">Live available vs sold-out counts with original food photos across every counter.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <span class="badge rounded-pill px-3 py-2" style="background:var(--surface-soft); color:var(--text-primary); border:1px solid var(--border-glass);">Total: <strong class="mono">{{ stats.total_foods }}</strong></span>
+          <span class="badge rounded-pill px-3 py-2 bg-success-subtle text-success border border-success-subtle">Available: <strong class="mono">{{ stats.available_foods }}</strong></span>
+          <span class="badge rounded-pill px-3 py-2 bg-danger-subtle text-danger border border-danger-subtle">Sold Out: <strong class="mono">{{ stats.total_foods - stats.available_foods }}</strong></span>
         </div>
       </div>
-      <div class="anime-sb-strip">
-        {% for f in foods %}
-        {% set sb_slug = f.name|lower|replace(' ', '-') %}
-        <div class="anime-sb-card" data-sb-preview="/assets/storyboards/{{ sb_slug }}.jpg" data-sb-title="{{ f.name }}" data-sb-sub="{{ 'Counter A · Breakfast' if f.counter_id == 1 else ('Counter B · Snacks' if f.counter_id == 2 else 'Counter C · Lunch') }}">
-          <div class="anime-sb-media">
-            <img src="/assets/storyboards/{{ sb_slug }}.jpg" alt="{{ f.name }}" loading="lazy" onerror="this.closest('.anime-sb-card').classList.add('d-none')">
-            <span class="anime-sb-badge">{{ 'Counter A' if f.counter_id == 1 else ('Counter B' if f.counter_id == 2 else 'Counter C') }}</span>
-            <div class="anime-sb-meta">
-              <span class="anime-sb-title">{{ f.name }}</span>
-              <span class="anime-sb-price">₹{{ '%.0f'|format(f.price) }}</span>
+
+      <div class="row g-3">
+        {% for cs in counter_food_stats %}
+        <div class="col-lg-4">
+          <div class="card-3d p-3 counter-dash-card anime-stagger" style="--ad:{{ '%.2f'|format(0.08 + loop.index0 * 0.08) }}s">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+              <div>
+                <h3 class="h6 fw-bold mb-0">{{ cs.name }}</h3>
+                <span class="small text-muted">{{ cs.specialty }}</span>
+              </div>
+              <span class="badge rounded-pill {% if cs.sold_out == 0 %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning-emphasis{% endif %} mono">{{ cs.pct_available }}% In Stock</span>
+            </div>
+
+            <div class="d-flex gap-2 mb-2">
+              <div class="counter-kpi-chip">
+                <strong>{{ cs.total }}</strong>
+                <span>Total</span>
+              </div>
+              <div class="counter-kpi-chip">
+                <strong class="text-success">{{ cs.available }}</strong>
+                <span>Available</span>
+              </div>
+              <div class="counter-kpi-chip">
+                <strong class="text-danger">{{ cs.sold_out }}</strong>
+                <span>Sold Out</span>
+              </div>
+            </div>
+
+            <div class="counter-avail-bar mb-3" title="{{ cs.available }} of {{ cs.total }} items available">
+              <div class="counter-avail-fill" data-target-pct="{{ cs.pct_available }}"></div>
+            </div>
+
+            <div class="counter-food-scroll">
+              {% for f in cs.foods %}
+              {% set f_img = f.image or '/static/images/foods/veg_meals.jpg' %}
+              <div class="counter-food-item {% if f.stock == 0 %}is-sold-out{% endif %}" data-sb-preview="{{ f_img }}" data-sb-title="{{ f.name }}" data-sb-sub="{{ cs.name }} · ₹{{ '%.0f'|format(f.price) }} · {{ 'Available (' ~ f.stock ~ ' left)' if f.stock > 0 else 'Sold Out' }}">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                  <img class="counter-food-photo" src="{{ f_img }}" alt="{{ f.name }}" loading="lazy" onerror="this.src='/static/images/foods/veg_meals.jpg'">
+                  <div class="lh-sm text-truncate">
+                    <div class="small fw-bold text-truncate">{{ f.name }}</div>
+                    <div class="mono text-muted" style="font-size:.72rem;">₹{{ '%.0f'|format(f.price) }} · {{ f.category }}</div>
+                  </div>
+                </div>
+                {% if f.stock > 0 %}
+                <span class="badge rounded-pill bg-success-subtle text-success flex-shrink-0" style="font-size:.68rem;">In Stock · {{ f.stock }}</span>
+                {% else %}
+                <span class="badge rounded-pill bg-danger-subtle text-danger flex-shrink-0" style="font-size:.68rem;">Sold Out</span>
+                {% endif %}
+              </div>
+              {% else %}
+              <div class="small text-muted text-center py-3">No items assigned yet.</div>
+              {% endfor %}
             </div>
           </div>
         </div>
@@ -378,18 +434,62 @@
     </div>
   </div>
 
-  <!-- TAB 4: Smart Lockers -->
+  <!-- TAB 4: Smart Lockers (Anime 3D Glass Animated Units) -->
   <div class="tab-pane fade" id="adm-lockers">
-    <div class="row g-3 mb-4">
+    <div class="glass-panel p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <h2 class="h6 fw-bold mb-0"><i class="bi bi-safe2-fill me-2" style="color:var(--brand-primary)"></i>Animated Smart Locker Grid</h2>
+        <span class="small text-muted">Hover or tap any locker door to peek inside the compartment.</span>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <span class="badge rounded-pill px-3 py-2 bg-success-subtle text-success border border-success-subtle">Available: <strong class="mono">{{ locker_counts.available }}</strong></span>
+        <span class="badge rounded-pill px-3 py-2 bg-warning-subtle text-warning-emphasis border border-warning-subtle">Occupied: <strong class="mono">{{ locker_counts.occupied }}</strong></span>
+        <span class="badge rounded-pill px-3 py-2 bg-danger-subtle text-danger border border-danger-subtle">Maint.: <strong class="mono">{{ locker_counts.maintenance }}</strong></span>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4" id="adminLockerGrid">
       {% for l in lockers %}
+      {% set lk_state = l.status if l.status in ('available', 'occupied') else 'maintenance' %}
       <div class="col-sm-6 col-lg-4">
-        <div class="card-3d p-4">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <h3 class="h5 fw-bold mb-0 mono">{{ l.name }}</h3>
-            <span class="locker-led {{ l.status }}"></span>
+        <div class="card-3d admin-locker-unit state-{{ lk_state }}" style="--lkd:{{ '%.2f'|format(0.05 + loop.index0 * 0.06) }}s">
+          <div class="admin-locker-bay">
+            <!-- Glowing interior revealed as door swings open -->
+            <div class="admin-locker-interior">
+              {% if lk_state == 'occupied' %}
+                <span class="locker-steam-dot s2"></span>
+                <span class="locker-steam-dot s3"></span>
+                <i class="bi bi-box2-heart-fill locker-core-icon text-warning"></i>
+                <div class="small fw-bold mono">ORDER #{{ l.order_id or '—' }}</div>
+              {% elif lk_state == 'available' %}
+                <i class="bi bi-check-circle-fill locker-core-icon text-success"></i>
+                <div class="small fw-bold text-uppercase" style="letter-spacing:.06em;">Ready for Drop</div>
+              {% else %}
+                <i class="bi bi-tools locker-core-icon text-danger"></i>
+                <div class="small fw-bold text-uppercase" style="letter-spacing:.06em;">Maintenance</div>
+              {% endif %}
+            </div>
+
+            <!-- Swinging glossy 3D door -->
+            <div class="admin-locker-door">
+              <div class="locker-led-rail"></div>
+              <div class="d-flex justify-content-between align-items-center">
+                <div class="locker-door-number">#{{ l.id }}</div>
+                <span class="locker-led {{ l.status }}"></span>
+              </div>
+              <div class="d-flex justify-content-between align-items-end">
+                <div class="locker-vents"><span></span><span></span><span></span></div>
+                <span class="badge rounded-pill {% if lk_state == 'available' %}bg-success-subtle text-success{% elif lk_state == 'occupied' %}bg-warning-subtle text-warning-emphasis{% else %}bg-danger-subtle text-danger{% endif %} text-capitalize" style="font-size:.7rem;">{{ l.status }}</span>
+              </div>
+              <div class="locker-handle"></div>
+            </div>
           </div>
-          <div class="small text-muted mb-2">Status: <strong class="text-capitalize">{{ l.status }}</strong> · Order: <strong class="mono">{{ l.order_id or '—' }}</strong></div>
-          <div class="small text-muted mb-3">Last Event: {{ l.last_event or 'Idle' }}</div>
+
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <h3 class="h6 fw-bold mb-0 mono">{{ l.name }}</h3>
+            <span class="small mono text-muted">{% if l.order_id %}#{{ l.order_id }}{% else %}Idle{% endif %}</span>
+          </div>
+          <div class="small text-muted mb-3 text-truncate" title="{{ l.last_event or 'Idle' }}">Last Event: {{ l.last_event or 'Idle' }}</div>
           <div class="d-flex gap-2">
             <form method="post" action="{{ url_for('admin_locker_status', locker_id=l.id) }}" class="flex-grow-1">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -602,13 +702,13 @@
     <div class="modal-content glass-panel border-0 p-3">
       <div class="modal-header border-0 py-2">
         <div>
-          <h5 class="modal-title fw-bold mb-0" id="animeLightboxTitle">Anime Storyboard</h5>
+          <h5 class="modal-title fw-bold mb-0" id="animeLightboxTitle">Food Preview</h5>
           <div class="small text-muted" id="animeLightboxSub"></div>
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body pt-1">
-        <img id="animeLightboxImg" class="anime-lightbox-img" src="" alt="Anime Storyboard">
+        <img id="animeLightboxImg" class="anime-lightbox-img" src="" alt="Food Photo">
       </div>
     </div>
   </div>
@@ -620,6 +720,138 @@
 <script>
 const daily = {{ daily_chart | tojson }};
 const stChart = {{ status_chart | tojson }};
+const STATUS_COLORS = {
+  placed: '#0ea5e9',
+  preparing: '#f59e0b',
+  ready: '#10b981',
+  collected: '#0f7a53',
+  expired: '#ef4444',
+  cancelled: '#64748b'
+};
+
+let adminStatusChartInst = null;
+
+function renderStatusDonut() {
+  const canvas = document.getElementById('adminStatusChart');
+  if (typeof Chart === 'undefined' || !canvas) return;
+  if (adminStatusChartInst) {
+    adminStatusChartInst.destroy();
+    adminStatusChartInst = null;
+  }
+  const hasData = Array.isArray(stChart.labels) && stChart.labels.length > 0;
+  const labels = hasData ? stChart.labels : ['No Orders'];
+  const values = hasData ? stChart.values : [1];
+  const colors = hasData
+    ? labels.map(l => STATUS_COLORS[String(l).toLowerCase()] || '#10b981')
+    : ['rgba(148, 163, 184, 0.35)'];
+
+  adminStatusChartInst = new Chart(canvas, {
+    type: 'doughnut',
+    data: {
+      labels: labels,
+      datasets: [{
+        data: values,
+        backgroundColor: colors,
+        borderWidth: 2,
+        borderColor: 'rgba(255,255,255,0.65)',
+        hoverOffset: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '62%',
+      animation: {
+        duration: 1400,
+        animateRotate: true,
+        animateScale: true,
+        easing: 'easeOutBack'
+      },
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { boxWidth: 10, padding: 10, font: { size: 11 } }
+        }
+      }
+    }
+  });
+}
+
+function renderStatusBars() {
+  const host = document.getElementById('adminStatusBars');
+  if (!host) return;
+  host.innerHTML = '';
+  const labels = Array.isArray(stChart.labels) ? stChart.labels : [];
+  const values = Array.isArray(stChart.values) ? stChart.values.map(v => Number(v) || 0) : [];
+  const total = values.reduce((acc, v) => acc + v, 0);
+
+  if (!labels.length || total === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'small text-muted text-center py-2';
+    empty.textContent = 'No order status data yet.';
+    host.appendChild(empty);
+    return;
+  }
+
+  labels.forEach((rawLabel, idx) => {
+    const label = String(rawLabel);
+    const val = values[idx] || 0;
+    const pct = Math.max(4, Math.round((val / total) * 100));
+    const slug = label.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    const row = document.createElement('div');
+    row.className = 'admin-status-row';
+    row.style.setProperty('--sd', (0.06 + idx * 0.08).toFixed(2) + 's');
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'fw-semibold text-truncate';
+    nameEl.textContent = label;
+
+    const track = document.createElement('div');
+    track.className = 'admin-status-track';
+    const fill = document.createElement('div');
+    fill.className = 'admin-status-fill adm-st-' + (STATUS_COLORS[slug] ? slug : 'collected');
+    track.appendChild(fill);
+
+    const numEl = document.createElement('span');
+    numEl.className = 'mono fw-bold text-end';
+    numEl.textContent = '0';
+
+    row.appendChild(nameEl);
+    row.appendChild(track);
+    row.appendChild(numEl);
+    host.appendChild(row);
+
+    setTimeout(() => {
+      fill.style.width = pct + '%';
+    }, 90 + idx * 75);
+
+    const duration = 950;
+    const start = performance.now() + idx * 60;
+    function step(now) {
+      if (now < start) {
+        requestAnimationFrame(step);
+        return;
+      }
+      const p = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      numEl.textContent = String(Math.round(val * eased));
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+function animateCounterAvailBars() {
+  document.querySelectorAll('.counter-avail-fill[data-target-pct]').forEach((el, idx) => {
+    const target = Math.max(0, Math.min(100, Number(el.getAttribute('data-target-pct')) || 0));
+    el.style.width = '0%';
+    setTimeout(() => {
+      el.style.width = target + '%';
+    }, 120 + idx * 90);
+  });
+}
+
 if (typeof Chart !== 'undefined') {
   new Chart(document.getElementById('adminSalesChart'), {
     type: 'bar',
@@ -632,6 +864,7 @@ if (typeof Chart !== 'undefined') {
     },
     options: {
       responsive: true,
+      animation: { duration: 1100, easing: 'easeOutQuart' },
       plugins: { legend: { position: 'bottom' } },
       scales: {
         y: { beginAtZero: true, position: 'left' },
@@ -639,17 +872,27 @@ if (typeof Chart !== 'undefined') {
       }
     }
   });
+}
 
-  new Chart(document.getElementById('adminStatusChart'), {
-    type: 'doughnut',
-    data: {
-      labels: stChart.labels.length ? stChart.labels : ['None'],
-      datasets: [{
-        data: stChart.values.length ? stChart.values : [1],
-        backgroundColor: ['#10b981', '#0ea5e9', '#f59e0b', '#64748b', '#ef4444']
-      }]
-    },
-    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+renderStatusDonut();
+renderStatusBars();
+animateCounterAvailBars();
+
+const replayBtn = document.getElementById('replayStatusAnimBtn');
+if (replayBtn) {
+  replayBtn.addEventListener('click', () => {
+    renderStatusDonut();
+    renderStatusBars();
+  });
+}
+
+const lockersTabBtn = document.querySelector('[data-bs-target="#adm-lockers"]');
+const lockersGrid = document.getElementById('adminLockerGrid');
+if (lockersTabBtn && lockersGrid) {
+  lockersTabBtn.addEventListener('shown.bs.tab', () => {
+    lockersGrid.classList.remove('locker-tab-enter');
+    void lockersGrid.offsetWidth;
+    lockersGrid.classList.add('locker-tab-enter');
   });
 }
 </script>

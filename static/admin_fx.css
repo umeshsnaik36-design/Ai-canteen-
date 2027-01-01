@@ -1,0 +1,387 @@
+/* ==========================================================================
+   Smart Canteen AI — Admin Animated Status, 3-Counter Food Dashboard &
+   Anime 3D Smart Lockers (strictly existing emerald/saffron/glass palette)
+   ========================================================================== */
+
+/* 1. Animated Order Status Bars & Count-Up Pills */
+.admin-status-bars {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.85rem;
+}
+
+.admin-status-row {
+  display: grid;
+  grid-template-columns: 84px 1fr 34px;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.78rem;
+  opacity: 0;
+  transform: translateX(-10px);
+  animation: admStatusRowIn 0.48s cubic-bezier(0.22, 1.25, 0.36, 1) var(--sd, 0.1s) forwards;
+}
+
+@keyframes admStatusRowIn {
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.admin-status-track {
+  height: 9px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border-glass);
+  overflow: hidden;
+  position: relative;
+}
+
+.admin-status-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  position: relative;
+  overflow: hidden;
+  transition: width 1.15s cubic-bezier(0.22, 1.18, 0.36, 1);
+}
+
+.admin-status-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.48), transparent);
+  transform: translateX(-100%);
+  animation: admBarSheen 2.4s ease-in-out 0.6s infinite;
+}
+
+@keyframes admBarSheen {
+  0%   { transform: translateX(-100%); }
+  55%, 100% { transform: translateX(120%); }
+}
+
+.adm-st-placed    { background: linear-gradient(90deg, #0ea5e9, #38bdf8); }
+.adm-st-preparing { background: linear-gradient(90deg, #d97706, #fbbf24); }
+.adm-st-ready     { background: linear-gradient(90deg, #059669, #34d399); }
+.adm-st-collected { background: linear-gradient(90deg, #0f7a53, #10b981); }
+.adm-st-expired   { background: linear-gradient(90deg, #dc2626, #f87171); }
+.adm-st-cancelled { background: linear-gradient(90deg, #64748b, #94a3b8); }
+
+/* 2. All 3 Counters Food Availability Dashboard (Normal Real Photos!) */
+.counter-dash-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.counter-avail-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.2);
+  overflow: hidden;
+  border: 1px solid var(--border-glass);
+}
+
+.counter-avail-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand-primary), #34d399);
+  transition: width 1.1s cubic-bezier(0.22, 1.15, 0.36, 1);
+}
+
+.counter-kpi-chip {
+  flex: 1;
+  text-align: center;
+  padding: 0.42rem 0.25rem;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border-glass);
+  line-height: 1.2;
+}
+
+.counter-kpi-chip strong {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+}
+
+.counter-kpi-chip span {
+  font-size: 0.67rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.counter-food-scroll {
+  max-height: 310px;
+  overflow-y: auto;
+  display: grid;
+  gap: 0.48rem;
+  padding-right: 4px;
+  scrollbar-width: thin;
+}
+
+.counter-food-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.42rem 0.55rem;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border-glass);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+  cursor: pointer;
+}
+
+.counter-food-item:hover {
+  transform: translateX(3px);
+  border-color: var(--brand-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.counter-food-item.is-sold-out {
+  opacity: 0.86;
+  border-color: rgba(220, 38, 38, 0.28);
+}
+
+.counter-food-photo {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  transition: transform 0.35s ease;
+}
+
+.counter-food-item:hover .counter-food-photo {
+  transform: scale(1.09);
+}
+
+.counter-food-item.is-sold-out .counter-food-photo {
+  filter: grayscale(0.55) brightness(0.92);
+}
+
+/* 3. Anime 3D Animated Smart Locker Units */
+.admin-locker-unit {
+  position: relative;
+  border-radius: 22px;
+  padding: 1.05rem;
+  perspective: 820px;
+  overflow: hidden;
+  transition: transform 0.3s cubic-bezier(0.22, 1.35, 0.36, 1), box-shadow 0.3s ease;
+}
+
+.admin-locker-unit:hover {
+  transform: translateY(-4px);
+}
+
+.admin-locker-bay {
+  position: relative;
+  height: 150px;
+  border-radius: 16px;
+  background: var(--locker-inner);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  margin-bottom: 0.85rem;
+  box-shadow: inset 0 8px 24px rgba(0, 0, 0, 0.48);
+}
+
+/* Glowing compartment interior visible when door swings open on hover */
+.admin-locker-interior {
+  position: absolute;
+  inset: 0;
+  padding-left: 20%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  color: #fff;
+  text-align: center;
+}
+
+.admin-locker-interior .locker-core-icon {
+  font-size: 2.35rem;
+  animation: lockerIconFloat 2.4s ease-in-out infinite;
+}
+
+@keyframes lockerIconFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50%      { transform: translateY(-5px) scale(1.08); }
+}
+
+.admin-locker-unit.state-available .admin-locker-interior {
+  background: radial-gradient(circle at center, rgba(16, 185, 129, 0.38), rgba(6, 36, 26, 0.92));
+}
+.admin-locker-unit.state-occupied .admin-locker-interior {
+  background: radial-gradient(circle at center, rgba(245, 158, 11, 0.42), rgba(40, 26, 8, 0.92));
+}
+.admin-locker-unit.state-maintenance .admin-locker-interior {
+  background: radial-gradient(circle at center, rgba(239, 68, 68, 0.35), rgba(32, 14, 16, 0.92));
+}
+
+/* Swinging 3D Locker Door */
+.admin-locker-door {
+  position: absolute;
+  inset: 0;
+  background: var(--locker-door);
+  border-radius: 15px;
+  padding: 0.75rem 1rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0.55rem;
+  transform-origin: left center;
+  transform: rotateY(0deg);
+  transition: transform 0.62s cubic-bezier(0.22, 1.25, 0.36, 1), box-shadow 0.4s ease;
+  backface-visibility: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  overflow: hidden;
+}
+
+.admin-locker-door > div:nth-child(3) {
+  margin-top: auto;
+}
+
+.admin-locker-unit.state-maintenance .locker-led.maintenance {
+  background: #ef4444;
+  box-shadow: 0 0 10px #ef4444, 0 0 18px rgba(239, 68, 68, 0.55);
+}
+
+[data-theme="dark"] .admin-locker-door {
+  border-color: rgba(167, 243, 208, 0.22);
+}
+
+.admin-locker-unit:hover .admin-locker-door,
+.admin-locker-unit:focus-within .admin-locker-door {
+  transform: rotateY(-78deg);
+  box-shadow: 12px 0 28px rgba(0, 0, 0, 0.35);
+}
+
+/* Diagonal anime gloss sheen across locker door */
+.admin-locker-door::before {
+  content: "";
+  position: absolute;
+  top: -40%;
+  bottom: -40%;
+  left: -40%;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  transform: skewX(-22deg);
+  animation: lockerDoorSheen 4.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes lockerDoorSheen {
+  0%, 35%  { left: -40%; }
+  75%, 100% { left: 130%; }
+}
+
+/* Top glowing LED status rail across locker door */
+.locker-led-rail {
+  height: 5px;
+  width: 100%;
+  border-radius: 999px;
+}
+
+.state-available .locker-led-rail {
+  background: linear-gradient(90deg, #059669, #6ee7b7, #059669);
+  background-size: 200% 100%;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.8);
+  animation: railShimmer 2.4s linear infinite;
+}
+
+.state-occupied .locker-led-rail {
+  background: linear-gradient(90deg, #d97706, #fde68a, #d97706);
+  background-size: 200% 100%;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.88);
+  animation: railShimmer 1.6s linear infinite;
+}
+
+.state-maintenance .locker-led-rail {
+  background: linear-gradient(90deg, #dc2626, #fca5a5, #dc2626);
+  background-size: 200% 100%;
+  box-shadow: 0 0 12px rgba(220, 38, 38, 0.72);
+  animation: railShimmer 3.0s linear infinite;
+}
+
+.locker-door-number {
+  font-family: var(--font-mono);
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.locker-vents {
+  display: grid;
+  gap: 4px;
+  width: 52px;
+}
+
+.locker-vents span {
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(16, 42, 31, 0.22);
+}
+
+[data-theme="dark"] .locker-vents span {
+  background: rgba(236, 245, 240, 0.2);
+}
+
+.locker-handle {
+  position: absolute;
+  right: 12px;
+  top: 58%;
+  transform: translateY(-50%);
+  width: 8px;
+  height: 34px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--brand-primary), var(--brand-accent));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.locker-steam-dot {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(254, 243, 199, 0.75);
+  animation: lockerSteamUp 1.9s ease-out infinite;
+}
+.locker-steam-dot.s2 { left: 54%; animation-delay: 0.6s; }
+.locker-steam-dot.s3 { left: 66%; animation-delay: 1.1s; }
+
+@keyframes lockerSteamUp {
+  0%   { bottom: 38%; opacity: 0; transform: scale(0.7); }
+  45%  { opacity: 0.85; }
+  100% { bottom: 86%; opacity: 0; transform: scale(1.6); }
+}
+
+.locker-tab-enter .admin-locker-unit {
+  opacity: 0;
+  transform: translateY(18px) scale(0.95);
+  animation: lockerUnitPop 0.52s cubic-bezier(0.22, 1.32, 0.36, 1) var(--lkd, 0.05s) forwards;
+}
+
+@keyframes lockerUnitPop {
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-status-row,
+  .admin-status-fill::after,
+  .admin-locker-door::before,
+  .locker-led-rail,
+  .locker-core-icon,
+  .locker-steam-dot,
+  .locker-tab-enter .admin-locker-unit {
+    animation: none !important;
+  }
+  .admin-status-row,
+  .locker-tab-enter .admin-locker-unit {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

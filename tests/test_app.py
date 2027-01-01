@@ -969,15 +969,25 @@ def test_auth_renovation_pages_and_glassy_anime_galleries(client):
     assert "kitchen-sb-thumb" in kitchen_html
     assert "/assets/storyboards/" not in kitchen_html
 
-    # Admin page keeps glassy layout (gal2), menu gallery strip, and lightbox modal
+    # Admin page uses glassy layout (gal2), animated order status, 3-counter real-photo dashboard, and anime 3D lockers
     client.get("/logout")
     _login(client, "admin@canteen.local", "Admin@123")
     admin_html = client.get("/admin").get_data(as_text=True)
     assert "gallery_anime.css?v=gal2" in admin_html
     assert "gallery_anime.js?v=gal1" in admin_html
+    assert "admin_fx.css?v=adm3" in admin_html
     assert "anime-gallery-page" in admin_html
     assert "glass-ambient-orb" in admin_html
-    assert "Anime Menu Gallery" in admin_html
+    assert 'id="adminCounterFoodDash"' in admin_html
+    assert "All 3 Counters Food Status" in admin_html
+    assert "Sold Out" in admin_html
+    assert 'id="replayStatusAnimBtn"' in admin_html
+    assert 'id="adminStatusBars"' in admin_html
+    assert 'id="adminLockerGrid"' in admin_html
+    assert "admin-locker-unit" in admin_html
+    assert "locker-led-rail" in admin_html
+    assert "/assets/storyboards/" not in admin_html
+    assert "Anime Menu Gallery" not in admin_html
     assert 'id="animeLightboxModal"' in admin_html
 
     # Anime hide-and-seek password eye assets load globally on every password page

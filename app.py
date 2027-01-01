@@ -1520,6 +1520,31 @@ def admin():
     ).fetchall()
     daily_rows = list(reversed(daily_rows))
     status_rows = db.execute("SELECT status, COUNT(*) AS n FROM orders GROUP BY status").fetchall()
+    lockers_list = get_lockers(db)
+
+    # Group all active foods by counter with available vs sold-out counts
+    counter_food_stats = []
+    for c in counters:
+        c_foods = [dict(f) for f in foods if (f["counter_id"] or 1) == c["id"]]
+        avail = sum(1 for f in c_foods if int(f.get("stock") or 0) > 0)
+        sold_out = len(c_foods) - avail
+        tot = len(c_foods)
+        counter_food_stats.append({
+            "id": c["id"],
+            "name": c["name"],
+            "specialty": c["specialty"] or "Fresh Food",
+            "total": tot,
+            "available": avail,
+            "sold_out": sold_out,
+            "pct_available": round((avail / tot) * 100) if tot else 0,
+            "foods": c_foods,
+        })
+
+    locker_counts = {
+        "available": sum(1 for l in lockers_list if l["status"] == "available"),
+        "occupied": sum(1 for l in lockers_list if l["status"] == "occupied"),
+        "maintenance": sum(1 for l in lockers_list if l["status"] not in ("available", "occupied")),
+    }
 
     return render_template(
         "admin.html",
@@ -1527,7 +1552,9 @@ def admin():
         orders=orders,
         foods=foods,
         counters=counters,
-        lockers=get_lockers(db),
+        counter_food_stats=counter_food_stats,
+        lockers=lockers_list,
+        locker_counts=locker_counts,
         students=students,
         payments=payments,
         notifications=notifications,
